@@ -1,0 +1,14 @@
+node_modules
+dist
+.angular
+.cache
+.npm
+.npm-cache
+.nvm
+.cache/
+.npm-cache/
+.angular/
+npm-debug.log
+yarn-error.log
+.DS_Store
+.tmp/

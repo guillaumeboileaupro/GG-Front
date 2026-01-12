@@ -1,0 +1,12 @@
+{
+  "/auth": { "target": "http://api.localhost", "secure": false, "changeOrigin": true },
+  "/drive": { "target": "http://api.localhost", "secure": false, "changeOrigin": true },
+  "/photos": { "target": "http://api.localhost", "secure": false, "changeOrigin": true },
+  "/albums": { "target": "http://api.localhost", "secure": false, "changeOrigin": true },
+  "/shares": { "target": "http://api.localhost", "secure": false, "changeOrigin": true },
+  "/public": { "target": "http://api.localhost", "secure": false, "changeOrigin": true },
+  "/calendar": { "target": "http://api.localhost", "secure": false, "changeOrigin": true },
+  "/mail": { "target": "http://api.localhost", "secure": false, "changeOrigin": true },
+  "/cv": { "target": "http://api.localhost", "secure": false, "changeOrigin": true },
+  "/admin": { "target": "http://api.localhost", "secure": false, "changeOrigin": true }
+}

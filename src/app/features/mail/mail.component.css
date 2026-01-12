@@ -1,0 +1,63 @@
+.mail {
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  gap: 12px;
+}
+
+.list {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px;
+}
+
+.items {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 70vh;
+  overflow: auto;
+}
+
+.item {
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  cursor: pointer;
+}
+
+.item.active {
+  border-color: #60a5fa;
+}
+
+.from {
+  font-weight: 600;
+}
+
+.subject {
+  color: #cbd5e1;
+}
+
+.meta {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.reader {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px;
+  min-height: 50vh;
+}
+
+.empty {
+  color: var(--muted);
+}
+
+@media (max-width: 900px) {
+  .mail {
+    grid-template-columns: 1fr;
+  }
+}

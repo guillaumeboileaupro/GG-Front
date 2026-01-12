@@ -1,0 +1,31 @@
+<section class="viewer">
+  <div *ngIf="loading" class="status">Chargement...</div>
+  <div *ngIf="error" class="error">{{ error }}</div>
+
+  <div *ngIf="!loading && !error && share">
+    <h2>Partage public</h2>
+    <p class="meta">Type: {{ share.type }}</p>
+
+    <ng-container [ngSwitch]="share.type">
+      <div *ngSwitchCase="'file'" class="panel">
+        <h3>{{ share.file?.name }}</h3>
+        <p>{{ share.file?.size || 0 }} octets</p>
+        <a [href]="share.file?.downloadUrl" target="_blank" class="btn" *ngIf="share.file?.downloadUrl">Télécharger</a>
+      </div>
+
+      <div *ngSwitchCase="'album'" class="panel">
+        <h3>{{ share.album?.title }}</h3>
+        <ul>
+          <li *ngFor="let item of share.album?.items">{{ item.name || item.id }}</li>
+        </ul>
+      </div>
+
+      <div *ngSwitchCase="'cv'" class="panel">
+        <h3>{{ share.cv?.title }}</h3>
+        <pre>{{ share.cv?.content }}</pre>
+      </div>
+
+      <div *ngSwitchDefault class="panel">Type non géré</div>
+    </ng-container>
+  </div>
+</section>

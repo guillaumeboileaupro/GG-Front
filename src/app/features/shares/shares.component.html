@@ -1,0 +1,24 @@
+<section>
+  <div class="header">
+    <h2>Liens de partage</h2>
+    <button (click)="create()">Créer un lien</button>
+  </div>
+
+  <div *ngIf="message" class="message">{{ message }}</div>
+  <div *ngIf="unavailable" class="empty">Non disponible</div>
+
+  <div class="list" *ngIf="!unavailable">
+    <article class="share" *ngFor="let share of shares">
+      <div>
+        <div class="title">{{ share.resourceType }} - {{ share.resourceId }}</div>
+        <div class="meta">URL: {{ origin }}/s/{{ share.token }}</div>
+        <div class="meta">Expiration: {{ share.expiresAt || "aucune" }}</div>
+      </div>
+      <div class="actions">
+        <button (click)="copyUrl(share)">Copier</button>
+        <button (click)="revoke(share)">Révoquer</button>
+      </div>
+    </article>
+    <div *ngIf="!shares.length" class="empty">Aucun lien</div>
+  </div>
+</section>

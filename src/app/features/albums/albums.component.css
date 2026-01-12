@@ -1,0 +1,49 @@
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+button {
+  background: #1f2937;
+  color: #e5e7eb;
+  border: 1px solid #334155;
+  padding: 8px 10px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.albums {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+}
+
+.album {
+  background: #0f172a;
+  border: 1px solid #1f2937;
+  border-radius: 12px;
+  padding: 12px;
+}
+
+.title {
+  font-weight: 700;
+}
+
+.meta {
+  color: #94a3b8;
+  margin: 6px 0;
+}
+
+.actions {
+  display: flex;
+  gap: 6px;
+}
+
+.empty {
+  padding: 12px;
+  border: 1px dashed #1f2937;
+  border-radius: 10px;
+  color: #94a3b8;
+}

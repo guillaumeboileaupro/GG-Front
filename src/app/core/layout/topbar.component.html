@@ -1,0 +1,21 @@
+<header class="topbar">
+  <div class="left">
+    <h1 class="brand-title">GG-Project</h1>
+    <div class="api-state" [class.ok]="apiHealthy()" [class.error]="!apiHealthy()">
+      <span class="dot"></span>
+      <span>{{ apiHealthy() ? "API en ligne" : "API indisponible" }}</span>
+      <button class="ping" (click)="pingApi()" [disabled]="pinging()">Ping</button>
+    </div>
+  </div>
+
+  <div class="right" *ngIf="user() as u">
+    <div class="user">
+      <div class="avatar">{{ u.displayName?.[0] || "?" }}</div>
+      <div class="meta">
+        <div class="name">{{ u.displayName || u.email }}</div>
+        <div class="role">{{ (u.roles || []).join(", ") || "User" }}</div>
+      </div>
+    </div>
+    <button class="logout" (click)="logout()">Déconnexion</button>
+  </div>
+</header>

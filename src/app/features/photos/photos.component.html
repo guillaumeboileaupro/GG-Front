@@ -1,0 +1,22 @@
+<section>
+  <h2>Timeline Photos</h2>
+  <div *ngIf="unavailable" class="empty">Non disponible</div>
+
+  <div class="timeline" *ngIf="!unavailable">
+    <article class="photo" *ngFor="let photo of photos">
+      <div class="thumb">
+        <img *ngIf="photo.thumbnailUrl; else placeholder" [src]="photo.thumbnailUrl" [alt]="photo.title || photo.id" />
+        <ng-template #placeholder>
+          <div class="placeholder">📸</div>
+        </ng-template>
+      </div>
+      <div class="info">
+        <h3>{{ photo.title || "Photo" }}</h3>
+        <p>{{ photo.description || "—" }}</p>
+        <span class="meta">{{ format(photo.takenAt || photo.createdAt) }}</span>
+      </div>
+    </article>
+
+    <div *ngIf="!photos.length" class="empty">Aucune photo</div>
+  </div>
+</section>

@@ -1,0 +1,37 @@
+.viewer {
+  max-width: 720px;
+  margin: 0 auto;
+  background: #0f172a;
+  border: 1px solid #1f2937;
+  border-radius: 14px;
+  padding: 16px;
+}
+
+.status {
+  color: #94a3b8;
+}
+
+.error {
+  color: #f87171;
+}
+
+.panel {
+  background: #111827;
+  border: 1px solid #1f2937;
+  border-radius: 10px;
+  padding: 12px;
+}
+
+.meta {
+  color: #94a3b8;
+}
+
+.btn {
+  display: inline-block;
+  padding: 10px 12px;
+  background: #1f2937;
+  color: #e5e7eb;
+  border-radius: 10px;
+  text-decoration: none;
+  border: 1px solid #334155;
+}

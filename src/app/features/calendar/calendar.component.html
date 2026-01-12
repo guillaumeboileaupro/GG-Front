@@ -1,0 +1,17 @@
+<section>
+  <div class="header">
+    <h2>Agenda</h2>
+    <button (click)="add()">Ajouter</button>
+  </div>
+
+  <div *ngIf="unavailable" class="empty">Non disponible</div>
+
+  <div class="events" *ngIf="!unavailable">
+    <article class="event" *ngFor="let event of events">
+      <div class="title">{{ event.title }}</div>
+      <div class="meta">{{ format(event.startsAt) }} → {{ format(event.endsAt) }}</div>
+      <button (click)="remove(event)">Supprimer</button>
+    </article>
+    <div *ngIf="!events.length" class="empty">Aucun événement</div>
+  </div>
+</section>

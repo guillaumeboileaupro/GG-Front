@@ -1,0 +1,38 @@
+<section class="drive">
+  <div class="toolbar">
+    <div class="actions">
+      <button (click)="createFolder()">Nouveau dossier</button>
+      <label class="upload-btn">
+        Importer
+        <input type="file" (change)="onUpload($event.target?.files || [])" multiple />
+      </label>
+    </div>
+    <div class="search">
+      <input type="search" [(ngModel)]="searchTerm" placeholder="Rechercher" />
+      <button (click)="loadFiles()">Rechercher</button>
+    </div>
+  </div>
+
+  <div class="content">
+    <folder-tree
+      class="tree"
+      [folders]="folders"
+      [activeFolderId]="selectedFolderId"
+      (selectFolder)="onFolderSelected($event)"
+    ></folder-tree>
+
+    <div class="files">
+      <upload-dropzone (filesSelected)="onUpload($event)"></upload-dropzone>
+
+      <div class="status" *ngIf="loading">Chargement...</div>
+      <div class="status error" *ngIf="error">{{ error }}</div>
+
+      <file-table
+        [files]="files"
+        (download)="downloadFile($event)"
+        (delete)="deleteFile($event)"
+        (restore)="restoreFile($event)"
+      ></file-table>
+    </div>
+  </div>
+</section>

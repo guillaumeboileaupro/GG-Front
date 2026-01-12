@@ -1,0 +1,20 @@
+<section>
+  <div class="header">
+    <h2>Albums</h2>
+    <button (click)="create()">Créer un album</button>
+  </div>
+
+  <div *ngIf="unavailable" class="empty">Non disponible</div>
+
+  <div class="albums" *ngIf="!unavailable">
+    <article class="album" *ngFor="let album of albums">
+      <div class="title">{{ album.title }}</div>
+      <div class="meta">{{ album.items?.length || 0 }} éléments</div>
+      <div class="actions">
+        <button (click)="edit(album)">Renommer</button>
+        <button (click)="remove(album)">Supprimer</button>
+      </div>
+    </article>
+    <div *ngIf="!albums.length" class="empty">Aucun album</div>
+  </div>
+</section>

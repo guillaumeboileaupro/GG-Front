@@ -1,0 +1,22 @@
+<section>
+  <div class="header">
+    <h2>CV / Portfolio</h2>
+    <button (click)="create()">Nouveau CV</button>
+  </div>
+
+  <div *ngIf="unavailable" class="empty">Non disponible</div>
+
+  <div class="list" *ngIf="!unavailable">
+    <article class="cv" *ngFor="let cv of items">
+      <div>
+        <div class="title">{{ cv.title }}</div>
+        <div class="meta">Public: {{ cv.isPublic ? "Oui" : "Non" }}</div>
+      </div>
+      <div class="actions">
+        <button (click)="edit(cv)">Éditer</button>
+        <button (click)="toggle(cv)">{{ cv.isPublic ? "Rendre privé" : "Rendre public" }}</button>
+      </div>
+    </article>
+    <div *ngIf="!items.length" class="empty">Aucun CV</div>
+  </div>
+</section>

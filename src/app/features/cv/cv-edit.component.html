@@ -1,0 +1,22 @@
+<section class="cv-edit">
+  <h2>Édition CV</h2>
+  <form [formGroup]="form" (ngSubmit)="save()">
+    <label>
+      Titre
+      <input type="text" formControlName="title" />
+    </label>
+    <label>
+      Contenu
+      <textarea rows="12" formControlName="content"></textarea>
+    </label>
+    <label class="inline">
+      <input type="checkbox" formControlName="isPublic" />
+      Rendre public
+    </label>
+    <div class="actions">
+      <button type="submit" [disabled]="form.invalid">Enregistrer</button>
+      <a class="link" routerLink="/cv">Annuler</a>
+    </div>
+  </form>
+  <div class="error" *ngIf="error">{{ error }}</div>
+</section>

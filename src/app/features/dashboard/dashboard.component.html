@@ -1,0 +1,57 @@
+<section class="dash">
+  <header>
+    <div>
+      <p class="eyebrow">Bienvenue</p>
+      <h2>Bonjour {{ user()?.displayName || user()?.email || "!" }}</h2>
+    </div>
+    <div class="actions">
+      <a class="btn" routerLink="/drive">Uploader un fichier</a>
+      <a class="btn ghost" routerLink="/albums">Créer un album</a>
+      <a class="btn ghost" routerLink="/cv">Créer un CV</a>
+    </div>
+  </header>
+
+  <div class="grid">
+    <div class="card">
+      <div class="card-header">
+        <h3>Derniers fichiers</h3>
+      </div>
+      <div *ngIf="filesUnavailable" class="empty">Non disponible</div>
+      <ul *ngIf="!filesUnavailable && recentFiles.length">
+        <li *ngFor="let file of recentFiles">
+          <span class="name">{{ file.name }}</span>
+          <span class="meta">{{ file.updatedAt || file.createdAt }}</span>
+        </li>
+      </ul>
+      <div *ngIf="!filesUnavailable && !recentFiles.length" class="empty">Aucun fichier</div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h3>Derniers albums</h3>
+      </div>
+      <div *ngIf="albumsUnavailable" class="empty">Non disponible</div>
+      <ul *ngIf="!albumsUnavailable && recentAlbums.length">
+        <li *ngFor="let album of recentAlbums">
+          <span class="name">{{ album.title }}</span>
+          <span class="meta">{{ album.items?.length || 0 }} items</span>
+        </li>
+      </ul>
+      <div *ngIf="!albumsUnavailable && !recentAlbums.length" class="empty">Aucun album</div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h3>Prochains événements</h3>
+      </div>
+      <div *ngIf="eventsUnavailable" class="empty">Non disponible</div>
+      <ul *ngIf="!eventsUnavailable && upcomingEvents.length">
+        <li *ngFor="let event of upcomingEvents">
+          <span class="name">{{ event.title }}</span>
+          <span class="meta">{{ event.startsAt }}</span>
+        </li>
+      </ul>
+      <div *ngIf="!eventsUnavailable && !upcomingEvents.length" class="empty">Aucun événement</div>
+    </div>
+  </div>
+</section>

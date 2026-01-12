@@ -1,0 +1,7 @@
+<section class="public-cv">
+  <div *ngIf="error" class="error">{{ error }}</div>
+  <div *ngIf="cv">
+    <h2>{{ cv.title }}</h2>
+    <div class="body" [innerText]="cv.content"></div>
+  </div>
+</section>

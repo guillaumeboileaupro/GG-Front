@@ -1,0 +1,21 @@
+<div class="login-page">
+  <div class="panel">
+    <div class="logo">☁️</div>
+    <h1>GG-Project</h1>
+    <p class="subtitle">Connectez-vous pour accéder à votre portail.</p>
+
+    <form [formGroup]="form" (ngSubmit)="submit()">
+      <label>
+        Email
+        <input type="email" formControlName="email" placeholder="vous@example.com" />
+      </label>
+      <label>
+        Mot de passe
+        <input type="password" formControlName="password" placeholder="••••••••" />
+      </label>
+      <button type="submit" [disabled]="loading || form.invalid">Se connecter</button>
+    </form>
+
+    <div class="error" *ngIf="error">{{ error }}</div>
+  </div>
+</div>

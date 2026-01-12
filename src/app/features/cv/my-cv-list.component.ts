@@ -1,0 +1,55 @@
+import { CommonModule } from "@angular/common";
+import { Component, OnInit } from "@angular/core";
+import { Router } from "@angular/router";
+import { ApiService } from "../../core/api/api.service";
+import { CvDto } from "personal-cloud-shared";
+
+@Component({
+  selector: "app-my-cv-list",
+  standalone: true,
+  imports: [CommonModule],
+  templateUrl: "./my-cv-list.component.html",
+  styleUrls: ["./my-cv-list.component.css"]
+})
+export class MyCvListComponent implements OnInit {
+  items: CvDto[] = [];
+  unavailable = false;
+
+  constructor(private api: ApiService, private router: Router) {}
+
+  ngOnInit(): void {
+    this.load();
+  }
+
+  load() {
+    this.api.listCv().subscribe({
+      next: (items) => (this.items = items),
+      error: () => (this.unavailable = true)
+    });
+  }
+
+  create() {
+    const title = prompt("Titre du CV ?");
+    if (!title) return;
+    this.api.createCv({ id: "", title, content: "", isPublic: false }).subscribe({
+      next: (cv) => {
+        this.items = [cv, ...this.items];
+        this.router.navigate(["/cv/edit", cv.id]);
+      },
+      error: (err) => alert(err.message || "Création impossible")
+    });
+  }
+
+  edit(cv: CvDto) {
+    this.router.navigate(["/cv/edit", cv.id]);
+  }
+
+  toggle(cv: CvDto) {
+    this.api.updateCv(cv.id, { isPublic: !cv.isPublic }).subscribe({
+      next: (updated) => {
+        this.items = this.items.map((item) => (item.id === cv.id ? updated : item));
+      },
+      error: (err) => alert(err.message || "Mise à jour impossible")
+    });
+  }
+}

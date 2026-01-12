@@ -1,0 +1,25 @@
+<section class="mail">
+  <div class="list">
+    <div class="header">
+      <h2>Messages</h2>
+    </div>
+    <div *ngIf="unavailable" class="empty">Non disponible</div>
+    <div class="items" *ngIf="!unavailable">
+      <article
+        class="item"
+        *ngFor="let msg of messages"
+        (click)="open(msg)"
+        [class.active]="selected?.id === msg.id"
+      >
+        <div class="from">{{ msg.from }}</div>
+        <div class="subject">{{ msg.subject }}</div>
+        <div class="meta">{{ msg.receivedAt }}</div>
+      </article>
+    </div>
+  </div>
+
+  <div class="reader">
+    <mail-message *ngIf="selected" [message]="selected"></mail-message>
+    <div *ngIf="!selected" class="empty">Sélectionnez un message</div>
+  </div>
+</section>
