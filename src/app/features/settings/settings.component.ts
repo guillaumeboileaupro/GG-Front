@@ -1,68 +1,43 @@
 import { Component } from "@angular/core";
 import { CommonModule } from "@angular/common";
+import { AccountSectionComponent } from "./sections/account-section.component";
+import { ProfileSectionComponent } from "./sections/profile-section.component";
+import { SecuritySectionComponent } from "./sections/security-section.component";
+import { AppearanceSectionComponent } from "./sections/appearance-section.component";
+import { NotificationsSectionComponent } from "./sections/notifications-section.component";
+import { PrivacySectionComponent } from "./sections/privacy-section.component";
+import { AdvancedSectionComponent } from "./sections/advanced-section.component";
 
 @Component({
   selector: "app-settings",
   standalone: true,
-  imports: [CommonModule],
-  template: `
-    <section class="page">
-      <header class="page-header">
-        <h2>Parametres</h2>
-        <p>Configuration du compte et des preferences.</p>
-      </header>
-      <div class="list">
-        <div class="item">
-          <div class="label">Profil</div>
-          <div class="value">Nom, email, mot de passe</div>
-        </div>
-        <div class="item">
-          <div class="label">Securite</div>
-          <div class="value">Sessions, appareils, 2FA</div>
-        </div>
-        <div class="item">
-          <div class="label">Notifications</div>
-          <div class="value">Emails et alertes</div>
-        </div>
-      </div>
-    </section>
-  `,
-  styles: [
-    `
-      .page {
-        padding: 12px 0;
-        display: flex;
-        flex-direction: column;
-        gap: 16px;
-      }
-      .page-header h2 {
-        margin: 0 0 4px;
-      }
-      .page-header p {
-        margin: 0;
-        color: var(--muted);
-        font-size: 13px;
-      }
-      .list {
-        display: grid;
-        gap: 10px;
-        max-width: 520px;
-      }
-      .item {
-        border: 1px solid var(--border);
-        background: var(--surface);
-        border-radius: 10px;
-        padding: 10px 12px;
-      }
-      .label {
-        font-weight: 600;
-        margin-bottom: 4px;
-      }
-      .value {
-        color: var(--muted);
-        font-size: 12px;
-      }
-    `
-  ]
+  imports: [
+    CommonModule,
+    AccountSectionComponent,
+    ProfileSectionComponent,
+    SecuritySectionComponent,
+    AppearanceSectionComponent,
+    NotificationsSectionComponent,
+    PrivacySectionComponent,
+    AdvancedSectionComponent
+  ],
+  templateUrl: "./settings.component.html",
+  styleUrls: ["./settings.component.css"]
 })
-export class SettingsComponent {}
+export class SettingsComponent {
+  sections = [
+    { id: "account", label: "Compte" },
+    { id: "profile", label: "Profil" },
+    { id: "security", label: "Securite" },
+    { id: "appearance", label: "Apparence" },
+    { id: "notifications", label: "Notifications" },
+    { id: "privacy", label: "Confidentialite" },
+    { id: "advanced", label: "Avance" }
+  ];
+
+  activeSection = "account";
+
+  select(id: string) {
+    this.activeSection = id;
+  }
+}

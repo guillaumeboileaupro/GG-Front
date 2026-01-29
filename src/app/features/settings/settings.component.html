@@ -1,0 +1,34 @@
+<section class="settings-page">
+  <header class="settings-header">
+    <div>
+      <h2>Parametres</h2>
+      <p>Configuration du compte et des preferences.</p>
+    </div>
+  </header>
+
+  <div class="settings-layout">
+    <nav class="settings-menu">
+      <button
+        class="menu-item"
+        *ngFor="let section of sections"
+        [class.active]="activeSection === section.id"
+        (click)="select(section.id)"
+        type="button"
+      >
+        <span>{{ section.label }}</span>
+      </button>
+    </nav>
+
+    <div class="settings-content">
+      <ng-container [ngSwitch]="activeSection">
+        <app-settings-account *ngSwitchCase="'account'"></app-settings-account>
+        <app-settings-profile *ngSwitchCase="'profile'"></app-settings-profile>
+        <app-settings-security *ngSwitchCase="'security'"></app-settings-security>
+        <app-settings-appearance *ngSwitchCase="'appearance'"></app-settings-appearance>
+        <app-settings-notifications *ngSwitchCase="'notifications'"></app-settings-notifications>
+        <app-settings-privacy *ngSwitchCase="'privacy'"></app-settings-privacy>
+        <app-settings-advanced *ngSwitchCase="'advanced'"></app-settings-advanced>
+      </ng-container>
+    </div>
+  </div>
+</section>
