@@ -1,49 +1,64 @@
-import { Component, computed, signal } from "@angular/core";
-import { Router, RouterLink, RouterLinkActive } from "@angular/router";
+import { CommonModule } from "@angular/common";
+import { Component, computed } from "@angular/core";
+import { RouterLink, RouterLinkActive } from "@angular/router";
 import { AuthService } from "../auth/auth.service";
+import { LayoutService } from "./layout.service";
 
-type NavItem = {
-  label: string;
-  icon: string;
-  path: string;
-  adminOnly?: boolean;
-};
+type NavItem = { label: string; path: string; icon?: string; adminOnly?: boolean };
+type NavSection = { title: string; items: NavItem[] };
 
 @Component({
   selector: "sidebar",
   standalone: true,
-  imports: [RouterLink, RouterLinkActive],
+  imports: [CommonModule, RouterLink, RouterLinkActive],
   templateUrl: "./sidebar.component.html",
   styleUrls: ["./sidebar.component.css"]
 })
 export class SidebarComponent {
-  collapsed = signal(false);
-  user = computed(() => this.auth.user());
+  sidebarOpen = this.layout.sidebarOpen;
+  isAdmin = computed(() => this.auth.hasAdminRole());
+  isMobile = typeof window !== "undefined" && window.matchMedia("(max-width: 900px)").matches;
 
-  navItems: NavItem[] = [
-    { label: "Dashboard", icon: "📊", path: "/dashboard" },
-    { label: "Drive", icon: "📁", path: "/drive" },
-    { label: "Photos", icon: "📸", path: "/photos" },
-    { label: "Albums", icon: "🎞️", path: "/albums" },
-    { label: "Shares", icon: "🔗", path: "/shares" },
-    { label: "Calendar", icon: "🗓️", path: "/calendar" },
-    { label: "Mail", icon: "✉️", path: "/mail" },
-    { label: "CV/Portfolio", icon: "🧾", path: "/cv" },
-    { label: "Admin", icon: "🛡️", path: "/admin", adminOnly: true }
+  homeItem: NavItem = { label: "Accueil", path: "/accueil", icon: "home" };
+
+  sections: NavSection[] = [
+    {
+      title: "Cloud",
+      items: [
+        { label: "Drive", path: "/drive", icon: "folder" },
+        { label: "Photos", path: "/photos", icon: "image" },
+        { label: "Albums", path: "/albums", icon: "photo_library" },
+        { label: "Partagés (Shares)", path: "/shares", icon: "link" }
+      ]
+    },
+    {
+      title: "Productivité",
+      items: [
+        { label: "Calendrier", path: "/calendar", icon: "calendar_month" },
+        { label: "Notes", path: "/notes", icon: "sticky_note_2" },
+        { label: "Mail", path: "/mail", icon: "mail" }
+      ]
+    },
+    {
+      title: "Profil",
+      items: [{ label: "CV / Portfolio", path: "/cv", icon: "person" }]
+    },
+    {
+      title: "Admin",
+      items: [{ label: "Admin", path: "/admin", icon: "security", adminOnly: true }]
+    }
   ];
 
-  constructor(private auth: AuthService, private router: Router) {}
+  constructor(private auth: AuthService, private layout: LayoutService) {}
 
-  toggle() {
-    this.collapsed.update((v) => !v);
+  closeSidebar() {
+    if (this.isMobile) {
+      this.layout.closeSidebar();
+    }
   }
 
-  goHome() {
-    this.router.navigateByUrl("/dashboard");
-  }
-
-  shouldShow(item: NavItem): boolean {
+  shouldShow(item: NavItem) {
     if (!item.adminOnly) return true;
-    return (this.user()?.roles || []).includes("admin");
+    return this.isAdmin();
   }
 }

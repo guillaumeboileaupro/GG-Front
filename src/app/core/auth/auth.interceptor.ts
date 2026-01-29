@@ -1,6 +1,5 @@
 import { HttpErrorResponse, HttpHandlerFn, HttpInterceptorFn, HttpRequest } from "@angular/common/http";
 import { inject } from "@angular/core";
-import { Router } from "@angular/router";
 import { BehaviorSubject, catchError, filter, finalize, switchMap, take, throwError } from "rxjs";
 import { AuthService } from "./auth.service";
 import { TokenStorageService } from "./token-storage.service";
@@ -11,28 +10,22 @@ const refreshSubject = new BehaviorSubject<string | null>(null);
 export const authInterceptor: HttpInterceptorFn = (req: HttpRequest<any>, next: HttpHandlerFn) => {
   const tokens = inject(TokenStorageService);
   const auth = inject(AuthService);
-  const router = inject(Router);
-
   const token = tokens.getAccessToken();
-  const authReq = token ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : req;
+  const isAuthRequest =
+    req.url.includes("/auth/login") || req.url.includes("/auth/register") || req.url.includes("/auth/refresh");
+  const authReq = token && !isAuthRequest ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : req;
 
   return next(authReq).pipe(
     catchError((error: HttpErrorResponse) => {
-      if (error.status === 401) {
-        return handle401(authReq, next, auth, tokens, router);
+      if (error.status === 401 && !isAuthRequest) {
+        return handle401(authReq, next, auth, tokens);
       }
       return throwError(() => error);
     })
   );
 };
 
-function handle401(
-  request: HttpRequest<any>,
-  next: HttpHandlerFn,
-  auth: AuthService,
-  tokens: TokenStorageService,
-  router: Router
-) {
+function handle401(request: HttpRequest<any>, next: HttpHandlerFn, auth: AuthService, tokens: TokenStorageService) {
   if (!isRefreshing) {
     isRefreshing = true;
     refreshSubject.next(null);
@@ -47,8 +40,7 @@ function handle401(
         return next(cloned);
       }),
       catchError((err) => {
-        auth.logout();
-        router.navigateByUrl("/login");
+        // Keep local session; let the caller decide how to recover.
         return throwError(() => err);
       }),
       finalize(() => {

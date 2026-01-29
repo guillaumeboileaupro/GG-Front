@@ -1,22 +1,285 @@
-<section>
-  <h2>Timeline Photos</h2>
-  <div *ngIf="unavailable" class="empty">Non disponible</div>
+<section class="photos">
+  <header class="photos-header">
+    <div class="title">
+      <h2>Photos</h2>
+      <p>Vos fichiers photo partages avec Drive.</p>
+    </div>
+    <div class="actions">
+      <div class="import-wrapper">
+        <button class="btn" type="button" (click)="openImportMenu()">+ Importer</button>
+        <div class="import-menu" *ngIf="importMenuOpen">
+          <button class="btn ghost" type="button" (click)="openFilePicker('files')">Importer des fichiers</button>
+          <button class="btn ghost" type="button" (click)="openFilePicker('folder')">Importer un dossier</button>
+        </div>
+      </div>
+      <button class="btn ghost" type="button" [class.active]="selectionMode" (click)="toggleSelectionMode()">
+        Selection
+      </button>
+    </div>
+  </header>
 
-  <div class="timeline" *ngIf="!unavailable">
-    <article class="photo" *ngFor="let photo of photos">
-      <div class="thumb">
-        <img *ngIf="photo.thumbnailUrl; else placeholder" [src]="photo.thumbnailUrl" [alt]="photo.title || photo.id" />
-        <ng-template #placeholder>
-          <div class="placeholder">📸</div>
+  <div class="toolbar">
+    <input
+      type="search"
+      placeholder="Rechercher dans Photos"
+      [(ngModel)]="searchTerm"
+      (input)="applyFilter()"
+    />
+    <div class="tabs">
+      <button class="btn ghost" [class.active]="tab === 'photos'" (click)="setTab('photos')">Photos</button>
+      <button class="btn ghost" [class.active]="tab === 'map'" (click)="setTab('map')">Carte</button>
+    </div>
+  </div>
+
+  <div class="upload-progress" *ngIf="uploading">
+    <span>Import en cours... {{ uploadProgress }}%</span>
+    <ui-progress [value]="uploadProgress"></ui-progress>
+  </div>
+
+  <div class="banner" *ngIf="errorFriendly">
+    <div class="banner-main">{{ errorFriendly }}</div>
+    <div class="banner-actions">
+      <button class="btn ghost" (click)="loadPhotos()">Reessayer</button>
+    </div>
+  </div>
+
+  <div class="selection-toolbar" *ngIf="tab === 'photos' && hasSelection()">
+    <div class="count">{{ selected.size }} selectionne(s)</div>
+    <div class="selection-actions">
+      <button class="btn ghost" (click)="downloadSelected()">Telecharger</button>
+      <button class="btn ghost" (click)="openAlbumDialog(Array.from(selected))">Ajouter a un album</button>
+      <button class="btn ghost" (click)="openMoveDialog(Array.from(selected))">Deplacer vers Drive</button>
+      <button class="btn ghost" (click)="openShare(Array.from(selected))">Partager</button>
+      <button class="btn ghost" (click)="openDeleteDialog(Array.from(selected))">Supprimer</button>
+      <button class="btn ghost link" (click)="clearSelection()">Annuler</button>
+    </div>
+  </div>
+
+  <section
+    class="grid-shell"
+    *ngIf="tab === 'photos'"
+    (dragover)="onDragOver($event)"
+    (drop)="onDrop($event)"
+    (dragleave)="onDragLeave($event)"
+  >
+    <div class="drop-overlay" *ngIf="dragActive">Deposez vos fichiers ou dossiers</div>
+    <ng-container *ngIf="groups.length; else emptyState">
+      <div class="group" *ngFor="let group of groups">
+        <div class="group-label">{{ group.label }}</div>
+        <div class="grid">
+          <article
+            class="tile"
+            *ngFor="let photo of group.items; let i = index"
+            [class.selected]="selected.has(photo.id)"
+            (click)="onTileClick(photo, $event)"
+          >
+            <div class="thumb">
+              <img *ngIf="thumbUrlFor(photo) as thumbUrl; else placeholder" [src]="thumbUrl" [alt]="photoLabel(photo, i)" />
+              <ng-template #placeholder>
+                <div class="placeholder"><span class="material-symbols-rounded">photo_camera</span></div>
+              </ng-template>
+              <div class="favorite" *ngIf="photo.isFavorite">★</div>
+              <div class="raw-pill" *ngIf="rawBadge(photo)">RAW</div>
+              <div class="tile-actions">
+                <label class="check">
+                  <input
+                    type="checkbox"
+                    [checked]="selected.has(photo.id)"
+                    (click)="$event.stopPropagation()"
+                    (change)="toggleSelect(photo.id)"
+                  />
+                </label>
+                <div class="tile-buttons">
+                  <button class="btn fav-tile-btn" (click)="$event.stopPropagation(); toggleFavorite(photo)">
+                    {{ photo.isFavorite ? "★" : "☆" }}
+                  </button>
+                  <button class="btn menu-btn" (click)="menuOpenId = menuOpenId === photo.id ? null : photo.id; $event.stopPropagation()">
+                    ⋮
+                  </button>
+                </div>
+                <ui-menu [open]="menuOpenId === photo.id" class="tile-menu">
+                  <ui-menu-item (select)="download(photo)">Telecharger</ui-menu-item>
+                  <ui-menu-item (select)="openAlbumDialog([photo.id])">Ajouter a un album</ui-menu-item>
+                  <ui-menu-item (select)="openMoveDialog([photo.id])">Deplacer vers Drive</ui-menu-item>
+                  <ui-menu-item (select)="openInDrive(photo)">Afficher dans Drive</ui-menu-item>
+                  <ui-menu-item (select)="openShare([photo.id])">Partager</ui-menu-item>
+                  <ui-menu-item (select)="openDeleteDialog([photo.id])">Supprimer</ui-menu-item>
+                </ui-menu>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </ng-container>
+    <ng-template #emptyState>
+      <ui-empty-state title="Aucune photo"></ui-empty-state>
+    </ng-template>
+  </section>
+
+  <section class="map-view" *ngIf="tab === 'map'">
+    <div class="map-shell">
+      <div class="map-canvas" #mapEl></div>
+      <div class="map-empty" *ngIf="!hasGeoPhotos()">Aucune photo geolocalisee</div>
+    </div>
+    <aside class="map-drawer" *ngIf="mapDrawerOpen">
+      <div class="drawer-head">
+        <div>
+          <h4>{{ mapDrawerTitle }}</h4>
+          <span>{{ mapDrawerPhotos.length }} photo(s)</span>
+        </div>
+        <button class="btn ghost" (click)="closeMapDrawer()">Fermer</button>
+      </div>
+      <div class="drawer-grid">
+        <button
+          class="drawer-thumb"
+          *ngFor="let photo of mapDrawerPhotos"
+          (click)="openViewerById(photo.id)"
+        >
+          <img *ngIf="thumbUrlFor(photo) as thumbUrl" [src]="thumbUrl" [alt]="photoLabel(photo, 0)" />
+        </button>
+      </div>
+    </aside>
+  </section>
+
+  <input
+    #fileInput
+    type="file"
+    class="hidden"
+    multiple
+    accept="image/*,.dng,.cr2,.cr3,.nef,.arw,.raf,.orf,.rw2,.pef,.srw,.3fr,.iiq"
+    (change)="onFilesPicked($event.target?.files)"
+  />
+  <input
+    #folderInput
+    type="file"
+    class="hidden"
+    multiple
+    webkitdirectory
+    directory
+    (change)="onFilesPicked($event.target?.files)"
+  />
+
+  <div class="modal-backdrop" *ngIf="viewerOpen" (click)="closeViewer()">
+    <div class="viewer" (click)="$event.stopPropagation()">
+      <div class="viewer-toolbar">
+        <div class="viewer-left">
+          <button class="btn ghost" (click)="closeViewer()">Fermer</button>
+        </div>
+        <div class="viewer-center">
+          <button class="btn ghost" (click)="zoomOut()">-</button>
+          <span>{{ viewerZoom.toFixed(2) }}x</span>
+          <button class="btn ghost" (click)="zoomIn()">+</button>
+        </div>
+        <div class="viewer-right">
+          <button class="btn ghost" (click)="toggleViewerInfo()">Infos</button>
+          <button class="btn ghost" *ngIf="activePhoto" (click)="download(activePhoto)">Telecharger</button>
+          <button class="btn ghost" *ngIf="activePhoto" (click)="openAlbumDialog([activePhoto.id])">Album</button>
+          <button class="btn ghost" *ngIf="activePhoto" (click)="openShare([activePhoto.id])">Partager</button>
+          <button class="btn ghost" *ngIf="activePhoto" (click)="openInDrive(activePhoto)">Drive</button>
+          <button class="btn ghost" *ngIf="activePhoto && isRaw(activePhoto)" (click)="openRawDevelop(activePhoto)">Developper RAW</button>
+        </div>
+      </div>
+
+      <button class="btn viewer-nav prev" (click)="prevPhoto()">‹</button>
+      <button class="btn viewer-nav next" (click)="nextPhoto()">›</button>
+
+      <div class="viewer-canvas" (dblclick)="onViewerDoubleClick()" (mousedown)="startPan($event)">
+        <img
+          *ngIf="activePhoto && fileUrlFor(activePhoto) as fullUrl; else viewerPlaceholder"
+          [src]="fullUrl"
+          [alt]="activePhoto ? activePhoto.id : ''"
+          [ngStyle]="viewerTransform()"
+          draggable="false"
+        />
+        <ng-template #viewerPlaceholder>
+          <div class="viewer-placeholder">Apercu indisponible</div>
         </ng-template>
       </div>
-      <div class="info">
-        <h3>{{ photo.title || "Photo" }}</h3>
-        <p>{{ photo.description || "—" }}</p>
-        <span class="meta">{{ format(photo.takenAt || photo.createdAt) }}</span>
-      </div>
-    </article>
 
-    <div *ngIf="!photos.length" class="empty">Aucune photo</div>
+      <aside class="viewer-sidebar" *ngIf="viewerInfoOpen && activePhoto as p">
+        <h3>{{ photoLabel(p, viewerIndex) }}</h3>
+        <div class="info-row"><span>Date</span><strong>{{ format(p.takenAt || p.createdAt) }}</strong></div>
+        <div class="info-row" *ngIf="p.size"><span>Taille</span><strong>{{ p.size }} o</strong></div>
+        <div class="info-row" *ngIf="hasGps(p)"><span>GPS</span><strong>{{ getGps(p) }}</strong></div>
+        <div class="info-row" *ngIf="getExifValue(p, 'cameraMake')"><span>Appareil</span><strong>{{ getExifValue(p, 'cameraMake') }} {{ getExifValue(p, 'cameraModel') }}</strong></div>
+        <div class="info-row" *ngIf="getExifValue(p, 'iso')"><span>ISO</span><strong>{{ getExifValue(p, 'iso') }}</strong></div>
+        <div class="info-row" *ngIf="getExifValue(p, 'aperture')"><span>Ouverture</span><strong>{{ getExifValue(p, 'aperture') }}</strong></div>
+        <div class="info-row" *ngIf="getExifValue(p, 'shutter')"><span>Vitesse</span><strong>{{ getExifValue(p, 'shutter') }}</strong></div>
+      </aside>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" *ngIf="albumDialogOpen" (click)="closeAlbumDialog()">
+    <div class="dialog" (click)="$event.stopPropagation()">
+      <h3>Ajouter a un album</h3>
+      <p class="dialog-sub">Choisissez un album ou creez-en un nouveau.</p>
+
+      <div class="album-create">
+        <input
+          type="text"
+          placeholder="Nom du nouvel album"
+          [(ngModel)]="albumCreateTitle"
+          (keydown.enter)="createAlbumAndAdd()"
+        />
+        <button class="btn ghost" (click)="createAlbumAndAdd()">Creer</button>
+      </div>
+
+      <div class="album-list">
+        <div class="album-row" *ngFor="let album of albums">
+          <div class="album-title">{{ album.title }}</div>
+          <button class="btn ghost" (click)="addToAlbum(album)">Ajouter</button>
+        </div>
+        <div class="album-empty" *ngIf="albumsLoading">Chargement...</div>
+        <div class="album-empty" *ngIf="albumsUnavailable">Fonction indisponible</div>
+        <div class="album-empty" *ngIf="!albumsLoading && !albumsUnavailable && !albums.length">Aucun album</div>
+      </div>
+
+      <div class="dialog-actions">
+        <button class="btn ghost link" (click)="closeAlbumDialog()">Fermer</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" *ngIf="shareDialogOpen" (click)="closeShareDialog()">
+    <div class="dialog" (click)="$event.stopPropagation()">
+      <h3>Partager la photo</h3>
+      <p class="dialog-sub">Lien public genere.</p>
+      <div class="share-link">
+        <input type="text" [value]="shareLink" readonly />
+        <button class="btn ghost" (click)="copyShareLink()">Copier</button>
+      </div>
+      <div class="dialog-actions">
+        <button class="btn ghost link" (click)="closeShareDialog()">Fermer</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" *ngIf="confirmDeleteOpen" (click)="closeDeleteDialog()">
+    <div class="dialog" (click)="$event.stopPropagation()">
+      <h3>Supprimer</h3>
+      <p class="dialog-sub">Supprimer {{ pendingDeleteIds.length }} photo(s) ?</p>
+      <div class="dialog-actions">
+        <button class="btn ghost" (click)="confirmDelete()">Supprimer</button>
+        <button class="btn ghost link" (click)="closeDeleteDialog()">Annuler</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" *ngIf="moveDialogOpen" (click)="closeMoveDialog()">
+    <div class="dialog" (click)="$event.stopPropagation()">
+      <h3>Deplacer vers Drive</h3>
+      <p class="dialog-sub">Choisissez un dossier.</p>
+      <div class="folder-list">
+        <button class="btn ghost" (click)="moveToFolder(null)">Racine</button>
+        <button class="btn ghost" *ngFor="let folder of moveFolders" (click)="moveToFolder(folder.id)">
+          {{ folder.name }}
+        </button>
+        <div class="album-empty" *ngIf="moveLoading">Chargement...</div>
+        <div class="album-empty" *ngIf="!moveLoading && !moveFolders.length">Aucun dossier</div>
+      </div>
+      <div class="dialog-actions">
+        <button class="btn ghost link" (click)="closeMoveDialog()">Fermer</button>
+      </div>
+    </div>
   </div>
 </section>

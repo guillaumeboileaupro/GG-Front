@@ -1,38 +1,101 @@
 <section class="drive">
-  <div class="toolbar">
-    <div class="actions">
-      <button (click)="createFolder()">Nouveau dossier</button>
-      <label class="upload-btn">
-        Importer
-        <input type="file" (change)="onUpload($event.target?.files || [])" multiple />
-      </label>
+  <header class="drive-header">
+    <div class="header-left">
+      <ui-breadcrumbs [items]="crumbs" (navigate)="onCrumbNavigate($event)"></ui-breadcrumbs>
     </div>
-    <div class="search">
-      <input type="search" [(ngModel)]="searchTerm" placeholder="Rechercher" />
-      <button (click)="loadFiles()">Rechercher</button>
+    <div class="header-right">
+      <label class="trash-toggle">
+        <input type="checkbox" [checked]="showTrash" (change)="toggleTrash()" />
+        <span>Corbeille</span>
+      </label>
+      <div class="new-menu">
+        <ui-button variant="primary" (click)="toggleFab()">+ Nouveau</ui-button>
+        <ui-menu [open]="fabOpen" class="fab-menu">
+          <ui-menu-item (select)="createFolder(); closeFab()">Nouveau dossier</ui-menu-item>
+          <ui-menu-item (select)="closeFab(); openFilePicker()">Importer un fichier</ui-menu-item>
+        </ui-menu>
+        <input #fileInput type="file" class="hidden" multiple (change)="onUpload($event.target?.files || [])" />
+      </div>
+    </div>
+  </header>
+
+  <div class="banner" *ngIf="shareLink">
+    <div class="banner-main">
+      <div class="banner-title">Lien de partage</div>
+      <div class="banner-sub">{{ shareTargetName }}</div>
+      <input class="share-link" [value]="shareLink" readonly />
+    </div>
+    <div class="banner-actions">
+      <button class="btn ghost" (click)="copyShareLink()">Copier</button>
+      <button class="btn ghost" (click)="closeShare()">Fermer</button>
     </div>
   </div>
 
-  <div class="content">
-    <folder-tree
-      class="tree"
-      [folders]="folders"
-      [activeFolderId]="selectedFolderId"
-      (selectFolder)="onFolderSelected($event)"
-    ></folder-tree>
-
-    <div class="files">
-      <upload-dropzone (filesSelected)="onUpload($event)"></upload-dropzone>
-
-      <div class="status" *ngIf="loading">Chargement...</div>
-      <div class="status error" *ngIf="error">{{ error }}</div>
-
-      <file-table
-        [files]="files"
-        (download)="downloadFile($event)"
-        (delete)="deleteFile($event)"
-        (restore)="restoreFile($event)"
-      ></file-table>
+  <div class="banner" *ngIf="errorFriendly">
+    <div class="banner-main">
+      <div class="banner-title">{{ errorFriendly }}</div>
     </div>
+    <div class="banner-actions">
+      <button class="btn ghost" (click)="loadFiles()">Reessayer</button>
+    </div>
+  </div>
+
+  <div class="upload-progress" *ngIf="uploading">
+    <span>Upload en cours... {{ uploadProgress }}%</span>
+    <ui-progress [value]="uploadProgress"></ui-progress>
+  </div>
+
+  <div
+    class="folder-row"
+    *ngIf="folders.length"
+    [class.drag-over]="dragOverRoot"
+    (dragover)="onRootDragOver($event)"
+    (drop)="onRootDrop($event)"
+  >
+    <button class="btn ghost folder-chip"
+      *ngFor="let folder of folders"
+      [class.active]="selectedFolderId === folder.id"
+      [class.drop-active]="dragOverFolderId === folder.id"
+      (dragover)="onFolderDragOver($event, folder)"
+      (dragleave)="onFolderDragLeave(folder)"
+      (drop)="onFolderDrop($event, folder)"
+      (dblclick)="onFolderSelected(folder)"
+    >
+      <span class="material-symbols-rounded icon">folder</span>
+      <span class="label">{{ folder.name }}</span>
+    </button>
+  </div>
+
+  <div class="table-shell">
+    <div class="selection-bar" *ngIf="hasSelection()">
+      <div class="selection-count">{{ selectedIds.size }} selectionne(s)</div>
+      <div class="selection-actions">
+        <button class="btn ghost" (click)="selectedFiles().forEach(downloadFile.bind(this))">Telecharger</button>
+        <button class="btn ghost" (click)="shareSelected()">Partager</button>
+        <button class="btn ghost" (click)="selectedFiles().forEach(deleteFile.bind(this))">Supprimer</button>
+        <button class="btn ghost link" (click)="clearSelection()">Annuler la selection</button>
+      </div>
+    </div>
+
+    <file-table
+      [files]="files"
+      [selectedIds]="selectedIds"
+      [showTrash]="showTrash"
+      [loading]="loading"
+      [showEmptyCta]="isEmptyState()"
+      [highlightId]="highlightId"
+      (download)="downloadFile($event)"
+      (delete)="deleteFile($event)"
+      (restore)="restoreFile($event)"
+      (toggleSelect)="onToggleSelection($event)"
+      (open)="onOpen($event)"
+      (openInPhotos)="openInPhotos($event)"
+      (share)="shareFile($event)"
+      (rename)="renameFile($event)"
+      (dragStart)="onFileDragStart($event)"
+      (dragEnd)="onFileDragEnd()"
+      (emptyCreateFolder)="createFolder()"
+      (emptyUpload)="openFilePicker()"
+    ></file-table>
   </div>
 </section>

@@ -1,0 +1,87 @@
+<div class="register-page">
+  <div class="panel">
+    <div class="header">
+      <div class="subtitle">Bienvenue</div>
+      <h1>Créer un compte</h1>
+      <p class="hint">Utilise ton email admin si tu veux les droits administrateur.</p>
+    </div>
+
+    <div class="error" *ngIf="error">{{ error }}</div>
+
+    <form [formGroup]="form" (ngSubmit)="submit()" class="register-form">
+      <div class="grid2">
+        <label class="field">Prénom
+          <input type="text" formControlName="firstName" autocomplete="given-name" />
+        </label>
+        <label class="field">Nom
+          <input type="text" formControlName="lastName" autocomplete="family-name" />
+        </label>
+      </div>
+
+      <label class="field">Pseudo *
+        <input type="text" formControlName="displayName" autocomplete="nickname" />
+      </label>
+
+      <label class="field">Email *
+        <input type="email" formControlName="email" placeholder="admin@example.com" autocomplete="email" />
+      </label>
+
+      <label class="field">Téléphone
+        <input type="tel" formControlName="phone" autocomplete="tel" />
+      </label>
+
+      <div class="grid2">
+        <label class="field">Mot de passe *
+          <div class="password-field">
+            <input
+              [type]="showPassword ? 'text' : 'password'"
+              formControlName="password"
+              autocomplete="new-password"
+            />
+            <button type="button" class="btn toggle" (click)="togglePassword('password')" aria-label="Afficher/Masquer le mot de passe">
+              <svg *ngIf="!showPassword" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/>
+                <circle cx="12" cy="12" r="3"/>
+              </svg>
+              <svg *ngIf="showPassword" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-7 0-11-7-11-7a21.81 21.81 0 0 1 5.06-6.88M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 7 11 7a21.78 21.78 0 0 1-2.31 3.6"/>
+                <line x1="1" y1="1" x2="23" y2="23"/>
+              </svg>
+            </button>
+          </div>
+        </label>
+        <label class="field">Confirmer *
+          <div class="password-field">
+            <input
+              [type]="showConfirm ? 'text' : 'password'"
+              formControlName="confirmPassword"
+              autocomplete="new-password"
+            />
+            <button type="button" class="btn toggle" (click)="togglePassword('confirm')" aria-label="Afficher/Masquer la confirmation">
+              <svg *ngIf="!showConfirm" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/>
+                <circle cx="12" cy="12" r="3"/>
+              </svg>
+              <svg *ngIf="showConfirm" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-7 0-11-7-11-7a21.81 21.81 0 0 1 5.06-6.88M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 7 11 7a21.78 21.78 0 0 1-2.31 3.6"/>
+                <line x1="1" y1="1" x2="23" y2="23"/>
+              </svg>
+            </button>
+          </div>
+        </label>
+      </div>
+
+      <button class="btn primary" type="submit" [disabled]="loading">
+        {{ loading ? "Création..." : "Créer le compte" }}
+      </button>
+
+      <div class="links">
+        <a routerLink="/login" class="small-link">Retour à la connexion</a>
+      </div>
+    </form>
+
+    <div class="overlay" *ngIf="loading">
+      <div class="spinner"></div>
+    </div>
+  </div>
+</div>

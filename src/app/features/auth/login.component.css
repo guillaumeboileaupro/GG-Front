@@ -20,14 +20,16 @@
 }
 
 .logo {
-  width: 64px;
-  height: 64px;
-  display: grid;
-  place-items: center;
-  background: var(--surface-2);
-  border-radius: 16px;
-  font-size: 28px;
-  margin-bottom: 12px;
+  display: flex;
+  justify-content: center;
+  margin-bottom: 16px;
+}
+
+.logo img {
+  width: 200px;
+  height: auto;
+  display: block;
+  object-fit: contain;
 }
 
 .subtitle {
@@ -55,6 +57,33 @@ input {
   background: var(--surface-2);
   color: var(--text);
 }
+input:focus {
+  outline: 2px solid var(--accent-blue);
+  border-color: var(--accent-blue);
+}
+
+.password-field {
+  position: relative;
+  display: block;
+}
+
+.password-field .toggle {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  border: none;
+  background: transparent;
+  color: #9bbcff;
+  cursor: pointer;
+  font-size: 14px;
+  padding: 2px 6px;
+}
+
+.password-field input {
+  width: 100%;
+  padding-right: 56px;
+}
 
 button {
   margin-top: 4px;
@@ -67,7 +96,48 @@ button {
   cursor: pointer;
 }
 
+.secondary {
+  width: 100%;
+  margin-top: 10px;
+  background: transparent;
+  border: 1px solid var(--border);
+  color: #9bbcff;
+}
+
+.divider {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  margin: 18px 0 12px;
+}
+
+.divider::before,
+.divider::after {
+  content: "";
+  height: 1px;
+  background: var(--border);
+}
+
+h2 {
+  margin: 10px 0 6px;
+}
+
 .error {
   margin-top: 10px;
   color: #f87171;
+}
+.small-link {
+  margin-top: 12px;
+  background: transparent;
+  border: 0;
+  color: #9bbcff;
+  cursor: pointer;
+  font-size: 0.9rem;
+  text-decoration: underline;
+}
+
+.register-block {
+  margin-top: 18px;
 }

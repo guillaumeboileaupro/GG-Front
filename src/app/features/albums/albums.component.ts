@@ -3,6 +3,7 @@ import { Component, OnInit } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { ApiService } from "../../core/api/api.service";
 import { AlbumDto } from "personal-cloud-shared";
+import { DialogService } from "../../core/ui/dialog.service";
 
 @Component({
   selector: "app-albums",
@@ -15,7 +16,7 @@ export class AlbumsComponent implements OnInit {
   albums: AlbumDto[] = [];
   unavailable = false;
 
-  constructor(private api: ApiService) {}
+  constructor(private api: ApiService, private dialog: DialogService) {}
 
   ngOnInit(): void {
     this.load();
@@ -28,29 +29,38 @@ export class AlbumsComponent implements OnInit {
     });
   }
 
-  create() {
-    const title = prompt("Titre de l'album ?");
+  async create() {
+    const title = await this.dialog.prompt({
+      title: "Nouvel album",
+      message: "Titre de l'album ?",
+      placeholder: "Titre"
+    });
     if (!title) return;
     this.api.createAlbum({ title, itemIds: [] }).subscribe({
       next: () => this.load(),
-      error: (err) => alert(err.message || "Création impossible")
+      error: (err) => this.dialog.confirm({ title: "Erreur", message: err.message || "Création impossible" })
     });
   }
 
-  edit(album: AlbumDto) {
-    const title = prompt("Nouveau titre", album.title);
+  async edit(album: AlbumDto) {
+    const title = await this.dialog.prompt({
+      title: "Renommer",
+      message: "Nouveau titre",
+      defaultValue: album.title
+    });
     if (!title) return;
     this.api.updateAlbum(album.id, { title }).subscribe({
       next: () => this.load(),
-      error: (err) => alert(err.message || "Mise à jour impossible")
+      error: (err) => this.dialog.confirm({ title: "Erreur", message: err.message || "Mise à jour impossible" })
     });
   }
 
-  remove(album: AlbumDto) {
-    if (!confirm("Supprimer l'album ?")) return;
+  async remove(album: AlbumDto) {
+    const ok = await this.dialog.confirm({ title: "Supprimer", message: "Supprimer l'album ?" });
+    if (!ok) return;
     this.api.deleteAlbum(album.id).subscribe({
       next: () => this.load(),
-      error: (err) => alert(err.message || "Suppression impossible")
+      error: (err) => this.dialog.confirm({ title: "Erreur", message: err.message || "Suppression impossible" })
     });
   }
 }

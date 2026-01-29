@@ -1,12 +1,74 @@
 {
-  "/auth": { "target": "http://api.localhost", "secure": false, "changeOrigin": true },
-  "/drive": { "target": "http://api.localhost", "secure": false, "changeOrigin": true },
-  "/photos": { "target": "http://api.localhost", "secure": false, "changeOrigin": true },
-  "/albums": { "target": "http://api.localhost", "secure": false, "changeOrigin": true },
-  "/shares": { "target": "http://api.localhost", "secure": false, "changeOrigin": true },
-  "/public": { "target": "http://api.localhost", "secure": false, "changeOrigin": true },
-  "/calendar": { "target": "http://api.localhost", "secure": false, "changeOrigin": true },
-  "/mail": { "target": "http://api.localhost", "secure": false, "changeOrigin": true },
-  "/cv": { "target": "http://api.localhost", "secure": false, "changeOrigin": true },
-  "/admin": { "target": "http://api.localhost", "secure": false, "changeOrigin": true }
+  "/auth": {
+    "target": "http://localhost:6000",
+    "secure": false,
+    "changeOrigin": true,
+    "logLevel": "debug"
+  },
+  "/drive": {
+    "target": "http://localhost:6000",
+    "secure": false,
+    "changeOrigin": true,
+    "logLevel": "debug"
+  },
+  "/photos": {
+    "target": "http://localhost:6000",
+    "secure": false,
+    "changeOrigin": true,
+    "logLevel": "debug"
+  },
+  "/albums": {
+    "target": "http://localhost:6000",
+    "secure": false,
+    "changeOrigin": true,
+    "logLevel": "debug"
+  },
+  "/shares": {
+    "target": "http://localhost:6000",
+    "secure": false,
+    "changeOrigin": true,
+    "logLevel": "debug"
+  },
+  "/welcome": {
+    "target": "http://localhost:6000",
+    "secure": false,
+    "changeOrigin": true,
+    "logLevel": "debug"
+  },
+  "/calendar": {
+    "target": "http://localhost:6000",
+    "secure": false,
+    "changeOrigin": true,
+    "logLevel": "debug"
+  },
+  "/notes": {
+    "target": "http://localhost:6000",
+    "secure": false,
+    "changeOrigin": true,
+    "logLevel": "debug"
+  },
+  "/public": {
+    "target": "http://localhost:6000",
+    "secure": false,
+    "changeOrigin": true,
+    "logLevel": "debug"
+  },
+  "/mail": {
+    "target": "http://localhost:6000",
+    "secure": false,
+    "changeOrigin": true,
+    "logLevel": "debug"
+  },
+  "/cv": {
+    "target": "http://localhost:6000",
+    "secure": false,
+    "changeOrigin": true,
+    "logLevel": "debug"
+  },
+  "/admin": {
+    "target": "http://localhost:6000",
+    "secure": false,
+    "changeOrigin": true,
+    "logLevel": "debug"
+  }
 }

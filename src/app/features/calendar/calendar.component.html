@@ -1,17 +1,423 @@
-<section>
-  <div class="header">
-    <h2>Agenda</h2>
-    <button (click)="add()">Ajouter</button>
-  </div>
+<section class="calendar-shell">
+  <header class="calendar-header">
+    <div class="header-left">
+      <button class="btn ghost" (click)="goToday()">Aujourd'hui</button>
+      <button class="btn icon" (click)="shift(-1)">←</button>
+      <button class="btn icon" (click)="shift(1)">→</button>
+      <div class="header-title">{{ view === 'year' ? yearTitle() : monthTitle() }}</div>
+    </div>
 
-  <div *ngIf="unavailable" class="empty">Non disponible</div>
+    <div class="header-search">
+      <input
+        type="search"
+        placeholder="Rechercher un rendez-vous, une note..."
+        [(ngModel)]="searchQuery"
+        (input)="search()"
+      />
+      <button class="btn ghost" *ngIf="searchQuery" (click)="clearSearch()">Effacer</button>
+    </div>
 
-  <div class="events" *ngIf="!unavailable">
-    <article class="event" *ngFor="let event of events">
-      <div class="title">{{ event.title }}</div>
-      <div class="meta">{{ format(event.startsAt) }} → {{ format(event.endsAt) }}</div>
-      <button (click)="remove(event)">Supprimer</button>
-    </article>
-    <div *ngIf="!events.length" class="empty">Aucun événement</div>
+    <div class="header-right">
+      <div class="view-switch">
+        <button class="btn ghost" [class.active]="view === 'month'" (click)="setView('month')">Mois</button>
+        <button class="btn ghost" [class.active]="view === 'week'" (click)="setView('week')">Semaine</button>
+        <button class="btn ghost" [class.active]="view === 'year'" (click)="setView('year')">Année</button>
+      </div>
+      <div class="create-wrapper" (mouseleave)="closeCreateMenu()">
+        <button class="btn primary" (click)="toggleCreateMenu()">+ Créer</button>
+        <div class="create-menu" *ngIf="createMenuOpen">
+          <button class="btn ghost" (click)="openEventModal()">Événement</button>
+          <button class="btn ghost" (click)="openNoteModal()">Note</button>
+          <button class="btn ghost" (click)="openBirthdayModal()">Anniversaire</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="calendar-body">
+    <aside class="calendar-sidebar">
+      <div class="mini-calendar">
+        <div class="mini-title">{{ monthTitle() }}</div>
+        <div class="mini-grid">
+          <span class="mini-week" *ngFor="let label of ['L','M','M','J','V','S','D']">{{ label }}</span>
+          <button class="btn ghost mini-cell"
+            *ngFor="let cell of monthCells()"
+            [class.outside]="!cell.inCurrentMonth"
+            [class.today]="cell.isToday"
+            [class.selected]="selectedDay && isSameDay(cell.date, selectedDay)"
+            (click)="selectDay(cell.date)"
+          >
+            {{ cell.date.getDate() }}
+          </button>
+        </div>
+      </div>
+
+      <div class="sidebar-section">
+        <label class="toggle">
+          <input type="checkbox" [(ngModel)]="showBirthdays" />
+          <span>Afficher anniversaires</span>
+        </label>
+        <label class="toggle">
+          <input type="checkbox" [(ngModel)]="showNotes" />
+          <span>Afficher notes</span>
+        </label>
+      </div>
+
+      <div class="sidebar-tabs">
+        <button class="btn ghost" [class.active]="sidebarTab === 'agenda'" (click)="sidebarTab = 'agenda'">Agenda du jour</button>
+        <button class="btn ghost" [class.active]="sidebarTab === 'notes'" (click)="sidebarTab = 'notes'">Notes</button>
+        <button class="btn ghost" [class.active]="sidebarTab === 'birthdays'" (click)="sidebarTab = 'birthdays'">Anniversaires</button>
+      </div>
+
+      <div class="sidebar-panel" *ngIf="sidebarTab === 'agenda'">
+        <div class="panel-title">{{ selectedDay ? dayRangeLabel(selectedDay) : 'Sélectionner un jour' }}</div>
+        <div *ngIf="selectedDay">
+          <div class="panel-group">
+            <h4>Rendez-vous</h4>
+            <div class="panel-empty" *ngIf="!eventsForDay(selectedDay).length">Aucun rendez-vous.</div>
+            <button class="btn panel-item" *ngFor="let event of eventsForDay(selectedDay)" (click)="openEventModal(event)">
+              <span class="chip" [style.background]="event.colorTag || 'var(--accent)'"></span>
+              <span>{{ event.title }}</span>
+              <span class="meta">{{ formatTimeLabel(event.startAt) }} - {{ formatTimeLabel(event.endAt) }}</span>
+            </button>
+          </div>
+          <div class="panel-group" *ngIf="showNotes">
+            <h4>Notes</h4>
+            <div class="panel-empty" *ngIf="!notesForDay(selectedDay).length">Pas de note liée.</div>
+            <div class="panel-item" *ngFor="let note of notesForDay(selectedDay)">
+              <strong>{{ note.title }}</strong>
+              <p>{{ note.content }}</p>
+            </div>
+          </div>
+          <div class="panel-group" *ngIf="showBirthdays">
+            <h4>Anniversaires</h4>
+            <div class="panel-empty" *ngIf="!birthdaysForDay(selectedDay).length">Aucun anniversaire.</div>
+            <div class="panel-item" *ngFor="let birthday of birthdaysForDay(selectedDay)">
+              <span class="material-symbols-rounded">cake</span>
+              {{ birthday.name }}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sidebar-panel" *ngIf="sidebarTab === 'notes'">
+        <div class="panel-title">Notes</div>
+        <div class="panel-actions">
+          <button class="btn ghost" (click)="openNoteModal()">+ Nouvelle note</button>
+        </div>
+        <div class="panel-error" *ngIf="notesError">{{ notesError }}</div>
+        <div class="panel-empty" *ngIf="!notes.length">Aucune note enregistrée.</div>
+        <div class="note-card" *ngFor="let note of notes">
+          <div class="note-head">
+            <strong>{{ note.title }}</strong>
+            <button class="btn ghost" (click)="openNoteModal(note)">Éditer</button>
+          </div>
+          <p>{{ note.content }}</p>
+          <div class="note-meta" *ngIf="note.relatedDate">{{ note.relatedDate | date:'longDate' }}</div>
+        </div>
+      </div>
+
+      <div class="sidebar-panel" *ngIf="sidebarTab === 'birthdays'">
+        <div class="panel-title">Anniversaires</div>
+        <div class="panel-actions">
+          <button class="btn ghost" (click)="openBirthdayModal()">+ Nouvel anniversaire</button>
+        </div>
+        <div class="panel-error" *ngIf="birthdaysError">{{ birthdaysError }}</div>
+        <div class="panel-empty" *ngIf="!birthdays.length">Aucun anniversaire enregistré.</div>
+        <div class="birthday-card" *ngFor="let birthday of birthdays">
+          <div class="note-head">
+            <strong>{{ birthday.name }}</strong>
+            <button class="btn ghost" (click)="openBirthdayModal(birthday)">Éditer</button>
+          </div>
+          <div class="note-meta">{{ birthday.date }}</div>
+          <p *ngIf="birthday.notes">{{ birthday.notes }}</p>
+        </div>
+      </div>
+    </aside>
+
+    <main class="calendar-main">
+      <div class="banner" *ngIf="errorMessage">{{ errorMessage }}</div>
+      <div class="banner" *ngIf="searchError">{{ searchError }}</div>
+
+      <section class="search-results" *ngIf="searchResults">
+        <h3>Résultats</h3>
+        <div class="result-group">
+          <h4>Événements</h4>
+          <div class="panel-empty" *ngIf="!searchResults.events.length">Aucun rendez-vous trouvé.</div>
+          <div class="result-item" *ngFor="let event of searchResults.events" (click)="openEventModal(event)">
+            <span>{{ event.title }}</span>
+            <span class="meta">{{ event.startAt | date:'short' }}</span>
+          </div>
+        </div>
+        <div class="result-group">
+          <h4>Notes</h4>
+          <div class="panel-empty" *ngIf="!searchResults.notes.length">Aucune note trouvée.</div>
+          <div class="result-item" *ngFor="let note of searchResults.notes" (click)="openNoteModal(note)">
+            <span>{{ note.title }}</span>
+            <span class="meta" *ngIf="note.relatedDate">{{ note.relatedDate | date:'shortDate' }}</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="month-view" *ngIf="view === 'month'">
+        <div class="weekdays">
+          <span *ngFor="let label of ['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche']">
+            {{ label }}
+          </span>
+        </div>
+        <div class="month-grid">
+          <div
+            class="day-cell"
+            *ngFor="let cell of monthCells()"
+            [class.outside]="!cell.inCurrentMonth"
+            [class.today]="cell.isToday"
+            [class.selected]="selectedDay && isSameDay(cell.date, selectedDay)"
+            (click)="selectDay(cell.date)"
+          >
+            <div class="day-head">
+              <span>{{ cell.date.getDate() }}</span>
+              <span class="badges">
+                <span class="badge" *ngIf="showBirthdays && birthdaysForDay(cell.date).length">
+                  <span class="material-symbols-rounded">cake</span>
+                </span>
+                <span class="badge" *ngIf="showNotes && notesForDay(cell.date).length">
+                  <span class="material-symbols-rounded">edit_note</span>
+                </span>
+              </span>
+            </div>
+            <div class="event-list">
+              <button class="btn ghost event-chip"
+                *ngFor="let event of eventsForDay(cell.date) | slice:0:2"
+                (click)="openEventModal(event); $event.stopPropagation()"
+              >
+                <span class="dot" [style.background]="event.colorTag || 'var(--accent)'"> </span>
+                {{ event.title }}
+              </button>
+              <div class="more" *ngIf="eventsForDay(cell.date).length > 2">
+                +{{ eventsForDay(cell.date).length - 2 }}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="week-view" *ngIf="view === 'week'">
+        <div class="week-header">
+          <div class="time-col"></div>
+          <div class="day-col" *ngFor="let day of weekDays()">
+            <div class="day-label">{{ dayLabel(day) }}</div>
+            <div class="all-day" *ngIf="allDayEventsForDay(day).length">
+              <button class="btn all-day-event" *ngFor="let event of allDayEventsForDay(day)" (click)="openEventModal(event)">
+                {{ event.title }}
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="week-grid">
+          <div class="time-col">
+            <div class="time-slot" *ngFor="let hour of hours">{{ hour }}:00</div>
+          </div>
+          <div class="day-col" *ngFor="let day of weekDays()">
+            <div class="day-grid">
+              <button class="btn ghost event-block"
+                *ngFor="let event of eventsForWeekDay(day)"
+                [style.grid-row]="gridRowFor(event)"
+                (click)="openEventModal(event)"
+              >
+                <span>{{ event.title }}</span>
+                <span class="meta">{{ formatTimeLabel(event.startAt) }}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="year-view" *ngIf="view === 'year'">
+        <div class="year-grid">
+          <div class="year-month" *ngFor="let month of yearMonths()">
+            <div class="year-title" (click)="current = month; setView('month')">{{ month | date:'MMM' }}</div>
+            <div class="mini-grid">
+              <span class="mini-week" *ngFor="let label of ['L','M','M','J','V','S','D']">{{ label }}</span>
+              <span
+                class="mini-cell"
+                *ngFor="let cell of monthCellsFor(month)"
+                [class.outside]="!cell.inCurrentMonth"
+              >
+                {{ cell.date.getDate() }}
+                <span class="dot" *ngIf="eventsForDay(cell.date).length"></span>
+              </span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
   </div>
 </section>
+
+<div class="modal-backdrop" *ngIf="eventModalOpen" (click)="closeEventModal()">
+  <div class="dialog" (click)="$event.stopPropagation()">
+    <div class="dialog-header">
+      <div>
+        <h3>{{ eventEditing ? 'Éditer un rendez-vous' : 'Créer un rendez-vous' }}</h3>
+        <p>Renseigne les détails de ton événement.</p>
+      </div>
+      <button class="btn ghost" (click)="closeEventModal()">Fermer</button>
+    </div>
+    <div class="dialog-grid">
+      <label>
+        <span>Titre</span>
+        <input [(ngModel)]="eventDraft.title" />
+      </label>
+      <label>
+        <span>Début</span>
+        <input type="datetime-local" [(ngModel)]="eventDraft.startInput" />
+      </label>
+      <label>
+        <span>Fin</span>
+        <input type="datetime-local" [(ngModel)]="eventDraft.endInput" />
+      </label>
+      <label class="inline">
+        <input type="checkbox" [(ngModel)]="eventDraft.allDay" />
+        <span>Journée entière</span>
+      </label>
+      <label>
+        <span>Lieu</span>
+        <input [(ngModel)]="eventDraft.location" />
+      </label>
+      <label class="wide">
+        <span>Description</span>
+        <textarea rows="3" [(ngModel)]="eventDraft.description"></textarea>
+      </label>
+      <label class="wide">
+        <span>Notes liées</span>
+        <textarea rows="2" [(ngModel)]="eventDraft.notes"></textarea>
+      </label>
+      <label>
+        <span>Visibilité</span>
+        <select [(ngModel)]="eventDraft.visibility">
+          <option value="private">Privé</option>
+          <option value="shared">Partagé</option>
+        </select>
+      </label>
+      <label>
+        <span>Rappel (minutes)</span>
+        <div class="inline">
+          <input [(ngModel)]="reminderInput" placeholder="30" />
+          <button class="btn ghost" type="button" (click)="addReminder()">Ajouter</button>
+        </div>
+        <div class="chips">
+          <span class="chip" *ngFor="let reminder of eventDraft.reminders" (click)="removeReminder(reminder)">
+            {{ reminder }} min
+          </span>
+        </div>
+      </label>
+      <label>
+        <span>Récurrence</span>
+        <select [(ngModel)]="eventDraft.recurrence.freq">
+          <option value="none">Aucune</option>
+          <option value="daily">Quotidienne</option>
+          <option value="weekly">Hebdomadaire</option>
+          <option value="monthly">Mensuelle</option>
+          <option value="yearly">Annuelle</option>
+        </select>
+      </label>
+      <label>
+        <span>Intervalle</span>
+        <input type="number" min="1" [(ngModel)]="eventDraft.recurrence.interval" />
+      </label>
+      <label class="wide" *ngIf="eventDraft.recurrence.freq === 'weekly'">
+        <span>Jours</span>
+        <div class="weekday-picker">
+          <label *ngFor="let day of [{label:'L',value:1},{label:'M',value:2},{label:'M',value:3},{label:'J',value:4},{label:'V',value:5},{label:'S',value:6},{label:'D',value:0}]">
+            <input type="checkbox" [checked]="weekdayPick[day.value]" (change)="toggleWeekday(day.value)" />
+            {{ day.label }}
+          </label>
+        </div>
+      </label>
+      <label>
+        <span>Jusqu'au</span>
+        <input type="date" [(ngModel)]="eventDraft.recurrence.until" />
+      </label>
+    </div>
+    <div class="dialog-actions">
+      <button class="btn primary" (click)="saveEvent()">Enregistrer</button>
+      <button class="btn ghost" *ngIf="eventEditing" (click)="deleteEvent(eventEditing)">Supprimer</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" *ngIf="noteModalOpen" (click)="closeNoteModal()">
+  <div class="dialog" (click)="$event.stopPropagation()">
+    <div class="dialog-header">
+      <div>
+        <h3>{{ noteEditing ? 'Modifier la note' : 'Créer une note' }}</h3>
+        <p>Renseigne une note rapide liée au calendrier.</p>
+      </div>
+      <button class="btn ghost" (click)="closeNoteModal()">Fermer</button>
+    </div>
+    <div class="dialog-grid">
+      <label>
+        <span>Titre</span>
+        <input [(ngModel)]="noteDraft.title" />
+      </label>
+      <label>
+        <span>Date liée (optionnel)</span>
+        <input type="date" [(ngModel)]="noteDraft.relatedDate" />
+      </label>
+      <label class="wide">
+        <span>Contenu</span>
+        <textarea rows="4" [(ngModel)]="noteDraft.content"></textarea>
+      </label>
+      <label class="inline">
+        <input type="checkbox" [(ngModel)]="noteDraft.pinned" />
+        <span>Épingler</span>
+      </label>
+    </div>
+    <div class="dialog-actions">
+      <button class="btn primary" (click)="saveNote()">Enregistrer</button>
+      <button class="btn ghost" *ngIf="noteEditing" (click)="deleteNote(noteEditing)">Supprimer</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" *ngIf="birthdayModalOpen" (click)="closeBirthdayModal()">
+  <div class="dialog" (click)="$event.stopPropagation()">
+    <div class="dialog-header">
+      <div>
+        <h3>{{ birthdayEditing ? 'Modifier un anniversaire' : 'Ajouter un anniversaire' }}</h3>
+        <p>Crée un rappel anniversaire dans ton calendrier.</p>
+      </div>
+      <button class="btn ghost" (click)="closeBirthdayModal()">Fermer</button>
+    </div>
+    <div class="dialog-grid">
+      <label>
+        <span>Nom</span>
+        <input [(ngModel)]="birthdayDraft.name" />
+      </label>
+      <label>
+        <span>Date (MM-JJ ou YYYY-MM-JJ)</span>
+        <input [(ngModel)]="birthdayDraft.date" placeholder="06-14" />
+      </label>
+      <label>
+        <span>Année (optionnel)</span>
+        <input type="number" [(ngModel)]="birthdayDraft.year" />
+      </label>
+      <label>
+        <span>Relation</span>
+        <input [(ngModel)]="birthdayDraft.relation" />
+      </label>
+      <label class="wide">
+        <span>Notes</span>
+        <textarea rows="3" [(ngModel)]="birthdayDraft.notes"></textarea>
+      </label>
+      <label>
+        <span>Rappel (jours avant)</span>
+        <input type="number" min="0" [(ngModel)]="birthdayDraft.reminderDaysBefore" />
+      </label>
+    </div>
+    <div class="dialog-actions">
+      <button class="btn primary" (click)="saveBirthday()">Enregistrer</button>
+      <button class="btn ghost" *ngIf="birthdayEditing" (click)="deleteBirthday(birthdayEditing)">Supprimer</button>
+    </div>
+  </div>
+</div>

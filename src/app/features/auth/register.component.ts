@@ -1,0 +1,91 @@
+import { CommonModule } from "@angular/common";
+import { Component } from "@angular/core";
+import { ReactiveFormsModule, FormBuilder, Validators } from "@angular/forms";
+import { Router, RouterModule } from "@angular/router";
+import { AuthService } from "../../core/auth/auth.service";
+
+@Component({
+  selector: "app-register",
+  standalone: true,
+  imports: [CommonModule, ReactiveFormsModule, RouterModule],
+  templateUrl: "./register.component.html",
+  styleUrls: ["./register.component.css"]
+})
+export class RegisterComponent {
+  loading = false;
+  error: string | null = null;
+  showPassword = false;
+  showConfirm = false;
+
+  form = this.fb.nonNullable.group({
+    firstName: [""],
+    lastName: [""],
+    displayName: ["", [Validators.required, Validators.minLength(2)]],
+    email: ["", [Validators.required, Validators.email]],
+    phone: [""],
+    password: ["", [Validators.required, Validators.minLength(6)]],
+    confirmPassword: ["", [Validators.required]]
+  });
+
+  constructor(private fb: FormBuilder, private auth: AuthService, private router: Router) {}
+
+  submit() {
+    this.error = null;
+
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      this.error = "Merci de remplir les champs obligatoires.";
+      return;
+    }
+
+    const v = this.form.getRawValue();
+    if (v.password !== v.confirmPassword) {
+      this.error = "Les mots de passe ne correspondent pas.";
+      return;
+    }
+
+    this.loading = true;
+
+    this.auth
+      .register({
+        email: v.email,
+        password: v.password,
+        displayName: v.displayName,
+        firstName: v.firstName || undefined,
+        lastName: v.lastName || undefined,
+        phone: v.phone || undefined
+      })
+      .subscribe({
+        next: () => {
+          this.loading = false;
+          this.router.navigateByUrl("/dashboard");
+        },
+        error: (err) => {
+          // Si le compte existe déjà, on tente un login direct avec les mêmes identifiants.
+          if (err?.status === 409) {
+            this.auth.login({ email: v.email, password: v.password }).subscribe({
+              next: () => {
+                this.loading = false;
+                this.router.navigateByUrl("/dashboard");
+              },
+              error: (loginErr) => {
+                this.loading = false;
+                this.error = loginErr?.error?.message ?? "Email déjà utilisé. Essayez de vous connecter.";
+              }
+            });
+            return;
+          }
+          this.loading = false;
+          this.error = err?.error?.message ?? "Inscription impossible";
+        }
+      });
+  }
+
+  togglePassword(field: "password" | "confirm") {
+    if (field === "password") {
+      this.showPassword = !this.showPassword;
+    } else {
+      this.showConfirm = !this.showConfirm;
+    }
+  }
+}

@@ -47,6 +47,10 @@
           "defaultConfiguration": "development"
         },
         "serve": {
+          "options": {
+            "proxyConfig": "proxy.conf.json"
+          },
+
           "builder": "@angular-devkit/build-angular:dev-server",
           "configurations": {
             "development": {
@@ -64,7 +68,11 @@
           "options": {
             "polyfills": [],
             "tsConfig": "tsconfig.spec.json",
-            "assets": ["src/favicon.ico", "src/assets", "src/manifest.webmanifest"],
+            "assets": [
+              "src/favicon.ico",
+              "src/assets",
+              "src/manifest.webmanifest"
+            ],
             "styles": ["src/styles.css"],
             "scripts": []
           }

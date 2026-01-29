@@ -1,0 +1,135 @@
+<section class="raw-shell">
+  <div class="raw-header">
+    <div>
+      <div class="eyebrow">Développement RAW</div>
+      <h2 *ngIf="photo as p">{{ p.originalName || p.filename || p.id }}</h2>
+    </div>
+    <div class="header-actions">
+      <button class="btn ghost" type="button" (click)="cancel()">Retour</button>
+    </div>
+  </div>
+
+  <div class="status" *ngIf="loading">Chargement...</div>
+  <div class="status error" *ngIf="error">{{ error }}</div>
+
+  <div class="raw-unavailable" *ngIf="!loading && rawUnavailable">
+    <div class="title">Développement RAW indisponible pour ce fichier</div>
+    <p>Ce fichier n’est pas reconnu comme RAW.</p>
+    <button class="btn ghost" type="button" (click)="cancel()">Retour</button>
+  </div>
+
+  <div class="raw-content" *ngIf="!loading && !rawUnavailable">
+    <div class="raw-preview">
+      <div class="preview-frame">
+        <img
+          *ngIf="(showBefore ? fileUrl : (previewUrl || fileUrl)) as displayUrl"
+          [src]="displayUrl"
+          alt="Apercu RAW"
+        />
+        <div class="placeholder" *ngIf="!fileUrl && !previewUrl">Apercu RAW indisponible</div>
+      </div>
+      <div class="notice">{{ notice }}</div>
+      <div class="preview-actions">
+        <button class="btn ghost" type="button" (click)="toggleBeforeAfter()">
+          {{ showBefore ? "Afficher apres" : "Afficher avant" }}
+        </button>
+        <button class="btn ghost" type="button" [disabled]="exporting" (click)="exportJpeg()">
+          {{ exporting ? "Export..." : "Exporter JPEG" }}
+        </button>
+      </div>
+    </div>
+
+    <div class="raw-controls">
+      <div class="control-group">
+        <h3>Paramètres RAW</h3>
+        <div class="control-row">
+          <label>Exposition <span>{{ sliderLabel(settings.exposure) }}</span></label>
+          <input type="range" min="-5" max="5" step="0.1" [(ngModel)]="settings.exposure" (input)="onSettingChange()" />
+        </div>
+        <div class="control-row">
+          <label>Contraste <span>{{ sliderLabel(settings.contrast) }}</span></label>
+          <input type="range" min="-100" max="100" [(ngModel)]="settings.contrast" (input)="onSettingChange()" />
+        </div>
+        <div class="control-row">
+          <label>Hautes lumières <span>{{ sliderLabel(settings.highlights) }}</span></label>
+          <input type="range" min="-100" max="100" [(ngModel)]="settings.highlights" (input)="onSettingChange()" />
+        </div>
+        <div class="control-row">
+          <label>Ombres <span>{{ sliderLabel(settings.shadows) }}</span></label>
+          <input type="range" min="-100" max="100" [(ngModel)]="settings.shadows" (input)="onSettingChange()" />
+        </div>
+        <div class="control-row">
+          <label>Blancs <span>{{ sliderLabel(settings.whites) }}</span></label>
+          <input type="range" min="-100" max="100" [(ngModel)]="settings.whites" (input)="onSettingChange()" />
+        </div>
+        <div class="control-row">
+          <label>Noirs <span>{{ sliderLabel(settings.blacks) }}</span></label>
+          <input type="range" min="-100" max="100" [(ngModel)]="settings.blacks" (input)="onSettingChange()" />
+        </div>
+        <div class="control-row">
+          <label>Température <span>{{ sliderLabel(settings.temperature) }}</span></label>
+          <input type="range" min="-100" max="100" [(ngModel)]="settings.temperature" (input)="onSettingChange()" />
+        </div>
+        <div class="control-row">
+          <label>Teinte <span>{{ sliderLabel(settings.tint) }}</span></label>
+          <input type="range" min="-100" max="100" [(ngModel)]="settings.tint" (input)="onSettingChange()" />
+        </div>
+        <div class="control-row">
+          <label>Vibrance <span>{{ sliderLabel(settings.vibrance) }}</span></label>
+          <input type="range" min="-100" max="100" [(ngModel)]="settings.vibrance" (input)="onSettingChange()" />
+        </div>
+        <div class="control-row">
+          <label>Saturation <span>{{ sliderLabel(settings.saturation) }}</span></label>
+          <input type="range" min="-100" max="100" [(ngModel)]="settings.saturation" (input)="onSettingChange()" />
+        </div>
+        <div class="control-row">
+          <label>Netteté <span>{{ settings.sharpening }}</span></label>
+          <input type="range" min="0" max="100" [(ngModel)]="settings.sharpening" (input)="onSettingChange()" />
+        </div>
+        <div class="control-row">
+          <label>Réduction du bruit <span>{{ settings.noiseReduction }}</span></label>
+          <input type="range" min="0" max="100" [(ngModel)]="settings.noiseReduction" (input)="onSettingChange()" />
+        </div>
+        <div class="control-row toggle">
+          <label>
+            <input type="checkbox" [(ngModel)]="settings.lensCorrection" (change)="onSettingChange()" />
+            Correction objectif
+          </label>
+        </div>
+        <div class="control-row">
+          <label>Profil RAW</label>
+          <select [(ngModel)]="settings.profile" (change)="onSettingChange()">
+            <option value="standard">Standard</option>
+            <option value="portrait">Portrait</option>
+            <option value="landscape">Paysage</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="control-group presets">
+        <h3>Presets RAW</h3>
+        <div class="control-row">
+          <label>Preset</label>
+          <select [(ngModel)]="selectedPresetId">
+            <option value="">Aucun</option>
+            <option *ngFor="let preset of presets" [value]="preset.id">{{ preset.name }}</option>
+          </select>
+          <button class="btn ghost" type="button" [disabled]="!selectedPresetId || applyingPreset" (click)="applyPreset()">
+            {{ applyingPreset ? "Application..." : "Appliquer" }}
+          </button>
+        </div>
+        <div class="control-row">
+          <input type="text" placeholder="Nom du preset" [(ngModel)]="presetName" />
+          <button class="btn ghost" type="button" (click)="savePreset()">Enregistrer</button>
+          <button class="btn ghost" type="button" [disabled]="!selectedPresetId" (click)="deletePreset()">Supprimer</button>
+        </div>
+      </div>
+
+      <div class="raw-actions">
+        <button class="btn ghost" type="button" (click)="reset()">Réinitialiser</button>
+        <button class="btn ghost" type="button" (click)="cancel()">Annuler</button>
+        <button class="btn" type="button" (click)="apply()">Appliquer</button>
+      </div>
+    </div>
+  </div>
+</section>

@@ -1,30 +1,860 @@
 import { CommonModule } from "@angular/common";
-import { Component, OnInit } from "@angular/core";
+import { HttpEventType } from "@angular/common/http";
+import {
+  AfterViewInit,
+  Component,
+  ElementRef,
+  HostListener,
+  OnDestroy,
+  OnInit,
+  ViewChild
+} from "@angular/core";
+import { FormsModule } from "@angular/forms";
+import { ActivatedRoute, Router } from "@angular/router";
+import { AlbumDto, CreateAlbumRequestDto, DriveFileDto, PhotoDto } from "personal-cloud-shared";
+import * as L from "leaflet";
 import { ApiService } from "../../core/api/api.service";
-import { PhotoDto } from "personal-cloud-shared";
-import { formatDateTime } from "../../core/utils/date.util";
+import { EmptyStateComponent } from "../../core/ui/empty-state.component";
+import { MenuComponent, MenuItemComponent } from "../../core/ui/menu.component";
+import { ProgressBarComponent } from "../../core/ui/progress-bar.component";
+import { SnackbarService } from "../../core/ui/snackbar.service";
+import { copyToClipboard } from "../../core/utils/clipboard.util";
+import { formatDate, formatDateTime } from "../../core/utils/date.util";
+import { assetIdFromPhoto } from "../../core/utils/asset.util";
+import { RawDevelopService } from "./raw-develop/raw-develop.service";
+import { isRawPhoto } from "./raw-develop/raw-develop.util";
+
+const RAW_EXTENSIONS = [
+  "dng",
+  "cr2",
+  "cr3",
+  "nef",
+  "arw",
+  "raf",
+  "orf",
+  "rw2",
+  "pef",
+  "srw",
+  "3fr",
+  "iiq"
+];
+
+type PhotoGroup = { label: string; items: PhotoDto[] };
+
+type MapLocationGroup = {
+  key: string;
+  lat: number;
+  lon: number;
+  items: PhotoDto[];
+};
 
 @Component({
   selector: "app-photos",
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, FormsModule, EmptyStateComponent, MenuComponent, MenuItemComponent, ProgressBarComponent],
   templateUrl: "./photos.component.html",
   styleUrls: ["./photos.component.css"]
 })
-export class PhotosComponent implements OnInit {
-  photos: PhotoDto[] = [];
-  unavailable = false;
+export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
+  tab: "photos" | "map" = "photos";
 
-  constructor(private api: ApiService) {}
+  photos: PhotoDto[] = [];
+  filtered: PhotoDto[] = [];
+  groups: PhotoGroup[] = [];
+  loading = false;
+  errorFriendly = "";
+  searchTerm = "";
+
+  selectionMode = false;
+  selected = new Set<string>();
+  menuOpenId: string | null = null;
+
+  viewerOpen = false;
+  viewerIndex = 0;
+  viewerInfoOpen = false;
+  viewerZoom = 1;
+  viewerPan = { x: 0, y: 0 };
+  viewerDragging = false;
+  viewerDragStart = { x: 0, y: 0 };
+
+  albumDialogOpen = false;
+  albums: AlbumDto[] = [];
+  albumsLoading = false;
+  albumCreateTitle = "";
+  pendingAlbumIds: string[] = [];
+  albumsUnavailable = false;
+
+  shareDialogOpen = false;
+  shareLink = "";
+
+  confirmDeleteOpen = false;
+  pendingDeleteIds: string[] = [];
+
+  moveDialogOpen = false;
+  moveFolders: DriveFileDto[] = [];
+  moveLoading = false;
+  pendingMoveIds: string[] = [];
+
+  uploading = false;
+  uploadProgress = 0;
+  dragActive = false;
+  importMenuOpen = false;
+
+  mapError = "";
+  mapDrawerOpen = false;
+  mapDrawerTitle = "";
+  mapDrawerPhotos: PhotoDto[] = [];
+
+  @ViewChild("fileInput") fileInput?: ElementRef<HTMLInputElement>;
+  @ViewChild("folderInput") folderInput?: ElementRef<HTMLInputElement>;
+  @ViewChild("mapEl") mapEl?: ElementRef<HTMLDivElement>;
+
+  private thumbUrls = new Map<string, string>();
+  private fileUrls = new Map<string, string>();
+  private thumbLoading = new Set<string>();
+  private fileLoading = new Set<string>();
+  private thumbFailed = new Set<string>();
+  private fileFailed = new Set<string>();
+
+  private map?: L.Map;
+  private mapReady = false;
+  private mapMarkers: L.Marker[] = [];
+  private mapGroups: MapLocationGroup[] = [];
+
+  constructor(
+    private api: ApiService,
+    private snack: SnackbarService,
+    private raw: RawDevelopService,
+    private router: Router,
+    private route: ActivatedRoute
+  ) {
+    this.configureLeafletIcons();
+  }
 
   ngOnInit(): void {
-    this.api.getTimeline({ page: 1, pageSize: 20 }).subscribe({
-      next: (resp) => (this.photos = resp.items || []),
-      error: () => (this.unavailable = true)
+    this.loadPhotos();
+    this.route.queryParams.subscribe((params) => {
+      const fileId = params["fileId"];
+      if (fileId) {
+        const index = this.filtered.findIndex((p) => (p.fileId || p.id) === fileId);
+        if (index >= 0) this.openViewerAt(index);
+      }
     });
+  }
+
+  ngAfterViewInit(): void {
+    if (this.tab === "map") {
+      window.setTimeout(() => this.initMap(), 0);
+    }
+  }
+
+  ngOnDestroy(): void {
+    this.thumbUrls.forEach((url) => URL.revokeObjectURL(url));
+    this.fileUrls.forEach((url) => URL.revokeObjectURL(url));
+    this.thumbUrls.clear();
+    this.fileUrls.clear();
+    if (this.map) {
+      this.map.remove();
+    }
+  }
+
+  @HostListener("document:mousemove", ["$event"])
+  onDocumentMouseMove(event: MouseEvent) {
+    if (!this.viewerDragging || this.viewerZoom <= 1) return;
+    const dx = event.clientX - this.viewerDragStart.x;
+    const dy = event.clientY - this.viewerDragStart.y;
+    this.viewerPan = { x: this.viewerPan.x + dx, y: this.viewerPan.y + dy };
+    this.viewerDragStart = { x: event.clientX, y: event.clientY };
+  }
+
+  @HostListener("document:mouseup")
+  onDocumentMouseUp() {
+    this.viewerDragging = false;
+  }
+
+  @HostListener("window:keydown", ["$event"])
+  onKeyDown(event: KeyboardEvent) {
+    if (!this.viewerOpen) return;
+    if (event.key === "Escape") {
+      this.closeViewer();
+      return;
+    }
+    if (event.key === "ArrowLeft") {
+      this.prevPhoto();
+      return;
+    }
+    if (event.key === "ArrowRight") {
+      this.nextPhoto();
+    }
+  }
+
+  loadPhotos() {
+    this.loading = true;
+    this.errorFriendly = "";
+    this.api.getTimeline({ page: 1, pageSize: 200 }).subscribe({
+      next: (resp) => {
+        this.photos = resp.items || [];
+        this.pruneUrls(new Set(this.photos.map((photo) => photo.id)));
+        this.applyFilter();
+        this.refreshMap();
+        this.loading = false;
+      },
+      error: () => {
+        this.loading = false;
+        this.errorFriendly = "Chargement impossible. Reessayez.";
+      }
+    });
+  }
+
+  applyFilter() {
+    const term = this.searchTerm.trim().toLowerCase();
+    this.filtered = term
+      ? this.photos.filter((p, index) => this.photoLabel(p, index).toLowerCase().includes(term))
+      : [...this.photos];
+    this.buildGroups();
+    this.pruneSelection();
+  }
+
+  buildGroups() {
+    const groups = new Map<string, PhotoDto[]>();
+    this.filtered.forEach((photo) => {
+      const label = this.dateLabel(this.photoDate(photo));
+      const bucket = groups.get(label);
+      if (bucket) bucket.push(photo);
+      else groups.set(label, [photo]);
+    });
+    this.groups = Array.from(groups.entries()).map(([label, items]) => ({ label, items }));
+  }
+
+  photoDate(photo: PhotoDto) {
+    const source = photo.takenAt || photo.createdAt;
+    if (!source) return null;
+    const date = new Date(source);
+    return Number.isNaN(date.getTime()) ? null : date;
+  }
+
+  dateLabel(date: Date | null) {
+    if (!date) return "Sans date";
+    const today = new Date();
+    const start = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
+    const dayStart = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+    const diff = Math.round((start - dayStart) / (1000 * 60 * 60 * 24));
+    if (diff === 0) return "Aujourd’hui";
+    if (diff === 1) return "Hier";
+    return formatDate(date);
+  }
+
+  photoLabel(photo: PhotoDto, index: number) {
+    const anyPhoto = photo as any;
+    return anyPhoto.filename || anyPhoto.originalName || anyPhoto.title || `Photo ${index + 1}`;
   }
 
   format(date?: string | Date | null) {
     return date ? formatDateTime(date) : "";
+  }
+
+  // Tabs
+  setTab(tab: "photos" | "map") {
+    this.tab = tab;
+    if (tab === "map") {
+      window.setTimeout(() => this.initMap(), 0);
+    }
+  }
+
+  // Selection
+  toggleSelectionMode() {
+    this.selectionMode = !this.selectionMode;
+    if (!this.selectionMode) this.clearSelection();
+  }
+
+  toggleSelect(id: string) {
+    if (this.selected.has(id)) this.selected.delete(id);
+    else this.selected.add(id);
+  }
+
+  hasSelection() {
+    return this.selected.size > 0;
+  }
+
+  clearSelection() {
+    this.selected.clear();
+  }
+
+  pruneSelection() {
+    const ids = new Set(this.filtered.map((p) => p.id));
+    Array.from(this.selected).forEach((id) => {
+      if (!ids.has(id)) this.selected.delete(id);
+    });
+  }
+
+  // Upload
+  openImportMenu() {
+    this.importMenuOpen = !this.importMenuOpen;
+  }
+
+  openFilePicker(type: "files" | "folder") {
+    this.importMenuOpen = false;
+    if (type === "files" && this.fileInput?.nativeElement) {
+      this.fileInput.nativeElement.value = "";
+      this.fileInput.nativeElement.click();
+    }
+    if (type === "folder" && this.folderInput?.nativeElement) {
+      this.folderInput.nativeElement.value = "";
+      this.folderInput.nativeElement.click();
+    }
+  }
+
+  onFilesPicked(files: FileList | File[] | null) {
+    if (!files || !files.length) return;
+    this.uploadFiles(Array.from(files));
+  }
+
+  async onDrop(event: DragEvent) {
+    event.preventDefault();
+    event.stopPropagation();
+    this.dragActive = false;
+    const files = await this.extractFilesFromDataTransfer(event.dataTransfer);
+    if (files.length) this.uploadFiles(files);
+  }
+
+  onDragOver(event: DragEvent) {
+    event.preventDefault();
+    event.stopPropagation();
+    this.dragActive = true;
+  }
+
+  onDragLeave(event: DragEvent) {
+    event.preventDefault();
+    event.stopPropagation();
+    this.dragActive = false;
+  }
+
+  private uploadFiles(files: File[]) {
+    if (!files.length) return;
+    this.uploading = true;
+    this.uploadProgress = 0;
+    this.api.uploadPhotos(files).subscribe({
+      next: (event) => {
+        if (event.type === HttpEventType.UploadProgress && event.total) {
+          this.uploadProgress = Math.round((100 * event.loaded) / event.total);
+        }
+        if (event.type === HttpEventType.Response) {
+          this.uploading = false;
+          this.uploadProgress = 0;
+          this.loadPhotos();
+          this.snack.show(`Import termine (${files.length} fichier(s))`, "success");
+        }
+      },
+      error: () => {
+        this.uploading = false;
+        this.uploadProgress = 0;
+        this.snack.show("Import echoue", "error");
+      }
+    });
+  }
+
+  private async extractFilesFromDataTransfer(dt: DataTransfer | null): Promise<File[]> {
+    if (!dt) return [];
+    const items = Array.from(dt.items || []);
+    const useEntries = items.some((item) => (item as any).webkitGetAsEntry);
+    if (!useEntries) return Array.from(dt.files || []);
+
+    const files: File[] = [];
+    const tasks = items
+      .map((item) => (item as any).webkitGetAsEntry?.())
+      .filter(Boolean)
+      .map((entry) => this.walkEntry(entry, files));
+    await Promise.all(tasks);
+    return files;
+  }
+
+  private async walkEntry(entry: any, files: File[]): Promise<void> {
+    if (!entry) return;
+    if (entry.isFile) {
+      await new Promise<void>((resolve) => {
+        entry.file((file: File) => {
+          files.push(file);
+          resolve();
+        });
+      });
+      return;
+    }
+    if (entry.isDirectory) {
+      const reader = entry.createReader();
+      const entries = await this.readAllEntries(reader);
+      await Promise.all(entries.map((child: any) => this.walkEntry(child, files)));
+    }
+  }
+
+  private readAllEntries(reader: any): Promise<any[]> {
+    return new Promise((resolve) => {
+      const entries: any[] = [];
+      const readBatch = () => {
+        reader.readEntries((batch: any[]) => {
+          if (!batch.length) return resolve(entries);
+          entries.push(...batch);
+          readBatch();
+        });
+      };
+      readBatch();
+    });
+  }
+
+  // Thumbnails
+  thumbUrlFor(photo: PhotoDto) {
+    const cached = this.thumbUrls.get(photo.id);
+    if (cached) return cached;
+    if (!this.thumbLoading.has(photo.id) && !this.thumbFailed.has(photo.id)) {
+      this.ensureThumbnail(photo);
+    }
+    return "";
+  }
+
+  fileUrlFor(photo: PhotoDto) {
+    const cached = this.fileUrls.get(photo.id);
+    if (cached) return cached;
+    if (!this.fileLoading.has(photo.id) && !this.fileFailed.has(photo.id)) {
+      this.ensureFile(photo);
+    }
+    return "";
+  }
+
+  // Viewer
+  onTileClick(photo: PhotoDto, event: MouseEvent) {
+    if (this.selectionMode) {
+      event.preventDefault();
+      this.toggleSelect(photo.id);
+      return;
+    }
+    const index = this.filtered.findIndex((p) => p.id === photo.id);
+    if (index >= 0) this.openViewerAt(index);
+  }
+
+  openViewerAt(index: number) {
+    if (index < 0 || index >= this.filtered.length) return;
+    this.viewerIndex = index;
+    this.viewerOpen = true;
+    this.viewerInfoOpen = false;
+    this.resetZoom();
+    const current = this.activePhoto;
+    if (current) this.ensureFile(current);
+  }
+
+  openViewerFromMap(photo: PhotoDto) {
+    const index = this.filtered.findIndex((p) => p.id === photo.id);
+    if (index >= 0) this.openViewerAt(index);
+  }
+
+  openViewerById(photoId: string) {
+    const index = this.filtered.findIndex((p) => p.id === photoId);
+    if (index >= 0) this.openViewerAt(index);
+  }
+
+  closeViewer() {
+    this.viewerOpen = false;
+    this.viewerInfoOpen = false;
+    this.viewerDragging = false;
+  }
+
+  get activePhoto(): PhotoDto | null {
+    return this.filtered[this.viewerIndex] || null;
+  }
+
+  prevPhoto() {
+    if (!this.filtered.length) return;
+    this.viewerIndex = (this.viewerIndex - 1 + this.filtered.length) % this.filtered.length;
+    this.resetZoom();
+    const current = this.activePhoto;
+    if (current) this.ensureFile(current);
+  }
+
+  nextPhoto() {
+    if (!this.filtered.length) return;
+    this.viewerIndex = (this.viewerIndex + 1) % this.filtered.length;
+    this.resetZoom();
+    const current = this.activePhoto;
+    if (current) this.ensureFile(current);
+  }
+
+  toggleViewerInfo() {
+    this.viewerInfoOpen = !this.viewerInfoOpen;
+  }
+
+  startPan(event: MouseEvent) {
+    if (this.viewerZoom <= 1) return;
+    this.viewerDragging = true;
+    this.viewerDragStart = { x: event.clientX, y: event.clientY };
+  }
+
+  onViewerDoubleClick() {
+    if (this.viewerZoom > 1) this.resetZoom();
+    else this.setZoom(2);
+  }
+
+  zoomIn() {
+    this.setZoom(this.viewerZoom + 0.25);
+  }
+
+  zoomOut() {
+    this.setZoom(this.viewerZoom - 0.25);
+  }
+
+  setZoom(value: number) {
+    this.viewerZoom = Math.min(4, Math.max(1, Number(value.toFixed(2))));
+    if (this.viewerZoom === 1) {
+      this.viewerPan = { x: 0, y: 0 };
+      this.viewerDragging = false;
+    }
+  }
+
+  resetZoom() {
+    this.viewerZoom = 1;
+    this.viewerPan = { x: 0, y: 0 };
+    this.viewerDragging = false;
+  }
+
+  viewerTransform() {
+    return {
+      transform: `translate(${this.viewerPan.x}px, ${this.viewerPan.y}px) scale(${this.viewerZoom})`
+    };
+  }
+
+  // Map
+  initMap() {
+    if (this.mapReady || !this.mapEl?.nativeElement) return;
+    this.mapReady = true;
+    this.map = L.map(this.mapEl.nativeElement, {
+      zoomControl: true,
+      center: [48.8566, 2.3522],
+      zoom: 5
+    });
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "&copy; OpenStreetMap"
+    }).addTo(this.map);
+    this.refreshMap();
+  }
+
+  refreshMap() {
+    if (!this.mapReady || !this.map) return;
+    this.clearMapMarkers();
+    this.mapGroups = this.buildLocationGroups();
+    if (!this.mapGroups.length) return;
+    this.mapGroups.forEach((group) => {
+      const marker = L.marker([group.lat, group.lon]);
+      marker.on("click", () => this.openMapDrawer(group));
+      marker.addTo(this.map!);
+      this.mapMarkers.push(marker);
+    });
+    const bounds = L.latLngBounds(this.mapGroups.map((g) => [g.lat, g.lon] as [number, number]));
+    this.map.fitBounds(bounds.pad(0.2));
+    window.setTimeout(() => this.map?.invalidateSize(), 0);
+  }
+
+  hasGeoPhotos(): boolean {
+    return this.buildLocationGroups().length > 0;
+  }
+
+  openMapDrawer(group: MapLocationGroup) {
+    this.mapDrawerPhotos = group.items;
+    this.mapDrawerTitle = `${group.items.length} photo(s)`;
+    this.mapDrawerOpen = true;
+  }
+
+  closeMapDrawer() {
+    this.mapDrawerOpen = false;
+    this.mapDrawerPhotos = [];
+  }
+
+  private buildLocationGroups(): MapLocationGroup[] {
+    const groups = new Map<string, MapLocationGroup>();
+    this.photos.forEach((photo) => {
+      const lat = Number(photo.locationLat ?? (photo.exif as any)?.gps?.lat);
+      const lon = Number(photo.locationLng ?? (photo.exif as any)?.gps?.lon);
+      if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
+      const key = `${lat.toFixed(4)}:${lon.toFixed(4)}`;
+      const existing = groups.get(key);
+      if (existing) {
+        existing.items.push(photo);
+      } else {
+        groups.set(key, { key, lat, lon, items: [photo] });
+      }
+    });
+    return Array.from(groups.values());
+  }
+
+  private clearMapMarkers() {
+    this.mapMarkers.forEach((marker) => marker.remove());
+    this.mapMarkers = [];
+  }
+
+  private configureLeafletIcons() {
+    const iconRetina = new URL("leaflet/dist/images/marker-icon-2x.png", import.meta.url).toString();
+    const icon = new URL("leaflet/dist/images/marker-icon.png", import.meta.url).toString();
+    const shadow = new URL("leaflet/dist/images/marker-shadow.png", import.meta.url).toString();
+    L.Icon.Default.mergeOptions({
+      iconRetinaUrl: iconRetina,
+      iconUrl: icon,
+      shadowUrl: shadow
+    });
+  }
+
+  // Viewer actions
+  download(photo: PhotoDto) {
+    this.api.downloadPhoto(photo.id).subscribe({
+      next: (resp) => {
+        const blob = resp.body as Blob;
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = this.photoLabel(photo, 0);
+        a.click();
+        URL.revokeObjectURL(url);
+      },
+      error: () => this.snack.show("Telechargement echoue", "error")
+    });
+  }
+
+  downloadSelected() {
+    this.filtered.filter((p) => this.selected.has(p.id)).forEach((p) => this.download(p));
+  }
+
+  openShare(ids: string[]) {
+    if (!ids.length) return;
+    this.shareDialogOpen = true;
+    this.shareLink = "";
+    this.api.createShare({ resourceId: ids[0], resourceType: "photo" } as any).subscribe({
+      next: (share: any) => {
+        this.shareLink = `${window.location.origin}/s/${share.token}`;
+      },
+      error: () => {
+        this.shareDialogOpen = false;
+        this.snack.show("Partage indisponible", "error");
+      }
+    });
+  }
+
+  closeShareDialog() {
+    this.shareDialogOpen = false;
+  }
+
+  copyShareLink() {
+    if (!this.shareLink) return;
+    copyToClipboard(this.shareLink);
+    this.snack.show("Lien copie", "success");
+  }
+
+  openDeleteDialog(ids: string[]) {
+    this.pendingDeleteIds = ids;
+    this.confirmDeleteOpen = true;
+  }
+
+  closeDeleteDialog() {
+    this.pendingDeleteIds = [];
+    this.confirmDeleteOpen = false;
+  }
+
+  confirmDelete() {
+    const ids = [...this.pendingDeleteIds];
+    this.closeDeleteDialog();
+    ids.forEach((id) => {
+      this.api.deletePhoto(id).subscribe({
+        next: () => this.loadPhotos(),
+        error: () => this.snack.show("Suppression echouee", "error")
+      });
+    });
+  }
+
+  // Drive linkage
+  openInDrive(photo: PhotoDto) {
+    const fileId = assetIdFromPhoto(photo);
+    this.router.navigate(["/drive"], { queryParams: { select: fileId } });
+  }
+
+  openMoveDialog(ids: string[]) {
+    this.pendingMoveIds = ids;
+    this.moveDialogOpen = true;
+    this.moveLoading = true;
+    this.api.listFolders().subscribe({
+      next: (resp) => {
+        this.moveFolders = resp.items || [];
+        this.moveLoading = false;
+      },
+      error: () => {
+        this.moveLoading = false;
+        this.snack.show("Chargement des dossiers impossible", "error");
+      }
+    });
+  }
+
+  closeMoveDialog() {
+    this.moveDialogOpen = false;
+    this.pendingMoveIds = [];
+  }
+
+  moveToFolder(folderId: string | null) {
+    const ids = [...this.pendingMoveIds];
+    this.closeMoveDialog();
+    ids.forEach((id) => {
+      const photo = this.photos.find((p) => p.id === id);
+      if (!photo) return;
+      const fileId = assetIdFromPhoto(photo);
+      this.api.moveFile(fileId, folderId).subscribe({
+        next: () => this.loadPhotos(),
+        error: () => this.snack.show("Deplacement impossible", "error")
+      });
+    });
+  }
+
+  // Albums
+  openAlbumDialog(ids: string[]) {
+    this.pendingAlbumIds = ids;
+    this.albumDialogOpen = true;
+    this.albumsLoading = true;
+    this.api.listAlbums().subscribe({
+      next: (resp) => {
+        this.albums = Array.isArray(resp) ? resp : [];
+        this.albumsLoading = false;
+      },
+      error: () => {
+        this.albumsLoading = false;
+        this.albumsUnavailable = true;
+      }
+    });
+  }
+
+  closeAlbumDialog() {
+    this.albumDialogOpen = false;
+    this.pendingAlbumIds = [];
+    this.albumCreateTitle = "";
+  }
+
+  createAlbumAndAdd() {
+    if (!this.albumCreateTitle.trim() || !this.pendingAlbumIds.length) return;
+    const payload: CreateAlbumRequestDto = {
+      title: this.albumCreateTitle.trim(),
+      itemIds: [...this.pendingAlbumIds]
+    };
+    this.api.createAlbum(payload).subscribe({
+      next: () => this.closeAlbumDialog(),
+      error: () => this.snack.show("Creation impossible", "error")
+    });
+  }
+
+  addToAlbum(album: AlbumDto) {
+    const payload: CreateAlbumRequestDto = {
+      title: album.title,
+      itemIds: [...this.pendingAlbumIds]
+    };
+    this.api.updateAlbum(album.id, { itemIds: payload.itemIds }).subscribe({
+      next: () => this.closeAlbumDialog(),
+      error: () => this.snack.show("Ajout impossible", "error")
+    });
+  }
+
+  // RAW
+  isRaw(photo: PhotoDto) {
+    return isRawPhoto(photo);
+  }
+
+  openRawDevelop(photo: PhotoDto) {
+    this.router.navigate(["/photos", photo.id, "raw"]);
+  }
+
+  hasRawPreset() {
+    return this.raw.hasPreset();
+  }
+
+  copyRawSettings(photo: PhotoDto) {
+    const settings = this.raw.getSettings(photo.id);
+    this.raw.setPreset(settings);
+    this.snack.show("Parametres RAW copies", "success");
+  }
+
+  resetRaw(photo: PhotoDto) {
+    this.raw.resetSettings(photo.id);
+    this.snack.show("Parametres RAW reinitialises", "success");
+  }
+
+  // Favorite
+  toggleFavorite(photo: PhotoDto) {
+    this.api.updatePhoto(photo.id, { isFavorite: !photo.isFavorite }).subscribe({
+      next: (updated) => {
+        photo.isFavorite = updated.isFavorite;
+      },
+      error: () => this.snack.show("Mise a jour impossible", "error")
+    });
+  }
+
+  // Helpers
+  getExifValue(photo: PhotoDto, key: string): string {
+    const exif = photo.exif as any;
+    const value = exif?.[key];
+    if (value === undefined || value === null) return "";
+    return String(value);
+  }
+
+  getGps(photo: PhotoDto): string {
+    const lat = photo.locationLat ?? (photo.exif as any)?.gps?.lat;
+    const lon = photo.locationLng ?? (photo.exif as any)?.gps?.lon;
+    if (!Number.isFinite(Number(lat)) || !Number.isFinite(Number(lon))) return "";
+    return `${Number(lat).toFixed(4)}, ${Number(lon).toFixed(4)}`;
+  }
+
+  hasGps(photo: PhotoDto): boolean {
+    return Boolean(this.getGps(photo));
+  }
+
+  rawBadge(photo: PhotoDto): boolean {
+    const filename = (photo.filename || photo.originalName || "").toLowerCase();
+    const ext = filename.split(".").pop();
+    if (!ext) return false;
+    return RAW_EXTENSIONS.includes(ext);
+  }
+
+  private ensureThumbnail(photo: PhotoDto) {
+    this.thumbLoading.add(photo.id);
+    this.api.getPhotoThumbnail(photo.id).subscribe({
+      next: (blob) => {
+        const url = URL.createObjectURL(blob);
+        this.thumbUrls.set(photo.id, url);
+        this.thumbLoading.delete(photo.id);
+      },
+      error: () => {
+        this.thumbLoading.delete(photo.id);
+        this.thumbFailed.add(photo.id);
+      }
+    });
+  }
+
+  private ensureFile(photo: PhotoDto) {
+    this.fileLoading.add(photo.id);
+    this.api.getPhotoFile(photo.id).subscribe({
+      next: (blob) => {
+        const url = URL.createObjectURL(blob);
+        this.fileUrls.set(photo.id, url);
+        this.fileLoading.delete(photo.id);
+      },
+      error: () => {
+        this.fileLoading.delete(photo.id);
+        this.fileFailed.add(photo.id);
+      }
+    });
+  }
+
+  private pruneUrls(validIds: Set<string>) {
+    Array.from(this.thumbUrls.keys()).forEach((id) => {
+      if (!validIds.has(id)) {
+        const url = this.thumbUrls.get(id);
+        if (url) URL.revokeObjectURL(url);
+        this.thumbUrls.delete(id);
+      }
+    });
+    Array.from(this.fileUrls.keys()).forEach((id) => {
+      if (!validIds.has(id)) {
+        const url = this.fileUrls.get(id);
+        if (url) URL.revokeObjectURL(url);
+        this.fileUrls.delete(id);
+      }
+    });
   }
 }

@@ -1,21 +1,33 @@
 <header class="topbar">
   <div class="left">
-    <h1 class="brand-title">GG-Project</h1>
-    <div class="api-state" [class.ok]="apiHealthy()" [class.error]="!apiHealthy()">
-      <span class="dot"></span>
-      <span>{{ apiHealthy() ? "API en ligne" : "API indisponible" }}</span>
-      <button class="ping" (click)="pingApi()" [disabled]="pinging()">Ping</button>
-    </div>
+    <button class="btn icon-btn" (click)="toggleSidebar()" aria-label="Ouvrir le menu">☰</button>
+    <button class="btn brand" (click)="goHome()" aria-label="Accueil">
+      <img class="brand-logo" src="assets/logo-gg-project.svg" alt="GG Project" width="28" />
+      <div>
+        <div class="brand-title">GG-Project</div>
+      </div>
+    </button>
+  </div>
+
+  <div class="center">
+    <input
+      type="search"
+      placeholder="Rechercher fichiers et dossiers"
+      [(ngModel)]="searchTerm"
+      (keyup.enter)="submitSearch()"
+    />
   </div>
 
   <div class="right" *ngIf="user() as u">
-    <div class="user">
-      <div class="avatar">{{ u.displayName?.[0] || "?" }}</div>
-      <div class="meta">
-        <div class="name">{{ u.displayName || u.email }}</div>
-        <div class="role">{{ (u.roles || []).join(", ") || "User" }}</div>
-      </div>
+    <div class="user-meta">
+      <span class="name">{{ u.displayName || u.email }}</span>
+      <span class="role">{{ (u.roles || []).join(", ") || "Utilisateur" }}</span>
     </div>
-    <button class="logout" (click)="logout()">Déconnexion</button>
+    <div class="avatar" (click)="toggleMenu()">{{ (u.displayName || u.email || "?")[0] || "?" }}</div>
+    <ui-menu [open]="menuOpen" class="user-menu">
+      <ui-menu-item (select)="goUser()">Mon compte</ui-menu-item>
+      <ui-menu-item (select)="goSettings()">Paramètres</ui-menu-item>
+      <ui-menu-item (select)="logout()">Déconnexion</ui-menu-item>
+    </ui-menu>
   </div>
 </header>

@@ -20,16 +20,17 @@ import { Component, EventEmitter, Output } from "@angular/core";
   styles: [
     `
       .dropzone {
-        border: 1px dashed var(--border-strong);
+        border: 1px dashed var(--border);
         border-radius: 12px;
         padding: 16px;
         text-align: center;
         position: relative;
-        color: #cbd5e1;
+        color: var(--muted);
+        background: #f9fafb;
       }
       .dropzone.hover {
-        border-color: #60a5fa;
-        background: rgba(96, 165, 250, 0.05);
+        border-color: var(--primary);
+        background: #eef2ff;
       }
       input {
         position: absolute;

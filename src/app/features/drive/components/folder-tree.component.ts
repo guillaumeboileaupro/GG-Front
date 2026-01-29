@@ -7,11 +7,15 @@ import { DriveFileDto } from "personal-cloud-shared";
   standalone: true,
   imports: [CommonModule],
   template: `
-    <div class="tree">
+    <div class="tree card">
       <div class="tree-header">Dossiers</div>
-      <button class="root" [class.active]="!activeFolderId" (click)="select.emit(null)">Racine</button>
+      <button class="btn root" [class.active]="!activeFolderId" (click)="select.emit(null)">
+        <span class="material-symbols-rounded">folder</span>
+        Racine
+      </button>
       <div class="item" *ngFor="let folder of folders" (click)="select.emit(folder.id)" [class.active]="activeFolderId === folder.id">
-        📁 {{ folder.name }}
+        <span class="material-symbols-rounded">folder</span>
+        {{ folder.name }}
       </div>
       <div class="empty" *ngIf="!folders?.length">Aucun dossier</div>
     </div>
@@ -19,36 +23,36 @@ import { DriveFileDto } from "personal-cloud-shared";
   styles: [
     `
       .tree {
-        background: #0f172a;
-        border: 1px solid #1f2937;
-        border-radius: 14px;
-        padding: 12px;
         display: flex;
         flex-direction: column;
         gap: 6px;
       }
       .tree-header {
-        font-weight: 600;
+        font-weight: 700;
         margin-bottom: 4px;
       }
       .item,
       .root {
-        padding: 8px 10px;
+        padding: 10px 12px;
         border-radius: 10px;
         cursor: pointer;
-        border: 1px solid transparent;
-        background: var(--surface-2);
+        border: 1px solid var(--border);
+        background: var(--surface);
         color: var(--text);
         text-align: left;
+      }
+      .item + .item {
+        margin-top: 4px;
       }
       .item.active,
       .root.active {
         border-color: var(--border-strong);
-        background: var(--border);
+        background: var(--surface-2);
       }
       .empty {
         color: var(--muted);
         font-size: 14px;
+        padding: 6px 0;
       }
     `
   ]

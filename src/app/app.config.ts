@@ -1,16 +1,25 @@
-import { ApplicationConfig, isDevMode } from "@angular/core";
+import { APP_INITIALIZER, ApplicationConfig, isDevMode } from "@angular/core";
 import { provideHttpClient, withInterceptors } from "@angular/common/http";
 import { provideAnimations } from "@angular/platform-browser/animations";
 import { provideServiceWorker } from "@angular/service-worker";
 import { provideRouter, withComponentInputBinding } from "@angular/router";
 import { routes } from "./app.routes";
 import { authInterceptor } from "./core/auth/auth.interceptor";
+import { localProxyInterceptor } from "./core/api/local-proxy.interceptor";
+import { AppConfigService } from "./core/config/app-config.service";
+
+function initConfig(cfg: AppConfigService) {
+  return () => cfg.load();
+}
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideRouter(routes, withComponentInputBinding()),
     provideAnimations(),
-    provideHttpClient(withInterceptors([authInterceptor])),
+    provideHttpClient(withInterceptors([localProxyInterceptor, authInterceptor])),
+
+    { provide: APP_INITIALIZER, useFactory: initConfig, deps: [AppConfigService], multi: true },
+
     provideServiceWorker("ngsw-worker.js", {
       enabled: !isDevMode(),
       registrationStrategy: "registerWhenStable:30000"

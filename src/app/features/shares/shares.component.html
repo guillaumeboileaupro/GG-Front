@@ -1,7 +1,7 @@
 <section>
   <div class="header">
     <h2>Liens de partage</h2>
-    <button (click)="create()">Créer un lien</button>
+    <button class="btn ghost" (click)="create()">Créer un lien</button>
   </div>
 
   <div *ngIf="message" class="message">{{ message }}</div>
@@ -15,8 +15,8 @@
         <div class="meta">Expiration: {{ share.expiresAt || "aucune" }}</div>
       </div>
       <div class="actions">
-        <button (click)="copyUrl(share)">Copier</button>
-        <button (click)="revoke(share)">Révoquer</button>
+        <button class="btn ghost" (click)="copyUrl(share)">Copier</button>
+        <button class="btn ghost" (click)="revoke(share)">Révoquer</button>
       </div>
     </article>
     <div *ngIf="!shares.length" class="empty">Aucun lien</div>

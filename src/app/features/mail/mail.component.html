@@ -1,25 +1,157 @@
-<section class="mail">
-  <div class="list">
-    <div class="header">
-      <h2>Messages</h2>
+<section class="mail-shell">
+  <div class="mail-topbar">
+    <div class="mail-brand">Mail</div>
+    <input
+      class="mail-search"
+      type="search"
+      placeholder="Rechercher dans Gmail (ex: from: sujet: has:attachment)"
+      [(ngModel)]="searchQuery"
+      (keydown.enter)="search()"
+    />
+    <div class="mail-actions">
+      <button class="btn" (click)="openCompose()">Composer</button>
+      <button class="btn ghost" (click)="loadDrafts()">Brouillons</button>
+      <button class="btn ghost" (click)="loadMessages()">Inbox</button>
     </div>
-    <div *ngIf="unavailable" class="empty">Non disponible</div>
-    <div class="items" *ngIf="!unavailable">
-      <article
-        class="item"
-        *ngFor="let msg of messages"
-        (click)="open(msg)"
-        [class.active]="selected?.id === msg.id"
-      >
-        <div class="from">{{ msg.from }}</div>
-        <div class="subject">{{ msg.subject }}</div>
-        <div class="meta">{{ msg.receivedAt }}</div>
-      </article>
+  </div>
+  <div class="search-hints">
+    <button class="btn hint-chip" *ngFor="let hint of searchHints" (click)="addSearchToken(hint)">
+      {{ hint }}
+    </button>
+  </div>
+
+  <div class="mail-body">
+    <aside class="mail-sidebar">
+      <div class="connect" *ngIf="!connected">
+        <p>Connexion Gmail requise.</p>
+        <button class="btn" (click)="connectGoogle()">Connecter Google</button>
+      </div>
+      <div *ngIf="connected">
+        <div class="sidebar-section">
+          <div class="sidebar-title">Boites</div>
+          <button class="btn sidebar-item" (click)="selectLabel({ id: 'INBOX', name: 'Inbox' })">Inbox</button>
+          <button class="btn sidebar-item" (click)="selectLabel({ id: 'STARRED', name: 'Starred' })">Starred</button>
+          <button class="btn sidebar-item" (click)="selectLabel({ id: 'SENT', name: 'Sent' })">Envoyés</button>
+          <button class="btn sidebar-item" (click)="selectLabel({ id: 'DRAFT', name: 'Drafts' })">Brouillons</button>
+          <button class="btn sidebar-item" (click)="selectLabel({ id: 'TRASH', name: 'Trash' })">Corbeille</button>
+        </div>
+
+        <div class="sidebar-section">
+          <div class="sidebar-title">Labels</div>
+          <div class="label-create">
+            <input type="text" placeholder="Nouveau label" [(ngModel)]="labelDraft" />
+            <button class="btn ghost small" (click)="createLabel()">Créer</button>
+          </div>
+          <button class="btn ghost"
+            class="sidebar-item"
+            *ngFor="let label of labels"
+            (click)="selectLabel(label)"
+          >
+            {{ label.name }}
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <div class="mail-main">
+      <div class="status" *ngIf="error">{{ error }}</div>
+      <div class="status" *ngIf="loading">Chargement...</div>
+
+      <div class="mail-list" *ngIf="view === 'inbox' && !loading">
+        <div class="list-item" *ngFor="let msg of messages" (click)="openThread(msg)">
+          <div class="list-left">
+            <input type="checkbox" />
+            <button class="btn star" (click)="$event.stopPropagation(); toggleStar(msg)">
+              {{ msg.starred ? "★" : "☆" }}
+            </button>
+          </div>
+          <div class="list-content">
+            <div class="list-from">{{ msg.from }}</div>
+            <div class="list-subject">
+              <span class="subject">{{ msg.subject }}</span>
+              <span class="snippet">{{ msg.snippet }}</span>
+            </div>
+          </div>
+          <div class="list-meta">
+            <span class="date">{{ msg.date }}</span>
+            <button class="btn ghost small" (click)="$event.stopPropagation(); toggleRead(msg)">
+              {{ msg.unread ? "Marquer lu" : "Non lu" }}
+            </button>
+          </div>
+        </div>
+        <button class="btn ghost next" *ngIf="nextPageToken" (click)="nextPage()">Page suivante</button>
+      </div>
+
+      <div class="mail-drafts" *ngIf="view === 'drafts'">
+        <div class="draft-item" *ngFor="let draft of drafts" (click)="openDraft(draft)">
+          <div class="draft-subject">{{ draft.message.subject || "Sans sujet" }}</div>
+          <div class="draft-meta">{{ draft.message.date }}</div>
+          <button class="btn ghost small" (click)="$event.stopPropagation(); deleteDraft(draft)">Supprimer</button>
+        </div>
+      </div>
+
+      <div class="mail-thread" *ngIf="thread">
+        <div class="thread-actions">
+          <button class="btn ghost" (click)="openCompose('reply', thread.messages[thread.messages.length - 1])">Répondre</button>
+          <button class="btn ghost" (click)="openCompose('replyAll', thread.messages[thread.messages.length - 1])">Répondre à tous</button>
+          <button class="btn ghost" (click)="openCompose('forward', thread.messages[thread.messages.length - 1])">Transférer</button>
+          <button class="btn ghost" (click)="applyAction('archive')">Archiver</button>
+          <button class="btn ghost" (click)="applyAction('trash')">Supprimer</button>
+        </div>
+        <div class="thread-labels">
+          <span>Labels:</span>
+          <button class="btn ghost"
+            class="label-pill"
+            *ngFor="let label of labels"
+            [class.active]="activeLabelIds.has(label.id)"
+            (click)="toggleLabelOnThread(label)"
+          >
+            {{ label.name }}
+          </button>
+        </div>
+
+        <div class="thread-message" *ngFor="let msg of thread.messages">
+          <div class="msg-head">
+            <div class="msg-from">{{ msg.from }}</div>
+            <div class="msg-date">{{ msg.date }}</div>
+          </div>
+          <div class="msg-subject">{{ msg.subject }}</div>
+          <div class="msg-body" [innerHTML]="msg.bodyHtml || msg.bodyText"></div>
+          <div class="msg-attachments" *ngIf="msg.attachments?.length">
+            <button class="btn ghost"
+              class="ghost small"
+              *ngFor="let att of msg.attachments"
+              (click)="downloadAttachment(msg.id, att.attachmentId, att.filename)"
+            >
+              {{ att.filename }}
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 
-  <div class="reader">
-    <mail-message *ngIf="selected" [message]="selected"></mail-message>
-    <div *ngIf="!selected" class="empty">Sélectionnez un message</div>
+  <div class="compose-modal" *ngIf="composeOpen">
+    <div class="compose-card">
+      <div class="compose-header">
+        <div>Composer</div>
+        <button class="btn ghost" (click)="closeCompose()">✕</button>
+      </div>
+      <input class="compose-input" placeholder="To" [(ngModel)]="composeTo" />
+      <input class="compose-input" placeholder="Cc" [(ngModel)]="composeCc" />
+      <input class="compose-input" placeholder="Bcc" [(ngModel)]="composeBcc" />
+      <input class="compose-input" placeholder="Subject" [(ngModel)]="composeSubject" />
+      <textarea class="compose-body" rows="8" [(ngModel)]="composeBody"></textarea>
+      <div class="compose-attachments">
+        <input type="file" (change)="onUpload($event)" />
+        <div class="attachment-list">
+          <span *ngFor="let att of attachments">{{ att.filename }}</span>
+        </div>
+      </div>
+      <div class="compose-actions">
+        <button class="btn" (click)="sendCompose()">Envoyer</button>
+        <button class="btn ghost" (click)="saveDraft()">Enregistrer en brouillon</button>
+      </div>
+    </div>
   </div>
 </section>

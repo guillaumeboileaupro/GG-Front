@@ -1,6 +1,6 @@
 import { Injectable } from "@angular/core";
 import { HttpClient, HttpErrorResponse, HttpParams } from "@angular/common/http";
-import { Observable, catchError, throwError } from "rxjs";
+import { Observable, catchError, map, throwError } from "rxjs";
 import {
   AlbumDto,
   AuthTokenDto,
@@ -10,8 +10,12 @@ import {
   CreateShareRequestDto,
   CvDto,
   DriveFileDto,
+  GmailDraftDto,
+  GmailLabelDto,
+  GmailListResponseDto,
+  GmailThreadDto,
   LoginRequestDto,
-  MailMessageDto,
+  MailUploadDto,
   MeDto,
   PhotoDto,
   RefreshRequestDto,
@@ -19,41 +23,100 @@ import {
   UpdateAlbumRequestDto,
   UpdateCalendarEventRequestDto,
   UpdateCvRequestDto,
-  UpdateFolderRequestDto
+  UpdateFolderRequestDto,
+  UpdatePhotoRequestDto
 } from "personal-cloud-shared";
 import { environment } from "../../../environments/environment";
 import { endpoints } from "./endpoints";
 import { I18nService } from "../utils/i18n.service";
+import { AppConfigService } from "../config/app-config.service";
+
+export type RegisterPayload = {
+  email: string;
+  password: string;
+  displayName: string;
+  firstName?: string;
+  lastName?: string;
+  phone?: string;
+};
 
 @Injectable({ providedIn: "root" })
 export class ApiService {
-  private readonly baseUrl = environment.apiUrl;
+  private mailCsrfToken = "";
 
-  constructor(private http: HttpClient, private i18n: I18nService) {}
+  constructor(private http: HttpClient, private i18n: I18nService, private cfg: AppConfigService) {}
+
+  private url(path: string) {
+    const base = (this.cfg.apiUrl || environment.apiUrl || "").trim();
+    if (this.forceProxyInLocal()) return path; // DEV local: always proxy to avoid CORS/401
+    if (!base) return path;                // DEV: proxy Angular
+    return `${base}${path}`;               // PROD: apiUrl complet
+  }
+
+  private forceProxyInLocal(): boolean {
+    try {
+      return window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
+    } catch {
+      return false;
+    }
+  }
 
   // Auth
-  login(payload: LoginRequestDto): Observable<AuthTokenDto> {
-    return this.http.post<AuthTokenDto>(this.url(endpoints.auth.login), payload).pipe(catchError(this.handleError));
+  login(payload: LoginRequestDto): Observable<any> {
+    return this.http.post<any>(this.url(endpoints.auth.login), payload).pipe(catchError(this.handleError));
+  }
+
+  register(payload: RegisterPayload) {
+    return this.http.post<any>(this.url(endpoints.auth.register), payload).pipe(catchError(this.handleError));
   }
 
   refresh(payload: RefreshRequestDto): Observable<AuthTokenDto> {
-    return this.http.post<AuthTokenDto>(this.url(endpoints.auth.refresh), payload).pipe(catchError(this.handleError));
+    return this.http
+      .post<any>(this.url(endpoints.auth.refresh), payload)
+      .pipe(
+        map((resp) => (resp?.token ? resp.token : resp)),
+        catchError(this.handleError)
+      );
   }
 
   me(): Observable<MeDto> {
     return this.http.get<MeDto>(this.url(endpoints.auth.me)).pipe(catchError(this.handleError));
   }
 
+  requestPasswordReset(email: string) {
+    return this.http
+      .post<any>(this.url(endpoints.auth.forgotRequest), { email, mode: "both" })
+      .pipe(catchError(this.handleError));
+  }
+
+  confirmPasswordReset(payload: { token?: string; email?: string; code?: string; newPassword: string }) {
+    return this.http
+      .post<any>(this.url(endpoints.auth.forgotConfirm), payload)
+      .pipe(catchError(this.handleError));
+  }
+
   // Drive
-  listFiles(params: { page?: number; pageSize?: number; folderId?: string; search?: string } = {}) {
+  listFiles(params: { page?: number; pageSize?: number; folderId?: string; search?: string; trashed?: boolean } = {}) {
     let httpParams = new HttpParams();
     Object.entries(params).forEach(([key, value]) => {
       if (value !== undefined && value !== null && value !== "") {
-        httpParams = httpParams.set(key, String(value));
+        httpParams = httpParams.set(key, typeof value === "boolean" ? String(value) : String(value));
       }
     });
     return this.http
       .get<{ items: DriveFileDto[] }>(this.url(endpoints.drive.files), { params: httpParams })
+      .pipe(catchError(this.handleError));
+  }
+
+  listFolders(params: { parentId?: string; search?: string; trashed?: boolean } = {}) {
+    let httpParams = new HttpParams();
+    Object.entries(params).forEach(([key, value]) => {
+      if (value !== undefined && value !== null && value !== "") {
+        httpParams = httpParams.set(key, typeof value === "boolean" ? String(value) : String(value));
+      }
+    });
+    return this.http
+      .get<{ items: DriveFileDto[] }>(this.url(endpoints.drive.folders), { params: httpParams })
       .pipe(catchError(this.handleError));
   }
 
@@ -66,6 +129,12 @@ export class ApiService {
   updateFolder(id: string, payload: UpdateFolderRequestDto) {
     return this.http
       .patch<DriveFileDto>(`${this.url(endpoints.drive.folders)}/${id}`, payload)
+      .pipe(catchError(this.handleError));
+  }
+
+  moveFile(id: string, folderId: string | null) {
+    return this.http
+      .patch<DriveFileDto>(this.url(endpoints.drive.file(id)), { folderId })
       .pipe(catchError(this.handleError));
   }
 
@@ -107,6 +176,87 @@ export class ApiService {
       .pipe(catchError(this.handleError));
   }
 
+  uploadPhotos(files: File[]) {
+    const form = new FormData();
+    files.forEach((file) => form.append("files", file));
+    return this.http
+      .post(this.url(endpoints.photos.upload), form, { reportProgress: true, observe: "events" })
+      .pipe(catchError(this.handleError));
+  }
+
+  downloadPhoto(id: string) {
+    return this.http
+      .get(this.url(endpoints.photos.download(id)), { responseType: "blob", observe: "response" })
+      .pipe(catchError(this.handleError));
+  }
+
+  deletePhoto(id: string) {
+    return this.http.delete<void>(this.url(endpoints.photos.photo(id))).pipe(catchError(this.handleError));
+  }
+
+  updatePhoto(id: string, payload: UpdatePhotoRequestDto) {
+    return this.http
+      .patch<PhotoDto>(this.url(endpoints.photos.photo(id)), payload)
+      .pipe(catchError(this.handleError));
+  }
+
+  getPhotoThumbnail(id: string) {
+    return this.http
+      .get(this.url(endpoints.photos.thumbnail(id)), { responseType: "blob" })
+      .pipe(catchError(this.handleError));
+  }
+
+  getPhoto(id: string) {
+    return this.http.get<PhotoDto>(this.url(endpoints.photos.photo(id))).pipe(catchError(this.handleError));
+  }
+
+  getPhotoFile(id: string) {
+    return this.http
+      .get(this.url(endpoints.photos.file(id)), { responseType: "blob" })
+      .pipe(catchError(this.handleError));
+  }
+
+  // RAW Develop
+  getRawSettings(id: string) {
+    return this.http.get<any>(this.url(endpoints.photos.rawSettings(id))).pipe(catchError(this.handleError));
+  }
+
+  saveRawSettings(id: string, payload: any) {
+    return this.http
+      .put<any>(this.url(endpoints.photos.rawSettings(id)), payload)
+      .pipe(catchError(this.handleError));
+  }
+
+  renderRawPreview(id: string, payload?: any) {
+    return this.http
+      .post(this.url(endpoints.photos.rawRender(id)), payload || {}, { responseType: "blob" })
+      .pipe(catchError(this.handleError));
+  }
+
+  exportRawJpeg(id: string, payload?: any) {
+    return this.http
+      .post(this.url(endpoints.photos.rawExport(id)), payload || {}, { responseType: "blob" })
+      .pipe(catchError(this.handleError));
+  }
+
+  listRawPresets() {
+    return this.http.get<any[]>(this.url(endpoints.raw.presets)).pipe(catchError(this.handleError));
+  }
+
+  createRawPreset(payload: any) {
+    return this.http.post<any>(this.url(endpoints.raw.presets), payload).pipe(catchError(this.handleError));
+  }
+
+  deleteRawPreset(id: string) {
+    return this.http.delete<void>(this.url(endpoints.raw.preset(id))).pipe(catchError(this.handleError));
+  }
+
+  applyRawPreset(photoId: string, presetId: string) {
+    return this.http
+      .post<any>(this.url(endpoints.photos.rawApplyPreset(photoId, presetId)), {})
+      .pipe(catchError(this.handleError));
+  }
+
   // Albums
   listAlbums() {
     return this.http.get<AlbumDto[]>(this.url(endpoints.albums.root)).pipe(catchError(this.handleError));
@@ -114,6 +264,12 @@ export class ApiService {
 
   createAlbum(payload: CreateAlbumRequestDto) {
     return this.http.post<AlbumDto>(this.url(endpoints.albums.root), payload).pipe(catchError(this.handleError));
+  }
+
+  addPhotosToAlbum(id: string, photoIds: string[]) {
+    return this.http
+      .post<AlbumDto>(this.url(endpoints.albums.items(id)), { photoIds })
+      .pipe(catchError(this.handleError));
   }
 
   updateAlbum(id: string, payload: UpdateAlbumRequestDto) {
@@ -143,6 +299,39 @@ export class ApiService {
       .pipe(catchError(this.handleError));
   }
 
+  // Welcome
+  getWelcomeLocations() {
+    return this.http.get<any[]>(this.url(endpoints.welcome.locations)).pipe(catchError(this.handleError));
+  }
+
+  addWelcomeLocation(payload: {
+    name: string;
+    lat: number;
+    lon: number;
+    country?: string;
+    timezone?: string;
+  }) {
+    return this.http
+      .post<any>(this.url(endpoints.welcome.locations), payload)
+      .pipe(catchError(this.handleError));
+  }
+
+  removeWelcomeLocation(id: string) {
+    return this.http.delete<void>(this.url(endpoints.welcome.location(id))).pipe(catchError(this.handleError));
+  }
+
+  geocodeWelcome(query: string) {
+    const params = new HttpParams().set("query", query);
+    return this.http.get<any[]>(this.url(endpoints.welcome.geocode), { params }).pipe(catchError(this.handleError));
+  }
+
+  getWelcomeWeather(lat: number, lon: number) {
+    const params = new HttpParams().set("lat", String(lat)).set("lon", String(lon));
+    return this.http
+      .get<any>(this.url(endpoints.welcome.weather), { params })
+      .pipe(catchError(this.handleError));
+  }
+
   // Calendar
   listEvents() {
     return this.http.get<CalendarEventDto[]>(this.url(endpoints.calendar.root)).pipe(catchError(this.handleError));
@@ -163,18 +352,120 @@ export class ApiService {
   }
 
   // Mail
-  listMessages(params: { page?: number; pageSize?: number } = {}) {
-    let httpParams = new HttpParams();
-    Object.entries(params).forEach(([key, value]) => {
-      if (value !== undefined && value !== null) httpParams = httpParams.set(key, String(value));
-    });
+  mailGoogleAuthUrl() {
+    return this.url(endpoints.mail.googleAuth);
+  }
+
+  issueMailCsrfToken() {
     return this.http
-      .get<{ items: MailMessageDto[] }>(this.url(endpoints.mail.root), { params: httpParams })
+      .get<{ token: string }>(this.url(endpoints.mail.csrf))
       .pipe(catchError(this.handleError));
   }
 
-  getMessage(id: string) {
-    return this.http.get<MailMessageDto>(this.url(endpoints.mail.message(id))).pipe(catchError(this.handleError));
+  setMailCsrfToken(token: string) {
+    this.mailCsrfToken = token;
+  }
+
+  listGmailLabels() {
+    return this.http.get<GmailLabelDto[]>(this.url(endpoints.mail.labels)).pipe(catchError(this.handleError));
+  }
+
+  createGmailLabel(payload: { name: string }) {
+    return this.http
+      .post<GmailLabelDto>(this.url(endpoints.mail.labelsCreate), payload, { headers: this.mailHeaders() })
+      .pipe(catchError(this.handleError));
+  }
+
+  listGmailMessages(params: { label?: string; pageToken?: string; q?: string } = {}) {
+    let httpParams = new HttpParams();
+    Object.entries(params).forEach(([key, value]) => {
+      if (value !== undefined && value !== null && value !== "") httpParams = httpParams.set(key, String(value));
+    });
+    return this.http
+      .get<GmailListResponseDto>(this.url(endpoints.mail.messages), { params: httpParams })
+      .pipe(catchError(this.handleError));
+  }
+
+  getGmailThread(threadId: string) {
+    return this.http.get<GmailThreadDto>(this.url(endpoints.mail.thread(threadId))).pipe(catchError(this.handleError));
+  }
+
+  sendGmail(payload: any) {
+    return this.http
+      .post(this.url(endpoints.mail.send), payload, {
+        headers: this.mailHeaders()
+      })
+      .pipe(catchError(this.handleError));
+  }
+
+  replyGmail(payload: any) {
+    return this.http
+      .post(this.url(endpoints.mail.reply), payload, {
+        headers: this.mailHeaders()
+      })
+      .pipe(catchError(this.handleError));
+  }
+
+  forwardGmail(payload: any) {
+    return this.http
+      .post(this.url(endpoints.mail.forward), payload, {
+        headers: this.mailHeaders()
+      })
+      .pipe(catchError(this.handleError));
+  }
+
+  modifyGmail(payload: any) {
+    return this.http
+      .post(this.url(endpoints.mail.modify), payload, {
+        headers: this.mailHeaders()
+      })
+      .pipe(catchError(this.handleError));
+  }
+
+  listDrafts() {
+    return this.http.get<GmailDraftDto[]>(this.url(endpoints.mail.drafts)).pipe(catchError(this.handleError));
+  }
+
+  getDraft(id: string) {
+    return this.http.get<GmailDraftDto>(this.url(endpoints.mail.draft(id))).pipe(catchError(this.handleError));
+  }
+
+  createDraft(payload: any) {
+    return this.http
+      .post(this.url(endpoints.mail.drafts), payload, { headers: this.mailHeaders() })
+      .pipe(catchError(this.handleError));
+  }
+
+  updateDraft(id: string, payload: any) {
+    return this.http
+      .put(this.url(endpoints.mail.draft(id)), payload, { headers: this.mailHeaders() })
+      .pipe(catchError(this.handleError));
+  }
+
+  sendDraft(id: string) {
+    return this.http
+      .post(this.url(endpoints.mail.draftSend(id)), {}, { headers: this.mailHeaders() })
+      .pipe(catchError(this.handleError));
+  }
+
+  deleteDraft(id: string) {
+    return this.http
+      .delete(this.url(endpoints.mail.draft(id)), { headers: this.mailHeaders() })
+      .pipe(catchError(this.handleError));
+  }
+
+  uploadMailAttachment(file: File) {
+    const form = new FormData();
+    form.append("file", file);
+    return this.http
+      .post<MailUploadDto>(this.url(endpoints.mail.upload), form, { headers: this.mailHeaders() })
+      .pipe(catchError(this.handleError));
+  }
+
+  downloadMailAttachment(messageId: string, attachmentId: string) {
+    return this.http
+      .get(this.url(endpoints.mail.attachment(messageId, attachmentId)), { responseType: "blob" })
+      .pipe(catchError(this.handleError));
   }
 
   // CV
@@ -198,6 +489,10 @@ export class ApiService {
     return this.http.get<CvDto>(this.url(endpoints.cv.publicItem(id))).pipe(catchError(this.handleError));
   }
 
+  private mailHeaders() {
+    return this.mailCsrfToken ? { "x-csrf-token": this.mailCsrfToken } : undefined;
+  }
+
   // Admin
   listUsers() {
     return this.http.get<MeDto[]>(this.url(endpoints.admin.users)).pipe(catchError(this.handleError));
@@ -211,9 +506,10 @@ export class ApiService {
     return this.http.get<any[]>(this.url(endpoints.admin.acl)).pipe(catchError(this.handleError));
   }
 
-  private url(path: string) {
-    return `${this.baseUrl}${path}`;
-  }
+  //private url(path: string) {
+  //return `${this.cfg.apiUrl}${path}`;
+ // }
+
 
   private handleError = (error: HttpErrorResponse) => {
     if (error.status === 0) {

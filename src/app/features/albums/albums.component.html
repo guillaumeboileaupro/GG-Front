@@ -1,7 +1,7 @@
 <section>
   <div class="header">
     <h2>Albums</h2>
-    <button (click)="create()">Créer un album</button>
+    <button class="btn ghost" (click)="create()">Créer un album</button>
   </div>
 
   <div *ngIf="unavailable" class="empty">Non disponible</div>
@@ -11,8 +11,8 @@
       <div class="title">{{ album.title }}</div>
       <div class="meta">{{ album.items?.length || 0 }} éléments</div>
       <div class="actions">
-        <button (click)="edit(album)">Renommer</button>
-        <button (click)="remove(album)">Supprimer</button>
+        <button class="btn ghost" (click)="edit(album)">Renommer</button>
+        <button class="btn ghost" (click)="remove(album)">Supprimer</button>
       </div>
     </article>
     <div *ngIf="!albums.length" class="empty">Aucun album</div>

@@ -1,5 +1,5 @@
 import { Injectable, computed, signal } from "@angular/core";
-import { tap } from "rxjs";
+import { tap, throwError } from "rxjs";
 import { ApiService } from "../api/api.service";
 import { TokenStorageService } from "./token-storage.service";
 import { AuthTokenDto, LoginRequestDto, MeDto } from "personal-cloud-shared";
@@ -19,8 +19,25 @@ export class AuthService {
 
   login(payload: LoginRequestDto) {
     return this.api.login(payload).pipe(
-      tap((tokens) => this.persistTokens(tokens)),
-      tap(() => this.fetchMe().subscribe())
+      tap((session) => this.persistSession(session)),
+      tap((session) => this.userSignal.set((session as any)?.user ? (session as any) : null)),
+      tap((session) => {
+        if (!(this.userSignal() as any)?.user && (session as any)?.token) {
+          this.fetchMe().subscribe();
+        }
+      })
+    );
+  }
+
+  register(payload: { email: string; password: string; displayName: string; firstName?: string; lastName?: string; phone?: string }) {
+    return this.api.register(payload).pipe(
+      tap((session) => this.persistSession(session)),
+      tap((session) => this.userSignal.set((session as any)?.user ? (session as any) : null)),
+      tap((session) => {
+        if (!(this.userSignal() as any)?.user && (session as any)?.token) {
+          this.fetchMe().subscribe();
+        }
+      })
     );
   }
 
@@ -31,7 +48,7 @@ export class AuthService {
 
   refreshToken(refreshToken: string | null) {
     if (!refreshToken) {
-      return this.api.refresh({ refreshToken: "" });
+      return throwError(() => new Error("Missing refresh token"));
     }
     return this.api.refresh({ refreshToken }).pipe(tap((tokens) => this.persistTokens(tokens)));
   }
@@ -40,12 +57,31 @@ export class AuthService {
     return this.api.me().pipe(tap((user) => this.userSignal.set(user)));
   }
 
+  requestPasswordReset(email: string) {
+    return this.api.requestPasswordReset(email);
+  }
+
+  resetPasswordWithToken(token: string, newPassword: string) {
+    return this.api.confirmPasswordReset({ token, newPassword });
+  }
+
+  resetPasswordWithCode(email: string, code: string, newPassword: string) {
+    return this.api.confirmPasswordReset({ email, code, newPassword });
+  }
+
   isAuthenticated(): boolean {
     return !!this.tokens.getAccessToken();
   }
 
   hasAdminRole(): boolean {
-    return (this.userSignal()?.roles || []).includes("admin");
+    const u: any = this.userSignal();
+    return (u?.user?.roles || []).includes("admin") || u?.user?.role === "admin";
+  }
+
+  private persistSession(session: any) {
+    if (session?.token) {
+      this.tokens.setTokens(session.token);
+    }
   }
 
   private persistTokens(tokens: AuthTokenDto) {

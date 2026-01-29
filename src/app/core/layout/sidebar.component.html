@@ -1,24 +1,33 @@
-<aside class="sidebar" [class.collapsed]="collapsed()">
-  <div class="brand" (click)="goHome()">
-    <div class="logo">☁️</div>
-    <div class="brand-text" *ngIf="!collapsed()">Personal Cloud</div>
-  </div>
+<div class="sidebar-backdrop" *ngIf="isMobile && sidebarOpen()" (click)="closeSidebar()"></div>
 
-  <button class="collapse-btn" (click)="toggle()">
-    <span *ngIf="collapsed()">▶</span>
-    <span *ngIf="!collapsed()">◀</span>
-  </button>
-
+<aside class="sidebar" [class.open]="sidebarOpen()" [class.mobile]="isMobile">
   <nav class="nav">
     <a
-      *ngFor="let item of navItems"
-      [routerLink]="item.path"
+      [routerLink]="homeItem.path"
       routerLinkActive="active"
       class="nav-item"
-      [class.hidden]="item.adminOnly && !shouldShow(item)"
+      (click)="closeSidebar()"
     >
-      <span class="icon">{{ item.icon }}</span>
-      <span class="label" *ngIf="!collapsed()">{{ item.label }}</span>
+      <span class="material-symbols-rounded icon" *ngIf="homeItem.icon; else homeDot">{{ homeItem.icon }}</span>
+      <ng-template #homeDot><span class="icon">•</span></ng-template>
+      <span class="label">{{ homeItem.label }}</span>
     </a>
+    <div class="section" *ngFor="let section of sections">
+      <div class="section-title">{{ section.title }}</div>
+      <div class="section-items">
+        <a
+          *ngFor="let item of section.items"
+          [routerLink]="item.path"
+          routerLinkActive="active"
+          class="nav-item"
+          [class.hidden]="item.adminOnly && !shouldShow(item)"
+          (click)="closeSidebar()"
+        >
+          <span class="material-symbols-rounded icon" *ngIf="item.icon; else dot">{{ item.icon }}</span>
+          <ng-template #dot><span class="icon">•</span></ng-template>
+          <span class="label">{{ item.label }}</span>
+        </a>
+      </div>
+    </div>
   </nav>
 </aside>
