@@ -33,15 +33,6 @@ import { endpoints } from "./endpoints";
 import { I18nService } from "../utils/i18n.service";
 import { AppConfigService } from "../config/app-config.service";
 
-export type RegisterPayload = {
-  email: string;
-  password: string;
-  displayName: string;
-  firstName?: string;
-  lastName?: string;
-  phone?: string;
-};
-
 type ResetRequestResponse = {
   ok: true;
   expiresInMinutes: number;
@@ -89,15 +80,15 @@ export class ApiService {
     return this.http.post<AuthSessionDto>(this.url(endpoints.auth.login), payload).pipe(catchError(this.handleError));
   }
 
-  register(payload: RegisterPayload): Observable<AuthSessionDto> {
+  register(payload: RegisterRequestDto): Observable<AuthSessionDto> {
     return this.http.post<AuthSessionDto>(this.url(endpoints.auth.register), payload).pipe(catchError(this.handleError));
   }
 
   refresh(payload: RefreshRequestDto): Observable<AuthTokenDto> {
     return this.http
-      .post<AuthSessionDto>(this.url(endpoints.auth.refresh), payload)
+      .post<AuthSessionDto | AuthTokenDto>(this.url(endpoints.auth.refresh), payload)
       .pipe(
-        map((resp) => (resp?.token ? resp.token : resp)),
+        map((resp) => ("token" in resp ? resp.token : resp)),
         catchError(this.handleError)
       );
   }

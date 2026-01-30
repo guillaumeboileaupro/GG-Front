@@ -1,19 +1,45 @@
 import { PhotoDto } from "personal-cloud-shared";
 
 const RAW_EXTENSIONS = [
-  ".dng",
-  ".cr2",
-  ".cr3",
-  ".nef",
-  ".arw",
-  ".raf",
-  ".orf",
-  ".rw2",
-  ".pef",
-  ".srw",
-  ".3fr",
-  ".iiq"
+  { ext: ".dng", desc: "Adobe Digital Negative (format RAW universel)" },
+
+  { ext: ".cr2", desc: "Canon RAW (anciens modèles)" },
+  { ext: ".cr3", desc: "Canon RAW moderne (ex: Canon R10)" },
+  { ext: ".crw", desc: "Ancien format RAW Canon" },
+
+  { ext: ".nef", desc: "Nikon Electronic Format (RAW Nikon)" },
+  { ext: ".nrw", desc: "Nikon RAW compressé" },
+
+  { ext: ".arw", desc: "Sony Alpha RAW" },
+  { ext: ".sr2", desc: "Ancien RAW Sony" },
+  { ext: ".srf", desc: "Ancien RAW Sony" },
+
+  { ext: ".raf", desc: "Fujifilm RAW" },
+
+  { ext: ".orf", desc: "Olympus / OM System RAW" },
+
+  { ext: ".rw2", desc: "Panasonic / Leica RAW" },
+  { ext: ".rwl", desc: "Leica RAW" },
+
+  { ext: ".pef", desc: "Pentax RAW" },
+  { ext: ".ptx", desc: "Pentax RAW alternatif" },
+
+  { ext: ".3fr", desc: "Hasselblad RAW" },
+  { ext: ".fff", desc: "Hasselblad RAW" },
+
+  { ext: ".iiq", desc: "Phase One / Mamiya RAW" },
+
+  { ext: ".x3f", desc: "Sigma Foveon RAW" },
+
+  { ext: ".bay", desc: "Casio RAW" },
+  { ext: ".kdc", desc: "Kodak RAW" },
+  { ext: ".mdc", desc: "Minolta RAW" },
+  { ext: ".mos", desc: "Leaf RAW" },
+  { ext: ".mef", desc: "Mamiya RAW" },
+  { ext: ".erf", desc: "Epson RAW" }
 ];
+
+
 
 export function isRawPhoto(photo: PhotoDto | null | undefined): boolean {
   if (!photo) return false;
@@ -21,7 +47,8 @@ export function isRawPhoto(photo: PhotoDto | null | undefined): boolean {
   if (name) {
     const dot = name.lastIndexOf(".");
     const ext = dot >= 0 ? name.slice(dot) : "";
-    if (RAW_EXTENSIONS.includes(ext)) return true;
+    if (RAW_EXTENSIONS.some(e => e.ext === ext.toLowerCase())
+) return true;
   }
   const mime = (photo.mimeType || "").toLowerCase();
   if (mime.includes("raw")) return true;

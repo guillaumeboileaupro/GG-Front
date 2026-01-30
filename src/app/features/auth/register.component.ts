@@ -50,10 +50,7 @@ export class RegisterComponent {
       .register({
         email: v.email,
         password: v.password,
-        displayName: v.displayName,
-        firstName: v.firstName || undefined,
-        lastName: v.lastName || undefined,
-        phone: v.phone || undefined
+        displayName: v.displayName || [v.firstName, v.lastName].filter(Boolean).join(" ").trim() || undefined
       })
       .subscribe({
         next: () => {
