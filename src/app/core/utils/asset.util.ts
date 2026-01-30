@@ -45,18 +45,24 @@ export function driveToAsset(file: DriveFileDto): Asset {
 
 function mapPhotoExif(exif?: Record<string, unknown>): AssetExif | undefined {
   if (!exif) return undefined;
-  const gps = exif.gps;
-  const lat = typeof (gps as { lat?: unknown } | undefined)?.lat === "number" ? (gps as { lat: number }).lat : undefined;
-  const lon = typeof (gps as { lon?: unknown } | undefined)?.lon === "number" ? (gps as { lon: number }).lon : undefined;
+  const gps = exif["gps"];
+  const lat =
+    typeof (gps as { lat?: unknown } | undefined)?.["lat"] === "number"
+      ? ((gps as { lat: number })["lat"] as number)
+      : undefined;
+  const lon =
+    typeof (gps as { lon?: unknown } | undefined)?.["lon"] === "number"
+      ? ((gps as { lon: number })["lon"] as number)
+      : undefined;
   return {
-    takenAt: typeof exif.takenAt === "string" ? exif.takenAt : undefined,
+    takenAt: typeof exif["takenAt"] === "string" ? (exif["takenAt"] as string) : undefined,
     gps: lat !== undefined && lon !== undefined ? { lat, lon } : undefined,
-    cameraMake: typeof exif.cameraMake === "string" ? exif.cameraMake : undefined,
-    cameraModel: typeof exif.cameraModel === "string" ? exif.cameraModel : undefined,
-    lens: typeof exif.lens === "string" ? exif.lens : undefined,
-    focalLength: typeof exif.focalLength === "number" ? exif.focalLength : undefined,
-    iso: typeof exif.iso === "number" ? exif.iso : undefined,
-    aperture: typeof exif.aperture === "number" ? exif.aperture : undefined,
-    shutter: typeof exif.shutter === "string" ? exif.shutter : undefined
+    cameraMake: typeof exif["cameraMake"] === "string" ? (exif["cameraMake"] as string) : undefined,
+    cameraModel: typeof exif["cameraModel"] === "string" ? (exif["cameraModel"] as string) : undefined,
+    lens: typeof exif["lens"] === "string" ? (exif["lens"] as string) : undefined,
+    focalLength: typeof exif["focalLength"] === "number" ? (exif["focalLength"] as number) : undefined,
+    iso: typeof exif["iso"] === "number" ? (exif["iso"] as number) : undefined,
+    aperture: typeof exif["aperture"] === "number" ? (exif["aperture"] as number) : undefined,
+    shutter: typeof exif["shutter"] === "string" ? (exif["shutter"] as string) : undefined
   };
 }

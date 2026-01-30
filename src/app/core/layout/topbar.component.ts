@@ -15,10 +15,7 @@ import { MenuComponent, MenuItemComponent } from "../ui/menu.component";
   styleUrls: ["./topbar.component.css"]
 })
 export class TopbarComponent {
-  user = computed(() => {
-    const raw = this.auth.user();
-    return raw?.user ?? raw;
-  });
+  user = computed(() => this.auth.user());
   menuOpen = false;
   searchTerm = "";
 

@@ -139,25 +139,20 @@ export class AccountSectionComponent {
 
   constructor(private auth: AuthService, private profile: UserProfileService) {}
 
-  private get userSnapshot(): { id?: string; email?: string; createdAt?: string; user?: { id?: string; email?: string; createdAt?: string } } | null {
-    return this.auth.user() as unknown as {
-      id?: string;
-      email?: string;
-      createdAt?: string;
-      user?: { id?: string; email?: string; createdAt?: string };
-    } | null;
+  private get userSnapshot(): { id?: string; email?: string; createdAt?: string } | null {
+    return this.auth.user();
   }
 
   get email() {
-    return this.userSnapshot?.email || this.userSnapshot?.user?.email || "";
+    return this.userSnapshot?.email || "";
   }
 
   get userId() {
-    return this.userSnapshot?.id || this.userSnapshot?.user?.id || "";
+    return this.userSnapshot?.id || "";
   }
 
   get createdAt() {
-    return this.userSnapshot?.createdAt || this.userSnapshot?.user?.createdAt || "";
+    return this.userSnapshot?.createdAt || "";
   }
 
   logout() {
