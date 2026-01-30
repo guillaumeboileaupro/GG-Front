@@ -47,7 +47,7 @@ import { ApiService } from "../../core/api/api.service";
   ]
 })
 export class GroupsAdminComponent implements OnInit {
-  groups: any[] = [];
+  groups: Array<{ id?: string; name?: string } & Record<string, unknown>> = [];
   unavailable = false;
 
   constructor(private api: ApiService) {}

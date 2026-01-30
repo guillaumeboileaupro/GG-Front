@@ -2,7 +2,7 @@ import { CommonModule } from "@angular/common";
 import { Component, HostListener, OnInit, computed } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { Router } from "@angular/router";
-import { DriveFileDto } from "personal-cloud-shared";
+import { CreateShareRequestDto, DriveFileDto } from "personal-cloud-shared";
 import { ApiService } from "../../core/api/api.service";
 import { AuthService } from "../../core/auth/auth.service";
 import { MenuComponent, MenuItemComponent } from "../../core/ui/menu.component";
@@ -42,7 +42,7 @@ export class DashboardComponent implements OnInit {
     { label: "Vous", value: "me" }
   ];
   dateOptions: FilterOption[] = [
-    { label: "A tout moment", value: "any" },
+    { label: "A tout moment", value: "all_time" },
     { label: "7 jours", value: "7d" },
     { label: "30 jours", value: "30d" }
   ];
@@ -108,7 +108,7 @@ export class DashboardComponent implements OnInit {
         if (group === "pdf" && ext !== "pdf") return false;
       }
 
-      if (this.selectedDate.value !== "any") {
+      if (this.selectedDate.value !== "all_time") {
         const date = item.updatedAt || item.createdAt;
         if (!date) return false;
         const diff = now - new Date(date).getTime();
@@ -196,7 +196,8 @@ export class DashboardComponent implements OnInit {
 
   share(item: DriveFileDto) {
     this.rowMenuOpen = null;
-    this.api.createShare({ resourceType: "file", resourceId: item.id } as any).subscribe({
+    const payload: CreateShareRequestDto = { resourceType: "file", resourceId: item.id };
+    this.api.createShare(payload).subscribe({
       next: () => this.snack.show("Lien cree", "success"),
       error: () => this.snack.show("Partage impossible", "error")
     });

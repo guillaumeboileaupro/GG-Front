@@ -11,7 +11,7 @@ import {
 } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { ActivatedRoute, Router } from "@angular/router";
-import { AlbumDto, CreateAlbumRequestDto, DriveFileDto, PhotoDto } from "personal-cloud-shared";
+import { AlbumDto, CreateAlbumRequestDto, CreateShareRequestDto, DriveFileDto, PhotoDto, ShareDto } from "personal-cloud-shared";
 import * as L from "leaflet";
 import { ApiService } from "../../core/api/api.service";
 import { EmptyStateComponent } from "../../core/ui/empty-state.component";
@@ -46,6 +46,10 @@ type MapLocationGroup = {
   lat: number;
   lon: number;
   items: PhotoDto[];
+};
+
+type WebkitEntryItem = DataTransferItem & {
+  webkitGetAsEntry?: () => FileSystemEntry | null;
 };
 
 @Component({
@@ -245,8 +249,7 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   photoLabel(photo: PhotoDto, index: number) {
-    const anyPhoto = photo as any;
-    return anyPhoto.filename || anyPhoto.originalName || anyPhoto.title || `Photo ${index + 1}`;
+    return photo.filename || photo.originalName || photo.title || `Photo ${index + 1}`;
   }
 
   format(date?: string | Date | null) {
@@ -355,42 +358,42 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
 
   private async extractFilesFromDataTransfer(dt: DataTransfer | null): Promise<File[]> {
     if (!dt) return [];
-    const items = Array.from(dt.items || []);
-    const useEntries = items.some((item) => (item as any).webkitGetAsEntry);
+    const items = Array.from(dt.items || []) as WebkitEntryItem[];
+    const useEntries = items.some((item) => typeof item.webkitGetAsEntry === "function");
     if (!useEntries) return Array.from(dt.files || []);
 
     const files: File[] = [];
     const tasks = items
-      .map((item) => (item as any).webkitGetAsEntry?.())
-      .filter(Boolean)
+      .map((item) => item.webkitGetAsEntry?.())
+      .filter((entry): entry is FileSystemEntry => Boolean(entry))
       .map((entry) => this.walkEntry(entry, files));
     await Promise.all(tasks);
     return files;
   }
 
-  private async walkEntry(entry: any, files: File[]): Promise<void> {
+  private async walkEntry(entry: FileSystemEntry, files: File[]): Promise<void> {
     if (!entry) return;
-    if (entry.isFile) {
+    if (entry.isFile && "file" in entry) {
       await new Promise<void>((resolve) => {
-        entry.file((file: File) => {
+        (entry as FileSystemFileEntry).file((file: File) => {
           files.push(file);
           resolve();
         });
       });
       return;
     }
-    if (entry.isDirectory) {
-      const reader = entry.createReader();
+    if (entry.isDirectory && "createReader" in entry) {
+      const reader = (entry as FileSystemDirectoryEntry).createReader();
       const entries = await this.readAllEntries(reader);
-      await Promise.all(entries.map((child: any) => this.walkEntry(child, files)));
+      await Promise.all(entries.map((child) => this.walkEntry(child, files)));
     }
   }
 
-  private readAllEntries(reader: any): Promise<any[]> {
+  private readAllEntries(reader: FileSystemDirectoryReader): Promise<FileSystemEntry[]> {
     return new Promise((resolve) => {
-      const entries: any[] = [];
+      const entries: FileSystemEntry[] = [];
       const readBatch = () => {
-        reader.readEntries((batch: any[]) => {
+        reader.readEntries((batch: FileSystemEntry[]) => {
           if (!batch.length) return resolve(entries);
           entries.push(...batch);
           readBatch();
@@ -568,8 +571,9 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
   private buildLocationGroups(): MapLocationGroup[] {
     const groups = new Map<string, MapLocationGroup>();
     this.photos.forEach((photo) => {
-      const lat = Number(photo.locationLat ?? (photo.exif as any)?.gps?.lat);
-      const lon = Number(photo.locationLng ?? (photo.exif as any)?.gps?.lon);
+      const gps = this.getExifGps(photo);
+      const lat = Number(photo.locationLat ?? gps?.lat);
+      const lon = Number(photo.locationLng ?? gps?.lon);
       if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
       const key = `${lat.toFixed(4)}:${lon.toFixed(4)}`;
       const existing = groups.get(key);
@@ -622,9 +626,10 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
     if (!ids.length) return;
     this.shareDialogOpen = true;
     this.shareLink = "";
-    this.api.createShare({ resourceId: ids[0], resourceType: "photo" } as any).subscribe({
-      next: (share: any) => {
-        this.shareLink = `${window.location.origin}/s/${share.token}`;
+    const payload: CreateShareRequestDto = { resourceId: ids[0], resourceType: "photo" };
+    this.api.createShare(payload).subscribe({
+      next: (share: ShareDto) => {
+        this.shareLink = `${window.location.origin}/s/${share.token || ""}`;
       },
       error: () => {
         this.shareDialogOpen = false;
@@ -787,15 +792,16 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
 
   // Helpers
   getExifValue(photo: PhotoDto, key: string): string {
-    const exif = photo.exif as any;
-    const value = exif?.[key];
+    const exif = photo.exif || {};
+    const value = (exif as Record<string, unknown>)[key];
     if (value === undefined || value === null) return "";
     return String(value);
   }
 
   getGps(photo: PhotoDto): string {
-    const lat = photo.locationLat ?? (photo.exif as any)?.gps?.lat;
-    const lon = photo.locationLng ?? (photo.exif as any)?.gps?.lon;
+    const gps = this.getExifGps(photo);
+    const lat = photo.locationLat ?? gps?.lat;
+    const lon = photo.locationLng ?? gps?.lon;
     if (!Number.isFinite(Number(lat)) || !Number.isFinite(Number(lon))) return "";
     return `${Number(lat).toFixed(4)}, ${Number(lon).toFixed(4)}`;
   }
@@ -809,6 +815,17 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
     const ext = filename.split(".").pop();
     if (!ext) return false;
     return RAW_EXTENSIONS.includes(ext);
+  }
+
+  private getExifGps(photo: PhotoDto): { lat?: number; lon?: number } | null {
+    const exif = photo.exif;
+    if (!exif || typeof exif !== "object") return null;
+    const gps = (exif as Record<string, unknown>)["gps"];
+    if (!gps || typeof gps !== "object") return null;
+    const lat = Number((gps as Record<string, unknown>)["lat"]);
+    const lon = Number((gps as Record<string, unknown>)["lon"]);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+    return { lat, lon };
   }
 
   private ensureThumbnail(photo: PhotoDto) {

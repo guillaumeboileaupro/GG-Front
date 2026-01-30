@@ -50,6 +50,67 @@ export type WeatherCity = {
 
 type CacheEntry<T> = { ts: number; value: T };
 
+type OpenMeteoGeocodeResult = {
+  name?: string;
+  country?: string;
+  admin1?: string;
+  latitude?: number;
+  longitude?: number;
+  timezone?: string;
+};
+
+type OpenMeteoGeocodeResponse = {
+  results?: OpenMeteoGeocodeResult[];
+};
+
+type OpenMeteoForecastResponse = {
+  latitude?: number;
+  longitude?: number;
+  timezone?: string;
+  current?: {
+    temperature_2m?: number;
+    apparent_temperature?: number;
+    weathercode?: number;
+    is_day?: number;
+    wind_speed_10m?: number;
+    wind_direction_10m?: number;
+    relative_humidity_2m?: number;
+    surface_pressure?: number;
+    time?: string;
+  };
+  hourly?: {
+    time?: string[];
+    temperature_2m?: number[];
+    weathercode?: number[];
+  };
+  daily?: {
+    time?: string[];
+    weathercode?: number[];
+    temperature_2m_min?: number[];
+    temperature_2m_max?: number[];
+    precipitation_probability_max?: number[];
+    sunrise?: string[];
+    sunset?: string[];
+  };
+};
+
+type NominatimSearchItem = {
+  name?: string;
+  lat?: string;
+  lon?: string;
+  latitude?: string;
+  longitude?: string;
+  address?: {
+    city?: string;
+    town?: string;
+    village?: string;
+    state?: string;
+    region?: string;
+    county?: string;
+    country?: string;
+  };
+};
+
 @Injectable({ providedIn: "root" })
 export class WeatherService {
   private readonly cacheTtlMs = 10 * 60 * 1000;
@@ -64,7 +125,7 @@ export class WeatherService {
       .set("language", "fr")
       .set("format", "json");
     return this.http
-      .get<any>("https://geocoding-api.open-meteo.com/v1/search", { params })
+      .get<OpenMeteoGeocodeResponse>("https://geocoding-api.open-meteo.com/v1/search", { params })
       .pipe(
         map((resp) => (resp?.results || []).map(this.mapCity)),
         switchMap((items) => (items.length ? of(items) : this.searchCityOsm(query))),
@@ -79,7 +140,7 @@ export class WeatherService {
       .set("language", "fr")
       .set("format", "json");
     return this.http
-      .get<any>("https://geocoding-api.open-meteo.com/v1/reverse", { params })
+      .get<OpenMeteoGeocodeResponse>("https://geocoding-api.open-meteo.com/v1/reverse", { params })
       .pipe(
         map((resp) => {
           const item = resp?.results?.[0];
@@ -106,23 +167,23 @@ export class WeatherService {
       .set("daily", "weathercode,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset")
       .set("timezone", "auto");
 
-    return this.http.get<any>("https://api.open-meteo.com/v1/forecast", { params }).pipe(
+    return this.http.get<OpenMeteoForecastResponse>("https://api.open-meteo.com/v1/forecast", { params }).pipe(
       map((resp) => this.mapForecast(resp)),
       tap((value) => this.writeCache(cacheKey, value)),
       catchError(() => of({}))
     );
   }
 
-  private mapCity = (item: any): WeatherCity => ({
+  private mapCity = (item: OpenMeteoGeocodeResult): WeatherCity => ({
     name: item?.name ?? "",
     country: item?.country,
     admin1: item?.admin1,
-    lat: item?.latitude,
-    lon: item?.longitude,
+    lat: Number(item?.latitude ?? 0),
+    lon: Number(item?.longitude ?? 0),
     timezone: item?.timezone
   });
 
-  private mapForecast(resp: any): WeatherForecast {
+  private mapForecast(resp: OpenMeteoForecastResponse): WeatherForecast {
     const current = resp?.current
       ? {
           temperature: resp.current.temperature_2m,
@@ -137,23 +198,23 @@ export class WeatherService {
         }
       : undefined;
 
-    const hourly: WeatherHourlyItem[] =
-      resp?.hourly?.time?.map((time: string, idx: number) => ({
-        time,
-        temperature: resp.hourly.temperature_2m?.[idx],
-        weatherCode: resp.hourly.weathercode?.[idx]
-      })) ?? [];
+    const hourlyTimes = resp?.hourly?.time ?? [];
+    const hourly: WeatherHourlyItem[] = hourlyTimes.map((time: string, idx: number) => ({
+      time,
+      temperature: resp?.hourly?.temperature_2m?.[idx] ?? 0,
+      weatherCode: resp?.hourly?.weathercode?.[idx] ?? 0
+    }));
 
-    const daily: WeatherDailyItem[] =
-      resp?.daily?.time?.map((time: string, idx: number) => ({
-        time,
-        weatherCode: resp.daily.weathercode?.[idx],
-        tempMin: resp.daily.temperature_2m_min?.[idx],
-        tempMax: resp.daily.temperature_2m_max?.[idx],
-        rainChance: resp.daily.precipitation_probability_max?.[idx] ?? 0,
-        sunrise: resp.daily.sunrise?.[idx],
-        sunset: resp.daily.sunset?.[idx]
-      })) ?? [];
+    const dailyTimes = resp?.daily?.time ?? [];
+    const daily: WeatherDailyItem[] = dailyTimes.map((time: string, idx: number) => ({
+      time,
+      weatherCode: resp?.daily?.weathercode?.[idx] ?? 0,
+      tempMin: resp?.daily?.temperature_2m_min?.[idx] ?? 0,
+      tempMax: resp?.daily?.temperature_2m_max?.[idx] ?? 0,
+      rainChance: resp?.daily?.precipitation_probability_max?.[idx] ?? 0,
+      sunrise: resp?.daily?.sunrise?.[idx],
+      sunset: resp?.daily?.sunset?.[idx]
+    }));
 
     return {
       latitude: resp?.latitude,
@@ -171,7 +232,7 @@ export class WeatherService {
       .set("format", "jsonv2")
       .set("addressdetails", "1")
       .set("limit", "6");
-    return this.http.get<any[]>("https://nominatim.openstreetmap.org/search", { params }).pipe(
+    return this.http.get<NominatimSearchItem[]>("https://nominatim.openstreetmap.org/search", { params }).pipe(
       map((items) => (items || []).map(this.mapOsmCity)),
       catchError(() => of([]))
     );
@@ -183,13 +244,13 @@ export class WeatherService {
       .set("lon", String(lon))
       .set("format", "jsonv2")
       .set("addressdetails", "1");
-    return this.http.get<any>("https://nominatim.openstreetmap.org/reverse", { params }).pipe(
+    return this.http.get<NominatimSearchItem>("https://nominatim.openstreetmap.org/reverse", { params }).pipe(
       map((item) => (item ? this.mapOsmCity(item) : null)),
       catchError(() => of(null))
     );
   }
 
-  private mapOsmCity = (item: any): WeatherCity => {
+  private mapOsmCity = (item: NominatimSearchItem): WeatherCity => {
     const address = item?.address || {};
     const name = address.city || address.town || address.village || address.state || item?.name || "";
     const admin1 = address.state || address.region || address.county;
@@ -197,8 +258,8 @@ export class WeatherService {
       name,
       country: address.country,
       admin1,
-      lat: parseFloat(item?.lat ?? item?.latitude ?? 0),
-      lon: parseFloat(item?.lon ?? item?.longitude ?? 0)
+      lat: Number(item?.lat ?? item?.latitude ?? 0),
+      lon: Number(item?.lon ?? item?.longitude ?? 0)
     };
   };
 

@@ -3,6 +3,7 @@ import { HttpClient, HttpErrorResponse, HttpParams } from "@angular/common/http"
 import { Observable, catchError, map, throwError } from "rxjs";
 import {
   AlbumDto,
+  AuthSessionDto,
   AuthTokenDto,
   CalendarEventDto,
   CreateAlbumRequestDto,
@@ -26,6 +27,7 @@ import {
   UpdateFolderRequestDto,
   UpdatePhotoRequestDto
 } from "personal-cloud-shared";
+import { RawDevelopSettings } from "../../features/photos/raw-develop/raw-develop.model";
 import { environment } from "../../../environments/environment";
 import { endpoints } from "./endpoints";
 import { I18nService } from "../utils/i18n.service";
@@ -38,6 +40,27 @@ export type RegisterPayload = {
   firstName?: string;
   lastName?: string;
   phone?: string;
+};
+
+type ResetRequestResponse = {
+  ok: true;
+  expiresInMinutes: number;
+  code?: string;
+  resetUrl?: string;
+};
+
+type LegacyShareRequest = { resourceType: "file" | "photo"; resourceId: string; isPublic?: boolean };
+type ShareRequestPayload = CreateShareRequestDto | LegacyShareRequest;
+
+type RawPresetDto = { id: string; name: string; settings: RawDevelopSettings };
+
+type WelcomeLocationDto = {
+  id: string;
+  name: string;
+  lat: number;
+  lon: number;
+  country?: string;
+  timezone?: string;
 };
 
 @Injectable({ providedIn: "root" })
@@ -62,17 +85,17 @@ export class ApiService {
   }
 
   // Auth
-  login(payload: LoginRequestDto): Observable<any> {
-    return this.http.post<any>(this.url(endpoints.auth.login), payload).pipe(catchError(this.handleError));
+  login(payload: LoginRequestDto): Observable<AuthSessionDto> {
+    return this.http.post<AuthSessionDto>(this.url(endpoints.auth.login), payload).pipe(catchError(this.handleError));
   }
 
-  register(payload: RegisterPayload) {
-    return this.http.post<any>(this.url(endpoints.auth.register), payload).pipe(catchError(this.handleError));
+  register(payload: RegisterPayload): Observable<AuthSessionDto> {
+    return this.http.post<AuthSessionDto>(this.url(endpoints.auth.register), payload).pipe(catchError(this.handleError));
   }
 
   refresh(payload: RefreshRequestDto): Observable<AuthTokenDto> {
     return this.http
-      .post<any>(this.url(endpoints.auth.refresh), payload)
+      .post<AuthSessionDto>(this.url(endpoints.auth.refresh), payload)
       .pipe(
         map((resp) => (resp?.token ? resp.token : resp)),
         catchError(this.handleError)
@@ -85,13 +108,13 @@ export class ApiService {
 
   requestPasswordReset(email: string) {
     return this.http
-      .post<any>(this.url(endpoints.auth.forgotRequest), { email, mode: "both" })
+      .post<ResetRequestResponse>(this.url(endpoints.auth.forgotRequest), { email, mode: "both" })
       .pipe(catchError(this.handleError));
   }
 
   confirmPasswordReset(payload: { token?: string; email?: string; code?: string; newPassword: string }) {
     return this.http
-      .post<any>(this.url(endpoints.auth.forgotConfirm), payload)
+      .post<{ ok: true }>(this.url(endpoints.auth.forgotConfirm), payload)
       .pipe(catchError(this.handleError));
   }
 
@@ -218,33 +241,35 @@ export class ApiService {
 
   // RAW Develop
   getRawSettings(id: string) {
-    return this.http.get<any>(this.url(endpoints.photos.rawSettings(id))).pipe(catchError(this.handleError));
-  }
-
-  saveRawSettings(id: string, payload: any) {
     return this.http
-      .put<any>(this.url(endpoints.photos.rawSettings(id)), payload)
+      .get<RawDevelopSettings>(this.url(endpoints.photos.rawSettings(id)))
       .pipe(catchError(this.handleError));
   }
 
-  renderRawPreview(id: string, payload?: any) {
+  saveRawSettings(id: string, payload: RawDevelopSettings) {
+    return this.http
+      .put<RawDevelopSettings>(this.url(endpoints.photos.rawSettings(id)), payload)
+      .pipe(catchError(this.handleError));
+  }
+
+  renderRawPreview(id: string, payload?: { settings?: RawDevelopSettings }) {
     return this.http
       .post(this.url(endpoints.photos.rawRender(id)), payload || {}, { responseType: "blob" })
       .pipe(catchError(this.handleError));
   }
 
-  exportRawJpeg(id: string, payload?: any) {
+  exportRawJpeg(id: string, payload?: { settings?: RawDevelopSettings; quality?: number }) {
     return this.http
       .post(this.url(endpoints.photos.rawExport(id)), payload || {}, { responseType: "blob" })
       .pipe(catchError(this.handleError));
   }
 
   listRawPresets() {
-    return this.http.get<any[]>(this.url(endpoints.raw.presets)).pipe(catchError(this.handleError));
+    return this.http.get<RawPresetDto[]>(this.url(endpoints.raw.presets)).pipe(catchError(this.handleError));
   }
 
-  createRawPreset(payload: any) {
-    return this.http.post<any>(this.url(endpoints.raw.presets), payload).pipe(catchError(this.handleError));
+  createRawPreset(payload: { name: string; settings: RawDevelopSettings }) {
+    return this.http.post<RawPresetDto>(this.url(endpoints.raw.presets), payload).pipe(catchError(this.handleError));
   }
 
   deleteRawPreset(id: string) {
@@ -253,7 +278,7 @@ export class ApiService {
 
   applyRawPreset(photoId: string, presetId: string) {
     return this.http
-      .post<any>(this.url(endpoints.photos.rawApplyPreset(photoId, presetId)), {})
+      .post<RawDevelopSettings>(this.url(endpoints.photos.rawApplyPreset(photoId, presetId)), {})
       .pipe(catchError(this.handleError));
   }
 
@@ -301,7 +326,7 @@ export class ApiService {
 
   // Welcome
   getWelcomeLocations() {
-    return this.http.get<any[]>(this.url(endpoints.welcome.locations)).pipe(catchError(this.handleError));
+    return this.http.get<WelcomeLocationDto[]>(this.url(endpoints.welcome.locations)).pipe(catchError(this.handleError));
   }
 
   addWelcomeLocation(payload: {
@@ -312,7 +337,7 @@ export class ApiService {
     timezone?: string;
   }) {
     return this.http
-      .post<any>(this.url(endpoints.welcome.locations), payload)
+      .post<WelcomeLocationDto>(this.url(endpoints.welcome.locations), payload)
       .pipe(catchError(this.handleError));
   }
 
@@ -322,13 +347,13 @@ export class ApiService {
 
   geocodeWelcome(query: string) {
     const params = new HttpParams().set("query", query);
-    return this.http.get<any[]>(this.url(endpoints.welcome.geocode), { params }).pipe(catchError(this.handleError));
+    return this.http.get<WelcomeLocationDto[]>(this.url(endpoints.welcome.geocode), { params }).pipe(catchError(this.handleError));
   }
 
   getWelcomeWeather(lat: number, lon: number) {
     const params = new HttpParams().set("lat", String(lat)).set("lon", String(lon));
     return this.http
-      .get<any>(this.url(endpoints.welcome.weather), { params })
+      .get<unknown>(this.url(endpoints.welcome.weather), { params })
       .pipe(catchError(this.handleError));
   }
 
@@ -390,7 +415,7 @@ export class ApiService {
     return this.http.get<GmailThreadDto>(this.url(endpoints.mail.thread(threadId))).pipe(catchError(this.handleError));
   }
 
-  sendGmail(payload: any) {
+  sendGmail(payload: Record<string, unknown>) {
     return this.http
       .post(this.url(endpoints.mail.send), payload, {
         headers: this.mailHeaders()
@@ -398,7 +423,7 @@ export class ApiService {
       .pipe(catchError(this.handleError));
   }
 
-  replyGmail(payload: any) {
+  replyGmail(payload: Record<string, unknown>) {
     return this.http
       .post(this.url(endpoints.mail.reply), payload, {
         headers: this.mailHeaders()
@@ -406,7 +431,7 @@ export class ApiService {
       .pipe(catchError(this.handleError));
   }
 
-  forwardGmail(payload: any) {
+  forwardGmail(payload: Record<string, unknown>) {
     return this.http
       .post(this.url(endpoints.mail.forward), payload, {
         headers: this.mailHeaders()
@@ -414,7 +439,7 @@ export class ApiService {
       .pipe(catchError(this.handleError));
   }
 
-  modifyGmail(payload: any) {
+  modifyGmail(payload: Record<string, unknown>) {
     return this.http
       .post(this.url(endpoints.mail.modify), payload, {
         headers: this.mailHeaders()
@@ -430,13 +455,13 @@ export class ApiService {
     return this.http.get<GmailDraftDto>(this.url(endpoints.mail.draft(id))).pipe(catchError(this.handleError));
   }
 
-  createDraft(payload: any) {
+  createDraft(payload: Record<string, unknown>) {
     return this.http
       .post(this.url(endpoints.mail.drafts), payload, { headers: this.mailHeaders() })
       .pipe(catchError(this.handleError));
   }
 
-  updateDraft(id: string, payload: any) {
+  updateDraft(id: string, payload: Record<string, unknown>) {
     return this.http
       .put(this.url(endpoints.mail.draft(id)), payload, { headers: this.mailHeaders() })
       .pipe(catchError(this.handleError));
@@ -499,11 +524,15 @@ export class ApiService {
   }
 
   listGroups() {
-    return this.http.get<any[]>(this.url(endpoints.admin.groups)).pipe(catchError(this.handleError));
+    return this.http
+      .get<Array<{ id?: string; name?: string } & Record<string, unknown>>>(this.url(endpoints.admin.groups))
+      .pipe(catchError(this.handleError));
   }
 
   listAcl() {
-    return this.http.get<any[]>(this.url(endpoints.admin.acl)).pipe(catchError(this.handleError));
+    return this.http
+      .get<Array<Record<string, unknown> | string>>(this.url(endpoints.admin.acl))
+      .pipe(catchError(this.handleError));
   }
 
   //private url(path: string) {

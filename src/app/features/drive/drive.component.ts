@@ -4,7 +4,7 @@ import { HttpEventType } from "@angular/common/http";
 import { forkJoin, of, catchError } from "rxjs";
 import { ActivatedRoute, Router } from "@angular/router";
 import { ApiService } from "../../core/api/api.service";
-import { DriveFileDto } from "personal-cloud-shared";
+import { CreateShareRequestDto, DriveFileDto, ShareDto } from "personal-cloud-shared";
 import { FileTableComponent } from "./components/file-table.component";
 import { ButtonComponent } from "../../core/ui/button.component";
 import { BreadcrumbsComponent, Crumb } from "../../core/ui/breadcrumbs.component";
@@ -265,7 +265,7 @@ export class DriveComponent implements OnInit {
   }
 
   private moveFileToFolder(file: DriveFileDto, folderId: string | null) {
-    if ((file as any).parentId === folderId) return;
+    if (file.parentId === folderId) return;
     this.api.moveFile(file.id, folderId).subscribe({
       next: () => {
         this.snack.show("Fichier deplace", "success");
@@ -319,8 +319,9 @@ export class DriveComponent implements OnInit {
   }
 
   shareFile(file: DriveFileDto) {
-    this.api.createShare({ resourceType: "file", resourceId: file.id } as any).subscribe({
-      next: (share: any) => {
+    const payload: CreateShareRequestDto = { resourceType: "file", resourceId: file.id };
+    this.api.createShare(payload).subscribe({
+      next: (share: ShareDto) => {
         this.shareLink = `${this.origin}/s/${share?.token || ""}`;
         this.shareTargetName = file.name;
       },

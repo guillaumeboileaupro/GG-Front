@@ -2,7 +2,7 @@ import { Injectable, computed, signal } from "@angular/core";
 import { tap, throwError } from "rxjs";
 import { ApiService } from "../api/api.service";
 import { TokenStorageService } from "./token-storage.service";
-import { AuthTokenDto, LoginRequestDto, MeDto } from "personal-cloud-shared";
+import { AuthSessionDto, AuthTokenDto, LoginRequestDto, MeDto, RegisterRequestDto } from "personal-cloud-shared";
 
 @Injectable({ providedIn: "root" })
 export class AuthService {
@@ -19,22 +19,22 @@ export class AuthService {
 
   login(payload: LoginRequestDto) {
     return this.api.login(payload).pipe(
-      tap((session) => this.persistSession(session)),
-      tap((session) => this.userSignal.set((session as any)?.user ? (session as any) : null)),
-      tap((session) => {
-        if (!(this.userSignal() as any)?.user && (session as any)?.token) {
+      tap((session: AuthSessionDto) => this.persistSession(session)),
+      tap((session: AuthSessionDto) => this.userSignal.set(session.user)),
+      tap((session: AuthSessionDto) => {
+        if (!this.userSignal() && session.token) {
           this.fetchMe().subscribe();
         }
       })
     );
   }
 
-  register(payload: { email: string; password: string; displayName: string; firstName?: string; lastName?: string; phone?: string }) {
+  register(payload: RegisterRequestDto) {
     return this.api.register(payload).pipe(
-      tap((session) => this.persistSession(session)),
-      tap((session) => this.userSignal.set((session as any)?.user ? (session as any) : null)),
-      tap((session) => {
-        if (!(this.userSignal() as any)?.user && (session as any)?.token) {
+      tap((session: AuthSessionDto) => this.persistSession(session)),
+      tap((session: AuthSessionDto) => this.userSignal.set(session.user)),
+      tap((session: AuthSessionDto) => {
+        if (!this.userSignal() && session.token) {
           this.fetchMe().subscribe();
         }
       })
@@ -74,14 +74,12 @@ export class AuthService {
   }
 
   hasAdminRole(): boolean {
-    const u: any = this.userSignal();
-    return (u?.user?.roles || []).includes("admin") || u?.user?.role === "admin";
+    const u = this.userSignal();
+    return (u?.roles || []).includes("admin") || u?.role === "admin";
   }
 
-  private persistSession(session: any) {
-    if (session?.token) {
-      this.tokens.setTokens(session.token);
-    }
+  private persistSession(session: AuthSessionDto) {
+    this.tokens.setTokens(session.token);
   }
 
   private persistTokens(tokens: AuthTokenDto) {

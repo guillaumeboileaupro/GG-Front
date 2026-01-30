@@ -146,7 +146,7 @@ export class NotesApiService {
       .pipe(catchError(this.handleError));
   }
 
-  private handleError(error: any) {
+  private handleError(error: unknown) {
     return throwError(() => error);
   }
 }

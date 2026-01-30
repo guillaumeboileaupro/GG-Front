@@ -7,7 +7,7 @@ import { TokenStorageService } from "./token-storage.service";
 let isRefreshing = false;
 const refreshSubject = new BehaviorSubject<string | null>(null);
 
-export const authInterceptor: HttpInterceptorFn = (req: HttpRequest<any>, next: HttpHandlerFn) => {
+export const authInterceptor: HttpInterceptorFn = (req: HttpRequest<unknown>, next: HttpHandlerFn) => {
   const tokens = inject(TokenStorageService);
   const auth = inject(AuthService);
   const token = tokens.getAccessToken();
@@ -25,7 +25,7 @@ export const authInterceptor: HttpInterceptorFn = (req: HttpRequest<any>, next: 
   );
 };
 
-function handle401(request: HttpRequest<any>, next: HttpHandlerFn, auth: AuthService, tokens: TokenStorageService) {
+function handle401(request: HttpRequest<unknown>, next: HttpHandlerFn, auth: AuthService, tokens: TokenStorageService) {
   if (!isRefreshing) {
     isRefreshing = true;
     refreshSubject.next(null);

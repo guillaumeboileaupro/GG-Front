@@ -25,9 +25,10 @@ export function isRawPhoto(photo: PhotoDto | null | undefined): boolean {
   }
   const mime = (photo.mimeType || "").toLowerCase();
   if (mime.includes("raw")) return true;
-  const exif = (photo as any).exif || {} as { format?: string; mimeType?: string };
-  if ((exif.format || "").toLowerCase().includes("raw")) return true;
-  if ((exif.mimeType || "").toLowerCase().includes("raw")) return true;
+  const exif = (photo as unknown as { exif?: Record<string, unknown> }).exif || {};
+  const format = typeof exif["format"] === "string" ? (exif["format"] as string) : "";
+  const exifMime = typeof exif["mimeType"] === "string" ? (exif["mimeType"] as string) : "";
+  if (format.toLowerCase().includes("raw")) return true;
+  if (exifMime.toLowerCase().includes("raw")) return true;
   return false;
 }
-

@@ -4,6 +4,12 @@ declare module "personal-cloud-shared" {
     password: string;
   }
 
+  export interface RegisterRequestDto {
+    email: string;
+    password: string;
+    displayName?: string;
+  }
+
   export interface RefreshRequestDto {
     refreshToken: string;
   }
@@ -14,11 +20,22 @@ declare module "personal-cloud-shared" {
     expiresIn?: number;
   }
 
+  export interface AuthSessionDto {
+    token: AuthTokenDto;
+    user: MeDto;
+  }
+
   export interface MeDto {
     id: string;
     email: string;
     displayName?: string;
     roles?: string[];
+    role?: string;
+    username?: string;
+    bio?: string;
+    avatarAssetId?: string;
+    createdAt?: string;
+    lastLoginAt?: string;
   }
 
   export interface DriveFileDto {
@@ -126,7 +143,7 @@ declare module "personal-cloud-shared" {
     | { type: "file"; file?: DriveFileDto & { downloadUrl?: string } }
     | { type: "album"; album?: AlbumDto }
     | { type: "cv"; cv?: CvDto }
-    | { type: string; [key: string]: any };
+    | { type: string; [key: string]: unknown };
 
   export type CalendarVisibility = "private" | "shared";
   export type RecurrenceFreq = "none" | "daily" | "weekly" | "monthly" | "yearly";

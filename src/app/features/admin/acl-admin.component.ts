@@ -45,7 +45,7 @@ import { ApiService } from "../../core/api/api.service";
   ]
 })
 export class AclAdminComponent implements OnInit {
-  acl: any[] = [];
+  acl: Array<Record<string, unknown> | string> = [];
   unavailable = false;
 
   constructor(private api: ApiService) {}

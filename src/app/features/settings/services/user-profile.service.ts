@@ -15,6 +15,11 @@ const defaultProfile: ProfileState = {
   avatarUrl: ""
 };
 
+type MeProfile = {
+  displayName?: string;
+  username?: string;
+};
+
 @Injectable({ providedIn: "root" })
 export class UserProfileService {
   private profileSubject = new BehaviorSubject<ProfileState>(this.loadProfile());
@@ -23,10 +28,11 @@ export class UserProfileService {
   constructor(private api: ApiService, private http: HttpClient, private cfg: AppConfigService) {
     this.api.me().pipe(catchError(() => of(null))).subscribe((me) => {
       if (!me) return;
+      const profile = me as unknown as MeProfile;
       const next = {
         ...this.profileSubject.value,
-        displayName: (me as any).displayName || this.profileSubject.value.displayName,
-        username: (me as any).username || this.profileSubject.value.username
+        displayName: profile.displayName || this.profileSubject.value.displayName,
+        username: profile.username || this.profileSubject.value.username
       };
       this.setProfile(next, false);
     });

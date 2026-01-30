@@ -16,7 +16,7 @@ import { MenuComponent, MenuItemComponent } from "../ui/menu.component";
 })
 export class TopbarComponent {
   user = computed(() => {
-    const raw: any = this.auth.user();
+    const raw = this.auth.user();
     return raw?.user ?? raw;
   });
   menuOpen = false;
