@@ -6,7 +6,7 @@ const THEME_KEY = "theme";
 
 @Injectable({ providedIn: "root" })
 export class ThemeService {
-  private mode: ThemeMode = "system";
+  private mode: ThemeMode = "dark";
   private mediaQuery: MediaQueryList | null = null;
   private listenerAttached = false;
   private systemListener = (event: MediaQueryListEvent) => {
@@ -49,25 +49,26 @@ export class ThemeService {
 
   private applyResolvedTheme(resolved: "light" | "dark") {
     const root = document.documentElement;
-    root.dataset.theme = resolved;
+    root.dataset["theme"] = resolved;
   }
 
   private toggleSystemListener(enable: boolean) {
-    if (!this.mediaQuery) return;
+    const mq = this.mediaQuery;
+    if (!mq) return;
     if (enable && !this.listenerAttached) {
-      if ("addEventListener" in this.mediaQuery) {
-        this.mediaQuery.addEventListener("change", this.systemListener);
-      } else {
-        this.mediaQuery.addListener(this.systemListener);
+      if (typeof mq.addEventListener === "function") {
+        mq.addEventListener("change", this.systemListener);
+      } else if (typeof mq.addListener === "function") {
+        mq.addListener(this.systemListener);
       }
       this.listenerAttached = true;
       return;
     }
     if (!enable && this.listenerAttached) {
-      if ("removeEventListener" in this.mediaQuery) {
-        this.mediaQuery.removeEventListener("change", this.systemListener);
-      } else {
-        this.mediaQuery.removeListener(this.systemListener);
+      if (typeof mq.removeEventListener === "function") {
+        mq.removeEventListener("change", this.systemListener);
+      } else if (typeof mq.removeListener === "function") {
+        mq.removeListener(this.systemListener);
       }
       this.listenerAttached = false;
     }
@@ -80,7 +81,7 @@ export class ThemeService {
     } catch {
       // ignore
     }
-    return "system";
+    return "dark";
   }
 
   private persist(theme: ThemeMode) {

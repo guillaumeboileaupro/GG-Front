@@ -1,5 +1,5 @@
 import { Injectable } from "@angular/core";
-import { BehaviorSubject } from "rxjs";
+import { BehaviorSubject, Observable } from "rxjs";
 import { DateFormat, SettingsState, ThemeMode } from "../settings.model";
 import { ThemeService } from "../../../core/theme/theme.service";
 
@@ -8,7 +8,7 @@ const REDUCED_MOTION_KEY = "pc_reduced_motion";
 const DENSE_KEY = "pc_dense";
 
 const defaultState: SettingsState = {
-  theme: "system",
+  theme: "dark",
   reducedMotion: false,
   denseMode: false,
   notifications: {
@@ -32,11 +32,12 @@ const defaultState: SettingsState = {
 @Injectable({ providedIn: "root" })
 export class SettingsService {
   private stateSubject: BehaviorSubject<SettingsState>;
-  state$ = this.stateSubject.asObservable();
+  state$!: Observable<SettingsState>;
 
   constructor(private theme: ThemeService) {
     const initial = this.loadState();
     this.stateSubject = new BehaviorSubject<SettingsState>(initial);
+    this.state$ = this.stateSubject.asObservable();
     this.theme.setTheme(initial.theme);
     this.applyMotion(initial.reducedMotion);
     this.applyDensity(initial.denseMode);

@@ -1,65 +1,103 @@
 @import "leaflet/dist/leaflet.css";
 
+/* =========================================================
+   TOKENS + PALETTE (logo)
+   ========================================================= */
 :root {
   --radius: 12px;
   --radius-sm: 10px;
   --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.06);
   --shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
   --shadow-strong: 0 16px 40px rgba(0, 0, 0, 0.14);
+
+  /* Palette logo */
+  --color-1: #fb7185;
+  --color-2: #f672a5;
+  --color-3: #233c54;
+  --color-4: #306875;
+  --color-5: #48bbb4;
+  --color-6: #3b8e92;
+  --color-7: #0f172a;
+
+  /* Brand mapping */
+  --brand-night: var(--color-7);
+  --brand-blue: var(--color-3);
+  --brand-blue-soft: rgba(35, 60, 84, 0.18);
+  --brand-green: var(--color-5);
+  --brand-green-soft: rgba(72, 187, 180, 0.18);
+  --brand-pink: var(--color-2);
+  --brand-pink-strong: var(--color-1);
+  --brand-pink-soft: rgba(246, 114, 165, 0.18);
+
+  /* Gradient tokens (pour reproduire tes boutons) */
+  --btn-grad-angle: 90deg;
+  --btn-grad-start: #5aa9f2;       /* bleu clair comme sur tes captures */
+  --btn-grad-end: var(--brand-green);
 }
 
+/* =========================================================
+   LIGHT (blanc + rose) — bouton en dégradé rose
+   ⚠️ danger/success/warning ne changent pas
+   ========================================================= */
 html[data-theme="light"] {
   --bg: #ffffff;
   --surface: #ffffff;
-  --surface-2: #f6f6f8;
+  --surface-2: #fff5f8;
   --text: #0f0f10;
   --muted: #6b6b6f;
-  --border: #e7e7eb;
+  --border: #f3d3df;
 
-  --btn-bg: #0f0f10;
+  /* Primary button (dégradé rose) */
   --btn-text: #ffffff;
-  --btn-bg-hover: #2a2a2e;
+  --btn-grad-angle: 90deg;
+  --btn-grad-start: var(--brand-pink);
+  --btn-grad-end: var(--brand-pink-strong);
 
-  --btn-secondary-bg: #ffffff;
-  --btn-secondary-text: #0f0f10;
-  --btn-secondary-border: #e7e7eb;
-  --btn-secondary-hover: #f2f2f5;
+  /* Secondary (outline rose) */
+  --btn-secondary-bg: transparent;
+  --btn-secondary-text: var(--brand-pink-strong);
+  --btn-secondary-border: rgba(246, 114, 165, 0.45);
+  --btn-secondary-hover: rgba(246, 114, 165, 0.12);
 
+  /* Inputs (pas de jaune) */
   --input-bg: #ffffff;
   --input-text: #0f0f10;
-  --input-border: #d9d9de;
-  --input-focus: #0f0f10;
+  --input-border: rgba(35, 60, 84, 0.18);
+  --input-focus: var(--brand-pink);
 
-  --link: #0f0f10;
+  --link: var(--brand-pink-strong);
 
-  --accent: #ff4da6;
-  --accent-soft: rgba(255, 77, 166, 0.12);
+  --accent: var(--brand-pink);
+  --accent-soft: rgba(246, 114, 165, 0.14);
 
+  /* ⚠️ STATUS INCHANGÉS */
   --danger: #dc2626;
   --danger-soft: rgba(220, 38, 38, 0.12);
   --success: #16a34a;
   --success-soft: rgba(22, 163, 74, 0.12);
   --warning: #f59e0b;
   --warning-soft: rgba(245, 158, 11, 0.12);
-  --info: #0284c7;
-  --info-soft: rgba(2, 132, 199, 0.12);
 
-  --overlay: rgba(15, 15, 16, 0.35);
-  --grid-line: rgba(15, 15, 16, 0.06);
+  --info: var(--brand-blue);
+  --info-soft: var(--brand-blue-soft);
+
+  --overlay: rgba(15, 15, 16, 0.25);
+  --grid-line: rgba(246, 114, 165, 0.10);
 
   --card: var(--surface);
   --border-strong: var(--border);
   --hover: var(--surface-2);
-  --primary: var(--accent);
-  --accent-blue: var(--accent);
+
+  --primary: var(--brand-blue);
+  --accent-blue: var(--brand-blue);
   --accent-green: var(--success);
-  --primary-btn: var(--btn-bg);
-  --primary-btn-strong: var(--btn-bg);
+  --primary-btn: transparent;
+  --primary-btn-strong: transparent;
   --secondary-btn: var(--btn-secondary-text);
   --secondary-btn-strong: var(--btn-secondary-text);
 
-  --weather-sun-start: var(--accent);
-  --weather-sun-end: var(--accent);
+  --weather-sun-start: var(--brand-pink);
+  --weather-sun-end: var(--brand-pink-strong);
   --weather-moon-start: var(--text);
   --weather-moon-end: var(--muted);
   --weather-cloud: var(--muted);
@@ -69,58 +107,69 @@ html[data-theme="light"] {
   --weather-lightning: var(--warning);
 }
 
+/* =========================================================
+   DARK (comme tes images) — bouton dégradé bleu->vert
+   ⚠️ danger/success/warning ne changent pas
+   ========================================================= */
 html[data-theme="dark"] {
-  --bg: #0f0f12;
-  --surface: #141418;
-  --surface-2: #1a1a20;
-  --text: #f5f5f7;
-  --muted: #a0a0a7;
-  --border: #2a2a33;
+  --bg: var(--brand-night);
+  --surface: #111d2f;
+  --surface-2: #15253b;
+  --text: #e7eefc;
+  --muted: #9db0cf;
+  --border: #1f314b;
 
-  --btn-bg: #f5f5f7;
-  --btn-text: #0f0f12;
-  --btn-bg-hover: #d9d9de;
+  /* Primary button (dégradé bleu->vert) */
+  --btn-text: #0f172a;
+  --btn-grad-angle: 90deg;
+  --btn-grad-start: #5aa9f2; /* bleu clair */
+  --btn-grad-end: var(--brand-green);
 
+  /* Secondary (outline sombre comme sur l'image "Créer un compte") */
   --btn-secondary-bg: transparent;
-  --btn-secondary-text: #f5f5f7;
-  --btn-secondary-border: #2a2a33;
-  --btn-secondary-hover: #1f1f25;
+  --btn-secondary-text: #b9d3ff;
+  --btn-secondary-border: #1f314b;
+  --btn-secondary-hover: rgba(231, 238, 252, 0.06);
 
-  --input-bg: #141418;
-  --input-text: #f5f5f7;
-  --input-border: #2a2a33;
-  --input-focus: #f5f5f7;
+  /* Inputs (pas de jaune) */
+  --input-bg: #0f1a2a;
+  --input-text: #e7eefc;
+  --input-border: #243a5a;
+  --input-focus: var(--brand-green);
 
-  --link: #f5f5f7;
+  --link: var(--brand-green);
 
-  --accent: #ff4da6;
-  --accent-soft: rgba(255, 77, 166, 0.16);
+  --accent: var(--brand-green);
+  --accent-soft: var(--brand-green-soft);
 
+  /* ⚠️ STATUS INCHANGÉS */
   --danger: #f87171;
   --danger-soft: rgba(248, 113, 113, 0.16);
-  --success: #4ade80;
-  --success-soft: rgba(74, 222, 128, 0.16);
+  --success: var(--brand-green);
+  --success-soft: var(--brand-green-soft);
   --warning: #fbbf24;
   --warning-soft: rgba(251, 191, 36, 0.16);
-  --info: #38bdf8;
-  --info-soft: rgba(56, 189, 248, 0.16);
 
-  --overlay: rgba(8, 8, 10, 0.55);
-  --grid-line: rgba(255, 255, 255, 0.06);
+  --info: var(--brand-blue);
+  --info-soft: var(--brand-blue-soft);
+
+  --overlay: rgba(8, 16, 28, 0.6);
+  --grid-line: rgba(231, 238, 252, 0.06);
 
   --card: var(--surface);
   --border-strong: var(--border);
-  --hover: #1f1f26;
-  --primary: var(--accent);
-  --accent-blue: var(--accent);
-  --accent-green: var(--success);
-  --primary-btn: var(--btn-bg);
-  --primary-btn-strong: var(--btn-bg);
+  --hover: #1a2c45;
+
+  --primary: var(--brand-blue);
+  --accent-blue: var(--brand-blue);
+  --accent-green: var(--brand-green);
+  --primary-btn: transparent;
+  --primary-btn-strong: transparent;
   --secondary-btn: var(--btn-secondary-text);
   --secondary-btn-strong: var(--btn-secondary-text);
 
-  --weather-sun-start: var(--accent);
-  --weather-sun-end: var(--accent);
+  --weather-sun-start: var(--brand-green);
+  --weather-sun-end: var(--brand-green);
   --weather-moon-start: var(--text);
   --weather-moon-end: var(--muted);
   --weather-cloud: var(--muted);
@@ -130,6 +179,9 @@ html[data-theme="dark"] {
   --weather-lightning: var(--warning);
 }
 
+/* =========================================================
+   GLOBALS (le reste de ton code, conservé)
+   ========================================================= */
 *,
 *::before,
 *::after {
@@ -202,6 +254,11 @@ textarea {
   vertical-align: middle;
 }
 
+/* =========================================================
+   BUTTONS (corrigés pour reproduire les images)
+   - PRIMARY = dégradé (bleu->vert en dark / rose->rose en light)
+   - SECONDARY = outline
+   ========================================================= */
 .btn,
 .btn-primary,
 button.primary,
@@ -211,20 +268,33 @@ a.primary {
   justify-content: center;
   gap: 6px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--btn-bg);
-  background: var(--btn-bg);
-  color: var(--btn-text);
+
+  /* on garde tes paddings */
   padding: 10px 14px;
+
   cursor: pointer;
   text-decoration: none;
-  transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.15s ease;
+
+  /* IMPORTANT: dégradé + pas de bordure (comme les captures) */
+  border: 0;
+  color: var(--btn-text);
+  background: linear-gradient(
+    var(--btn-grad-angle),
+    var(--btn-grad-start),
+    var(--btn-grad-end)
+  );
+
+  /* un peu de profondeur comme sur tes images */
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
+
+  transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
 }
 
 .btn:hover,
 .btn-primary:hover,
 button.primary:hover,
 a.primary:hover {
-  background: var(--btn-bg-hover);
+  filter: brightness(1.05) saturate(1.05);
 }
 
 .btn:active,
@@ -234,6 +304,7 @@ a.primary:active {
   transform: translateY(1px);
 }
 
+/* Secondary outline (Créer un compte) */
 .btn-secondary,
 button.secondary,
 a.secondary {
@@ -242,12 +313,15 @@ a.secondary {
   justify-content: center;
   gap: 6px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--btn-secondary-border);
-  background: var(--btn-secondary-bg);
-  color: var(--btn-secondary-text);
+
   padding: 10px 14px;
   cursor: pointer;
   text-decoration: none;
+
+  border: 1px solid var(--btn-secondary-border);
+  background: var(--btn-secondary-bg);
+  color: var(--btn-secondary-text);
+
   transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.15s ease;
 }
 
@@ -280,6 +354,7 @@ a.ghost:hover {
   background: var(--surface-2);
 }
 
+/* Danger button (inchangé dans son comportement) */
 .btn-danger,
 button.danger,
 a.danger,
@@ -297,6 +372,9 @@ a.danger:hover,
   filter: brightness(0.95);
 }
 
+/* =========================================================
+   INPUTS (corrigé: plus de fond jaune)
+   ========================================================= */
 .input,
 input,
 select,
@@ -316,6 +394,9 @@ textarea:focus {
   border-color: var(--accent);
 }
 
+/* =========================================================
+   COMPONENTS (inchangés)
+   ========================================================= */
 .tag {
   display: inline-flex;
   align-items: center;
