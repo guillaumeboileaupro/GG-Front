@@ -1,9 +1,9 @@
 import { Injectable } from "@angular/core";
 import { BehaviorSubject } from "rxjs";
 import { DateFormat, SettingsState, ThemeMode } from "../settings.model";
+import { ThemeService } from "../../../core/theme/theme.service";
 
 const STORAGE_KEY = "pc_settings";
-const THEME_KEY = "pc_theme";
 const REDUCED_MOTION_KEY = "pc_reduced_motion";
 const DENSE_KEY = "pc_dense";
 
@@ -31,13 +31,15 @@ const defaultState: SettingsState = {
 
 @Injectable({ providedIn: "root" })
 export class SettingsService {
-  private stateSubject = new BehaviorSubject<SettingsState>(this.loadState());
+  private stateSubject: BehaviorSubject<SettingsState>;
   state$ = this.stateSubject.asObservable();
 
-  constructor() {
-    this.applyTheme(this.stateSubject.value.theme);
-    this.applyMotion(this.stateSubject.value.reducedMotion);
-    this.applyDensity(this.stateSubject.value.denseMode);
+  constructor(private theme: ThemeService) {
+    const initial = this.loadState();
+    this.stateSubject = new BehaviorSubject<SettingsState>(initial);
+    this.theme.setTheme(initial.theme);
+    this.applyMotion(initial.reducedMotion);
+    this.applyDensity(initial.denseMode);
   }
 
   get snapshot(): SettingsState {
@@ -48,7 +50,7 @@ export class SettingsService {
     const next = { ...this.stateSubject.value, ...patch };
     this.persist(next);
     this.stateSubject.next(next);
-    this.applyTheme(next.theme);
+    this.theme.setTheme(next.theme);
     this.applyMotion(next.reducedMotion);
     this.applyDensity(next.denseMode);
   }
@@ -102,30 +104,15 @@ export class SettingsService {
   }
 
   private loadState(): SettingsState {
+    const theme = this.theme.getTheme();
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return defaultState;
+      if (!raw) return { ...defaultState, theme };
       const parsed = JSON.parse(raw) as SettingsState;
-      return { ...defaultState, ...parsed };
+      return { ...defaultState, ...parsed, theme };
     } catch {
-      return defaultState;
+      return { ...defaultState, theme };
     }
-  }
-
-  private applyTheme(theme: ThemeMode) {
-    try {
-      localStorage.setItem(THEME_KEY, theme);
-    } catch {
-      // ignore
-    }
-    const root = document.documentElement;
-    root.classList.remove("theme-light", "theme-dark");
-    if (theme === "system") {
-      const prefersLight = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
-      root.classList.add(prefersLight ? "theme-light" : "theme-dark");
-      return;
-    }
-    root.classList.add(theme === "light" ? "theme-light" : "theme-dark");
   }
 
   private applyMotion(reduced: boolean) {

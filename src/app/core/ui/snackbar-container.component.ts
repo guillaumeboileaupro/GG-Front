@@ -28,10 +28,10 @@ import { SnackbarMessage, SnackbarService } from "./snackbar.service";
         min-width: 240px;
         padding: 10px 14px;
         border-radius: 10px;
-        background: #0f172a;
-        color: #e5e7eb;
-        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
-        border: 1px solid #1f2937;
+        background: var(--surface);
+        color: var(--text);
+        box-shadow: var(--shadow);
+        border: 1px solid var(--border);
       }
     `
   ]

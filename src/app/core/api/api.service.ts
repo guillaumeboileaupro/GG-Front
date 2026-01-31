@@ -19,6 +19,7 @@ import {
   MailUploadDto,
   MeDto,
   PhotoDto,
+  RegisterRequestDto,
   RefreshRequestDto,
   ShareDto,
   UpdateAlbumRequestDto,

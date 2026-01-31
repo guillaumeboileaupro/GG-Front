@@ -18,7 +18,7 @@ import { Component, EventEmitter, Input, Output } from "@angular/core";
         border: 1px solid var(--border);
         background: var(--surface);
         border-radius: 12px;
-        box-shadow: 0 12px 28px rgba(0, 0, 0, 0.25);
+        box-shadow: var(--shadow);
         padding: 6px;
         right: 0;
         z-index: 50;

@@ -7,7 +7,7 @@ import { ApiService } from "../../../core/api/api.service";
 import { SnackbarService } from "../../../core/ui/snackbar.service";
 import { RawDevelopSettings } from "./raw-develop.model";
 import { RawDevelopService, RawPreset } from "./raw-develop.service";
-import { isRawPhoto } from "./raw-develop.util";
+import { getRawExtensionDescription, isRawExtension, isRawPhoto } from "./raw-develop.util";
 
 @Component({
   selector: "app-raw-develop",
@@ -17,6 +17,9 @@ import { isRawPhoto } from "./raw-develop.util";
   styleUrls: ["./raw-develop.component.css"]
 })
 export class RawDevelopComponent implements OnInit, OnDestroy {
+  filenameExample = "";
+  rawDescription = "";
+  rawDetected = false;
   photo: PhotoDto | null = null;
   fileUrl = "";
   previewUrl = "";
@@ -65,6 +68,20 @@ export class RawDevelopComponent implements OnInit, OnDestroy {
         this.loading = false;
       }
     });
+  }
+
+  onFilenameExampleChange(value: string) {
+    this.filenameExample = value;
+    const ext = this.extractExtension(value);
+    this.rawDetected = isRawExtension(ext);
+    this.rawDescription = this.rawDetected ? getRawExtensionDescription(ext) : "";
+  }
+
+  private extractExtension(filename: string): string {
+    const clean = filename.trim();
+    if (!clean) return "";
+    const dot = clean.lastIndexOf(".");
+    return dot >= 0 ? clean.slice(dot) : clean;
   }
 
   ngOnDestroy(): void {

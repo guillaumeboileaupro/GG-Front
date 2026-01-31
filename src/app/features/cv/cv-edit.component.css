@@ -40,20 +40,20 @@ textarea {
 }
 
 button {
-  background: var(--border);
-  color: var(--text);
-  border: 1px solid var(--border-strong);
+  background: var(--btn-secondary-bg);
+  color: var(--btn-secondary-text);
+  border: 1px solid var(--btn-secondary-border);
   padding: 10px 12px;
   border-radius: 10px;
   cursor: pointer;
 }
 
 .link {
-  color: #93c5fd;
+  color: var(--link);
   text-decoration: none;
   align-self: center;
 }
 
 .error {
-  color: #f87171;
+  color: var(--danger);
 }

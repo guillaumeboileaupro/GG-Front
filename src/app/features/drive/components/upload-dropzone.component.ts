@@ -26,11 +26,11 @@ import { Component, EventEmitter, Output } from "@angular/core";
         text-align: center;
         position: relative;
         color: var(--muted);
-        background: #f9fafb;
+        background: var(--surface-2);
       }
       .dropzone.hover {
-        border-color: var(--primary);
-        background: #eef2ff;
+        border-color: var(--accent);
+        background: var(--accent-soft);
       }
       input {
         position: absolute;

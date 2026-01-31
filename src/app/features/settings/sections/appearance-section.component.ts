@@ -13,16 +13,16 @@ import { ThemeMode } from "../settings.model";
       <h3>Apparence</h3>
       <p class="muted">Choisissez votre theme et vos preferences d'interface.</p>
 
-      <div class="theme-options">
-        <label class="theme-card" [class.active]="theme === 'light'">
+      <div class="theme-segment" role="group" aria-label="Theme">
+        <label class="segment" [class.active]="theme === 'light'">
           <input type="radio" name="theme" value="light" [(ngModel)]="theme" (change)="applyTheme()" />
           <span>Clair</span>
         </label>
-        <label class="theme-card" [class.active]="theme === 'dark'">
+        <label class="segment" [class.active]="theme === 'dark'">
           <input type="radio" name="theme" value="dark" [(ngModel)]="theme" (change)="applyTheme()" />
           <span>Sombre</span>
         </label>
-        <label class="theme-card" [class.active]="theme === 'system'">
+        <label class="segment" [class.active]="theme === 'system'">
           <input type="radio" name="theme" value="system" [(ngModel)]="theme" (change)="applyTheme()" />
           <span>Systeme</span>
         </label>
@@ -57,24 +57,34 @@ import { ThemeMode } from "../settings.model";
         font-size: 13px;
         margin: 0;
       }
-      .theme-options {
+      .theme-segment {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-        gap: 12px;
-      }
-      .theme-card {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
         border: 1px solid var(--settings-border);
-        border-radius: 12px;
-        padding: 12px;
-        display: flex;
-        align-items: center;
-        gap: 8px;
+        border-radius: 999px;
         background: var(--settings-surface);
-        cursor: pointer;
+        padding: 4px;
+        gap: 4px;
       }
-      .theme-card.active {
+      .segment {
+        border-radius: 999px;
+        padding: 10px 12px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        cursor: pointer;
+        color: var(--settings-muted);
+        border: 1px solid transparent;
+      }
+      .segment.active {
+        background: var(--settings-panel);
         border-color: var(--settings-accent);
-        box-shadow: 0 0 0 1px var(--settings-accent);
+        color: var(--settings-text);
+        box-shadow: var(--shadow-sm);
+      }
+      .segment input {
+        display: none;
       }
       .toggle-row {
         display: flex;

@@ -113,7 +113,7 @@ import { UserProfileService } from "../services/user-profile.service";
       .modal-backdrop {
         position: absolute;
         inset: 0;
-        background: rgba(0, 0, 0, 0.4);
+        background: var(--overlay);
       }
       .modal-card {
         position: relative;

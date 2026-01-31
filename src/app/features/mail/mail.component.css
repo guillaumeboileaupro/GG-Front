@@ -47,9 +47,9 @@
 }
 
 .btn {
-  background: #4cc9f0;
-  color: #07101f;
-  border: none;
+  background: var(--btn-bg);
+  color: var(--btn-text);
+  border: 1px solid var(--btn-bg);
   border-radius: 10px;
   padding: 6px 12px;
   cursor: pointer;
@@ -170,7 +170,7 @@
 .star {
   border: none;
   background: transparent;
-  color: #ffd166;
+  color: var(--warning);
   cursor: pointer;
   font-size: 14px;
 }
@@ -283,7 +283,7 @@
 .compose-modal {
   position: fixed;
   inset: 0;
-  background: rgba(8, 12, 24, 0.7);
+  background: var(--overlay);
   display: grid;
   place-items: center;
   z-index: 140;
@@ -291,7 +291,7 @@
 
 .compose-card {
   width: min(640px, 92vw);
-  background: #0b1221;
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 12px;
   padding: 12px;

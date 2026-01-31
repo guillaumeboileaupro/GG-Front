@@ -89,7 +89,7 @@
 }
 
 .weather-status.error {
-  color: #fca5a5;
+  color: var(--danger);
 }
 
 .location-panel {

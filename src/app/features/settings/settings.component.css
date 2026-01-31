@@ -5,7 +5,7 @@
   --settings-border: var(--border);
   --settings-text: var(--text);
   --settings-muted: var(--muted);
-  --settings-accent: #ff4d8d;
+  --settings-accent: var(--accent);
   padding: 18px 0 40px;
   display: flex;
   flex-direction: column;
@@ -53,7 +53,7 @@
 .menu-item.active {
   border-color: var(--settings-accent);
   color: var(--settings-text);
-  background: rgba(255, 77, 141, 0.08);
+  background: var(--accent-soft);
 }
 
 .settings-content {
@@ -64,23 +64,7 @@
 }
 
 .settings-page .btn {
-  border: 1px solid var(--settings-text);
-  background: var(--settings-text);
-  color: var(--settings-bg);
   padding: 8px 14px;
-  border-radius: 10px;
-}
-
-.settings-page .btn.ghost {
-  background: transparent;
-  color: var(--settings-text);
-  border-color: var(--settings-border);
-}
-
-.settings-page .btn.danger {
-  background: #b91c1c;
-  border-color: #b91c1c;
-  color: #ffffff;
 }
 
 @media (max-width: 900px) {

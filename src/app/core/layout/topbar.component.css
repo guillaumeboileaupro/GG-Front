@@ -35,7 +35,7 @@
   border-radius: 6px;
 }
 
-.brand-title { font-weight: 700; color: #fff; }
+.brand-title { font-weight: 700; color: var(--text); }
 .brand-sub { color: var(--muted); }
 
 .center input {
@@ -68,10 +68,10 @@
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #60a5fa, #34d399);
+  background: var(--accent);
   display: grid;
   place-items: center;
-  color: #0b1221;
+  color: var(--btn-text);
   font-weight: 700;
   cursor: pointer;
 }
@@ -89,7 +89,7 @@
   border-radius: 10px;
   padding: 6px 8px;
   cursor: pointer;
-  color: #fff;
+  color: var(--text);
 }
 
 @media (max-width: 900px) {

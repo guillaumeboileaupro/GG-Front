@@ -3,18 +3,18 @@
   display:flex;
   align-items:center;
   justify-content:center;
-  background:#0d1a2b;
+  background:var(--bg);
   padding:32px;
 }
 .panel{
   position:relative;
   width:100%;
   max-width:720px;
-  background:#101b2c;
+  background:var(--surface);
   padding:32px;
   border-radius:16px;
-  box-shadow:0 10px 40px rgba(0,0,0,0.35);
-  color:#e5ecf4;
+  box-shadow:var(--shadow);
+  color:var(--text);
 }
 .header h1{
   margin:4px 0;
@@ -22,13 +22,13 @@
 }
 .header .subtitle{
   font-size:14px;
-  color:#8fb3d9;
+  color:var(--muted);
   text-transform:uppercase;
   letter-spacing:.08em;
 }
 .header .hint{
   margin-top:4px;
-  color:#b7c6d8;
+  color:var(--muted);
   font-size:14px;
 }
 .register-form{
@@ -51,13 +51,13 @@
 .field input{
   padding:10px 12px;
   border-radius:10px;
-  border:1px solid #213248;
-  background:#0b1421;
-  color:#e5ecf4;
+  border:1px solid var(--input-border);
+  background:var(--input-bg);
+  color:var(--input-text);
 }
 .field input:focus{
-  outline:2px solid #3ac9ff;
-  border-color:#3ac9ff;
+  outline:2px solid var(--accent);
+  border-color:var(--accent);
 }
 
 .password-field{
@@ -77,17 +77,14 @@
   transform:translateY(-50%);
   border:none;
   background:transparent;
-  color:#8fb3d9;
+  color:var(--link);
   cursor:pointer;
   font-size:14px;
   padding:2px 6px;
 }
 .btn.primary{
   padding:12px 14px;
-  border:none;
   border-radius:12px;
-  background:linear-gradient(120deg, #4ad4a0, #3ac9ff);
-  color:#0b1421;
   font-weight:700;
   cursor:pointer;
 }
@@ -99,26 +96,26 @@
   margin-top:6px;
 }
 .small-link{
-  color:#8fb3d9;
+  color:var(--link);
   text-decoration:underline;
   font-size:14px;
 }
 .error{
-  background:#351721;
-  border:1px solid #ff6b8a;
-  color:#ffc4d2;
+  background:var(--danger-soft);
+  border:1px solid var(--danger);
+  color:var(--danger);
   padding:10px 12px;
   border-radius:10px;
   margin-top:12px;
 }
 .overlay{
   position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
-  background:rgba(0,0,0,.35); border-radius:16px;
+  background:var(--overlay); border-radius:16px;
 }
 .spinner{
   width:36px; height:36px; border-radius:50%;
-  border:3px solid rgba(255,255,255,.25);
-  border-top-color:#fff;
+  border:3px solid var(--border);
+  border-top-color:var(--text);
   animation:spin 0.9s linear infinite;
 }
 @keyframes spin{to{transform:rotate(360deg)}}

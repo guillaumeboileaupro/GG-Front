@@ -21,7 +21,7 @@ import { Component, Input } from "@angular/core";
         padding: 18px;
         text-align: center;
         color: var(--muted);
-        background: #0f172a;
+        background: var(--surface);
       }
       .icon {
         font-size: 22px;

@@ -16,13 +16,13 @@ import { Component, HostBinding, Input } from "@angular/core";
         height: 36px;
         border-radius: 50%;
         border: 1px solid var(--border);
-        background: #0f172a;
+        background: var(--surface);
         color: var(--text);
         cursor: pointer;
         transition: background 0.1s ease;
       }
       :host(:hover) {
-        background: #111b2e;
+        background: var(--surface-2);
       }
       :host([disabled]) {
         opacity: 0.5;

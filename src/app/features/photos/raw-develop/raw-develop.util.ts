@@ -1,6 +1,6 @@
 import { PhotoDto } from "personal-cloud-shared";
 
-const RAW_EXTENSIONS = [
+export const RAW_EXTENSIONS: Array<{ ext: string; desc: string }> = [
   { ext: ".dng", desc: "Adobe Digital Negative (format RAW universel)" },
 
   { ext: ".cr2", desc: "Canon RAW (anciens modèles)" },
@@ -39,7 +39,26 @@ const RAW_EXTENSIONS = [
   { ext: ".erf", desc: "Epson RAW" }
 ];
 
+const DEFAULT_RAW_DESCRIPTION = "Format RAW inconnu";
 
+function normalizeExt(input: string): string {
+  const trimmed = input.trim().toLowerCase();
+  if (!trimmed) return "";
+  return trimmed.startsWith(".") ? trimmed : `.${trimmed}`;
+}
+
+export function isRawExtension(ext: string): boolean {
+  const normalized = normalizeExt(ext);
+  if (!normalized) return false;
+  return RAW_EXTENSIONS.some((entry) => entry.ext === normalized);
+}
+
+export function getRawExtensionDescription(ext: string): string {
+  const normalized = normalizeExt(ext);
+  if (!normalized) return DEFAULT_RAW_DESCRIPTION;
+  const match = RAW_EXTENSIONS.find((entry) => entry.ext === normalized);
+  return match?.desc ?? DEFAULT_RAW_DESCRIPTION;
+}
 
 export function isRawPhoto(photo: PhotoDto | null | undefined): boolean {
   if (!photo) return false;
@@ -47,8 +66,7 @@ export function isRawPhoto(photo: PhotoDto | null | undefined): boolean {
   if (name) {
     const dot = name.lastIndexOf(".");
     const ext = dot >= 0 ? name.slice(dot) : "";
-    if (RAW_EXTENSIONS.some(e => e.ext === ext.toLowerCase())
-) return true;
+    if (isRawExtension(ext)) return true;
   }
   const mime = (photo.mimeType || "").toLowerCase();
   if (mime.includes("raw")) return true;

@@ -22,16 +22,16 @@ type ButtonVariant = "primary" | "ghost" | "tonal" | "danger" | "text";
         user-select: none;
         transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.1s ease;
         font-weight: 600;
-        background: var(--button-bg, #2563eb);
-        color: var(--button-fg, #0b1221);
+        background: var(--button-bg);
+        color: var(--button-fg);
       }
       :host(:active) {
         transform: translateY(1px);
       }
       :host(.primary) {
-        --button-bg: linear-gradient(135deg, #3b82f6, #22d3ee);
-        --button-fg: #0b1221;
-        border-color: #3b82f6;
+        --button-bg: var(--btn-bg);
+        --button-fg: var(--btn-text);
+        border-color: var(--btn-bg);
       }
       :host(.ghost) {
         --button-bg: transparent;
@@ -39,14 +39,14 @@ type ButtonVariant = "primary" | "ghost" | "tonal" | "danger" | "text";
         border-color: var(--border);
       }
       :host(.tonal) {
-        --button-bg: #1f2937;
-        --button-fg: #e5e7eb;
-        border-color: #273449;
+        --button-bg: var(--surface-2);
+        --button-fg: var(--text);
+        border-color: var(--border);
       }
       :host(.danger) {
-        --button-bg: #ef4444;
-        --button-fg: #0b1221;
-        border-color: #f87171;
+        --button-bg: var(--danger);
+        --button-fg: var(--btn-text);
+        border-color: var(--danger);
       }
       :host(.text) {
         --button-bg: transparent;

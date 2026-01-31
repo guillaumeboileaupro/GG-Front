@@ -103,7 +103,7 @@ import { DateFormat } from "../settings.model";
       .modal-backdrop {
         position: absolute;
         inset: 0;
-        background: rgba(0, 0, 0, 0.4);
+        background: var(--overlay);
       }
       .modal-card {
         position: relative;

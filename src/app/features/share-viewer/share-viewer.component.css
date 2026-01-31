@@ -1,37 +1,37 @@
 .viewer {
   max-width: 720px;
   margin: 0 auto;
-  background: #0f172a;
-  border: 1px solid #1f2937;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 14px;
   padding: 16px;
 }
 
 .status {
-  color: #94a3b8;
+  color: var(--muted);
 }
 
 .error {
-  color: #f87171;
+  color: var(--danger);
 }
 
 .panel {
-  background: #111827;
-  border: 1px solid #1f2937;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
   border-radius: 10px;
   padding: 12px;
 }
 
 .meta {
-  color: #94a3b8;
+  color: var(--muted);
 }
 
 .btn {
   display: inline-block;
   padding: 10px 12px;
-  background: #1f2937;
-  color: #e5e7eb;
+  background: var(--btn-secondary-bg);
+  color: var(--btn-secondary-text);
   border-radius: 10px;
   text-decoration: none;
-  border: 1px solid #334155;
+  border: 1px solid var(--btn-secondary-border);
 }

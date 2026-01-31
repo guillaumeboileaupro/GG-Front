@@ -57,7 +57,7 @@ button:hover {
 
 button.primary {
   background: var(--accent);
-  color: #03121f;
+  color: var(--btn-text);
   border-color: transparent;
   font-weight: 700;
 }
@@ -92,7 +92,7 @@ button.icon {
 }
 
 .view-switch button.active {
-  background: var(--accent-soft, rgba(99, 179, 237, 0.2));
+  background: var(--accent-soft);
   color: var(--text);
 }
 
@@ -123,7 +123,7 @@ button.icon {
 }
 
 .create-menu button:hover {
-  background: var(--surface-alt, rgba(255, 255, 255, 0.04));
+  background: var(--surface-2);
 }
 
 .calendar-body {
@@ -144,7 +144,7 @@ button.icon {
 
 .mini-calendar {
   border-radius: 12px;
-  background: var(--surface-alt, rgba(255, 255, 255, 0.02));
+  background: var(--surface-2);
   padding: 12px;
 }
 
@@ -179,12 +179,12 @@ button.icon {
 }
 
 .mini-cell.today {
-  background: var(--accent-soft, rgba(99, 179, 237, 0.2));
+  background: var(--accent-soft);
 }
 
 .mini-cell.selected {
   outline: 2px solid var(--accent);
-  background: rgba(99, 179, 237, 0.25);
+  background: var(--accent-soft);
   color: var(--text);
 }
 
@@ -217,7 +217,7 @@ button.icon {
 
 .sidebar-tabs button.active {
   color: var(--text);
-  background: var(--surface-alt, rgba(255, 255, 255, 0.03));
+  background: var(--surface-2);
 }
 
 .sidebar-panel {
@@ -239,7 +239,7 @@ button.icon {
   gap: 4px;
   padding: 8px 10px;
   border-radius: 10px;
-  background: var(--surface-alt, rgba(255, 255, 255, 0.03));
+  background: var(--surface-2);
   border: 1px solid transparent;
 }
 
@@ -271,7 +271,7 @@ button.icon {
   padding: 10px 12px;
   border-radius: 12px;
   border: 1px solid var(--border);
-  background: var(--surface-alt, rgba(255, 255, 255, 0.02));
+  background: var(--surface-2);
 }
 
 .note-head {
@@ -300,16 +300,16 @@ button.icon {
 .banner {
   padding: 10px 12px;
   border-radius: 10px;
-  background: rgba(255, 99, 99, 0.08);
-  color: #ffb4b4;
-  border: 1px solid rgba(255, 99, 99, 0.2);
+  background: var(--danger-soft);
+  color: var(--danger);
+  border: 1px solid var(--danger);
 }
 
 .search-results {
   border: 1px solid var(--border);
   border-radius: 12px;
   padding: 12px;
-  background: var(--surface-alt, rgba(255, 255, 255, 0.02));
+  background: var(--surface-2);
 }
 
 .result-group {
@@ -346,7 +346,7 @@ button.icon {
   min-height: 100px;
   border-radius: 12px;
   border: 1px solid var(--border);
-  background: var(--surface-alt, rgba(255, 255, 255, 0.02));
+  background: var(--surface-2);
   padding: 8px;
   display: grid;
   gap: 6px;
@@ -363,7 +363,7 @@ button.icon {
 
 .day-cell.selected {
   border-color: var(--accent);
-  box-shadow: 0 0 0 2px rgba(99, 179, 237, 0.25);
+  box-shadow: 0 0 0 2px var(--accent-soft);
 }
 
 .day-head {
@@ -438,7 +438,7 @@ button.icon {
   border-radius: 8px;
   padding: 4px 6px;
   font-size: 11px;
-  background: var(--surface-alt, rgba(255, 255, 255, 0.02));
+  background: var(--surface-2);
 }
 
 .week-grid {
@@ -472,8 +472,8 @@ button.icon {
     to bottom,
     transparent,
     transparent calc(100% / 24 - 1px),
-    rgba(255, 255, 255, 0.04) calc(100% / 24 - 1px),
-    rgba(255, 255, 255, 0.04) calc(100% / 24)
+    var(--grid-line) calc(100% / 24 - 1px),
+    var(--grid-line) calc(100% / 24)
   );
   pointer-events: none;
 }
@@ -484,8 +484,8 @@ button.icon {
   padding: 4px 6px;
   font-size: 11px;
   border-radius: 8px;
-  background: rgba(99, 179, 237, 0.2);
-  border: 1px solid rgba(99, 179, 237, 0.4);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent);
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -534,7 +534,7 @@ button.icon {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.5);
+  background: var(--overlay);
   display: flex;
   align-items: flex-start;
   justify-content: center;
@@ -576,7 +576,7 @@ button.icon {
 .dialog-grid textarea {
   border-radius: 10px;
   border: 1px solid var(--border);
-  background: var(--surface-alt, rgba(255, 255, 255, 0.02));
+  background: var(--input-bg);
   color: var(--text);
   padding: 8px 10px;
 }
@@ -607,7 +607,7 @@ button.icon {
 .chips .chip {
   padding: 4px 6px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--surface-2);
   font-size: 11px;
   cursor: pointer;
 }

@@ -7,9 +7,14 @@ import { routes } from "./app.routes";
 import { authInterceptor } from "./core/auth/auth.interceptor";
 import { localProxyInterceptor } from "./core/api/local-proxy.interceptor";
 import { AppConfigService } from "./core/config/app-config.service";
+import { ThemeService } from "./core/theme/theme.service";
 
 function initConfig(cfg: AppConfigService) {
   return () => cfg.load();
+}
+
+function initTheme(theme: ThemeService) {
+  return () => theme.init();
 }
 
 export const appConfig: ApplicationConfig = {
@@ -19,6 +24,7 @@ export const appConfig: ApplicationConfig = {
     provideHttpClient(withInterceptors([localProxyInterceptor, authInterceptor])),
 
     { provide: APP_INITIALIZER, useFactory: initConfig, deps: [AppConfigService], multi: true },
+    { provide: APP_INITIALIZER, useFactory: initTheme, deps: [ThemeService], multi: true },
 
     provideServiceWorker("ngsw-worker.js", {
       enabled: !isDevMode(),

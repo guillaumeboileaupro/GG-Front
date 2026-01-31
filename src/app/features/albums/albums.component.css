@@ -6,9 +6,9 @@
 }
 
 button {
-  background: #1f2937;
-  color: #e5e7eb;
-  border: 1px solid #334155;
+  background: var(--btn-secondary-bg);
+  color: var(--btn-secondary-text);
+  border: 1px solid var(--btn-secondary-border);
   padding: 8px 10px;
   border-radius: 10px;
   cursor: pointer;
@@ -21,8 +21,8 @@ button {
 }
 
 .album {
-  background: #0f172a;
-  border: 1px solid #1f2937;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 12px;
   padding: 12px;
 }
@@ -32,7 +32,7 @@ button {
 }
 
 .meta {
-  color: #94a3b8;
+  color: var(--muted);
   margin: 6px 0;
 }
 
@@ -43,7 +43,7 @@ button {
 
 .empty {
   padding: 12px;
-  border: 1px dashed #1f2937;
+  border: 1px dashed var(--border);
   border-radius: 10px;
-  color: #94a3b8;
+  color: var(--muted);
 }

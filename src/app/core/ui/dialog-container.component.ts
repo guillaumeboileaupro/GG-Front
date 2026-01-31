@@ -32,21 +32,21 @@ import { DialogRequest, DialogService } from "./dialog.service";
       .backdrop {
         position: fixed;
         inset: 0;
-        background: rgba(4, 10, 24, 0.6);
+        background: var(--overlay);
         display: grid;
         place-items: center;
         z-index: 300;
       }
       .dialog {
         width: min(420px, 90vw);
-        background: #0f172a;
+        background: var(--surface);
         border: 1px solid var(--border);
         border-radius: 14px;
         padding: 16px;
         display: flex;
         flex-direction: column;
         gap: 12px;
-        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+        box-shadow: var(--shadow);
       }
       .title {
         font-weight: 700;
@@ -60,8 +60,8 @@ import { DialogRequest, DialogService } from "./dialog.service";
         padding: 8px 10px;
         border-radius: 10px;
         border: 1px solid var(--border);
-        background: var(--card);
-        color: var(--text);
+        background: var(--input-bg);
+        color: var(--input-text);
         font-size: 12px;
       }
       .actions {
@@ -69,21 +69,9 @@ import { DialogRequest, DialogService } from "./dialog.service";
         justify-content: flex-end;
         gap: 8px;
       }
-      .ghost {
-        border: 1px solid var(--border);
-        background: var(--card);
-        border-radius: 10px;
-        padding: 6px 10px;
-        cursor: pointer;
-        font-size: 12px;
-        color: var(--text);
-      }
+      .ghost,
       .btn {
-        border-radius: 10px;
-        border: 1px solid var(--primary);
-        background: linear-gradient(135deg, #3b82f6, #22d3ee);
-        color: #0b1221;
-        padding: 6px 12px;
+        padding: 6px 10px;
         cursor: pointer;
         font-size: 12px;
       }

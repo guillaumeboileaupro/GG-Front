@@ -34,7 +34,7 @@
 }
 
 .status.error {
-  color: #f87171;
+  color: var(--danger);
 }
 
 .raw-unavailable {
@@ -65,7 +65,7 @@
 .preview-frame {
   border-radius: 18px;
   border: 1px solid var(--border);
-  background: #0b1120;
+  background: var(--surface-2);
   min-height: 320px;
   display: grid;
   place-items: center;

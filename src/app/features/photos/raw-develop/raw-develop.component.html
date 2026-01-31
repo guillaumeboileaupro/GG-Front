@@ -12,6 +12,23 @@
   <div class="status" *ngIf="loading">Chargement...</div>
   <div class="status error" *ngIf="error">{{ error }}</div>
 
+  <div class="raw-detect-example">
+    <label>
+      <span>Nom de fichier (exemple)</span>
+      <input
+        #rawExampleInput
+        type="text"
+        [value]="filenameExample"
+        (input)="onFilenameExampleChange(rawExampleInput.value)"
+        placeholder="ex: IMG_1234.CR3"
+      />
+    </label>
+    <div class="raw-detect-result" *ngIf="filenameExample">
+      <span *ngIf="rawDetected">RAW détecté: {{ rawDescription }}</span>
+      <span *ngIf="!rawDetected">Pas RAW</span>
+    </div>
+  </div>
+
   <div class="raw-unavailable" *ngIf="!loading && rawUnavailable">
     <div class="title">Développement RAW indisponible pour ce fichier</div>
     <p>Ce fichier n’est pas reconnu comme RAW.</p>

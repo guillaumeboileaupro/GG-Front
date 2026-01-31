@@ -16,13 +16,13 @@ import { Component, Input } from "@angular/core";
         width: 100%;
         height: 8px;
         border-radius: 999px;
-        background: #111b2e;
+        background: var(--surface-2);
         overflow: hidden;
       }
       .bar {
         height: 100%;
         border-radius: 999px;
-        background: linear-gradient(135deg, #3b82f6, #22d3ee);
+        background: var(--accent);
         transition: width 0.2s ease;
       }
     `
