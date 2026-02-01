@@ -57,6 +57,36 @@
   font-weight: 600;
 }
 
+.google-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border: 0;
+  color: var(--btn-text);
+  background: linear-gradient(
+    var(--btn-grad-angle),
+    var(--btn-grad-start),
+    var(--btn-grad-end)
+  );
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
+}
+
+.google-icon {
+  width: 18px;
+  height: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface);
+  border-radius: 50%;
+}
+
+.google-icon svg {
+  width: 14px;
+  height: 14px;
+}
+
 .ghost {
   border: 1px solid var(--border);
   background: var(--card);

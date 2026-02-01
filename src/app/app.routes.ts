@@ -19,6 +19,7 @@ import { AdminGuard } from "./core/auth/admin.guard";
 import { RegisterComponent } from "./features/auth/register.component";
 import { ForgotPasswordComponent } from "./features/auth/forgot-password.component";
 import { ResetPasswordComponent } from "./features/auth/reset-password.component";
+import { GoogleCallbackComponent } from "./features/auth/google-callback.component";
 import { SettingsComponent } from "./features/settings/settings.component";
 import { UserComponent } from "./features/user/user.component";
 import { NotesComponent } from "./features/notes/notes.component";
@@ -30,6 +31,7 @@ export const routes: Routes = [
   { path: "login", component: LoginComponent },
   { path: "forgot-password", component: ForgotPasswordComponent },
   { path: "reset-password", component: ResetPasswordComponent },
+  { path: "auth/google/callback", component: GoogleCallbackComponent },
   { path: "public/notes/:token", component: PublicNoteComponent },
   { path: "public/cv/:id", component: PublicCvComponent },
   { path: "s/:token", component: ShareViewerComponent },

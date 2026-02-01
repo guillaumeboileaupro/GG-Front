@@ -110,6 +110,11 @@ export class ApiService {
       .pipe(catchError(this.handleError));
   }
 
+  startGoogleOAuth() {
+    return this.http.get<{ url: string }>(this.url(endpoints.auth.googleStart)).pipe(catchError(this.handleError));
+  }
+
+
   // Drive
   listFiles(params: { page?: number; pageSize?: number; folderId?: string; search?: string; trashed?: boolean } = {}) {
     let httpParams = new HttpParams();

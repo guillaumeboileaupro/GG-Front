@@ -1,6 +1,6 @@
 import { CommonModule } from "@angular/common";
 import { FormsModule } from "@angular/forms";
-import { Component, OnInit } from "@angular/core";
+import { Component, OnDestroy, OnInit } from "@angular/core";
 import { ApiService } from "../../core/api/api.service";
 import {
   GmailDraftDto,
@@ -19,7 +19,7 @@ import {
   templateUrl: "./mail.component.html",
   styleUrls: ["./mail.component.css"]
 })
-export class MailComponent implements OnInit {
+export class MailComponent implements OnInit, OnDestroy {
   labels: GmailLabelDto[] = [];
   messages: GmailMessageListItemDto[] = [];
   thread?: GmailThreadDto;
@@ -28,7 +28,7 @@ export class MailComponent implements OnInit {
   nextPageToken = "";
   loading = false;
   error = "";
-  connected = true;
+  connected = false;
   view: "inbox" | "drafts" = "inbox";
 
   searchQuery = "";
@@ -50,13 +50,19 @@ export class MailComponent implements OnInit {
   constructor(private api: ApiService) {}
 
   ngOnInit(): void {
+    window.addEventListener("message", this.oauthListener);
     this.bootstrapMail();
+  }
+
+  ngOnDestroy(): void {
+    window.removeEventListener("message", this.oauthListener);
   }
 
   bootstrapMail() {
     this.api.issueMailCsrfToken().subscribe({
       next: (resp) => {
         this.api.setMailCsrfToken(resp.token);
+        this.connected = true;
         this.loadLabels();
         this.loadMessages();
       },
@@ -67,7 +73,32 @@ export class MailComponent implements OnInit {
   }
 
   connectGoogle() {
-    window.location.href = this.api.mailGoogleAuthUrl();
+    this.error = "";
+    const popup = window.open("about:blank", "gmail_oauth", "width=520,height=640");
+    this.api.startGoogleOAuth().subscribe({
+      next: ({ url }) => {
+        if (!popup) {
+          window.location.href = url;
+          return;
+        }
+        popup.location.href = url;
+        const timer = window.setInterval(() => {
+          if (popup.closed) {
+            window.clearInterval(timer);
+            this.bootstrapMail();
+          }
+        }, 500);
+      },
+      error: () => {
+        try {
+          popup?.close();
+        } catch {
+          // noop
+        }
+        this.connected = false;
+        this.error = "Connexion Google requise.";
+      }
+    });
   }
 
   loadLabels() {
@@ -350,4 +381,17 @@ export class MailComponent implements OnInit {
       this.searchQuery = `${this.searchQuery} ${token}`.trim();
     }
   }
+
+  private oauthListener = (event: MessageEvent) => {
+    if (event.origin !== window.location.origin) return;
+    const data = event.data as { type?: string; status?: string };
+    if (data?.type !== "google-oauth") return;
+    if (data.status === "ok") {
+      this.connected = true;
+      this.bootstrapMail();
+      return;
+    }
+    this.connected = false;
+    this.error = "Connexion Google requise.";
+  };
 }

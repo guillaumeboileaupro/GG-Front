@@ -4,6 +4,7 @@ export const endpoints = {
     register: "/auth/register",
     refresh: "/auth/refresh",
     me: "/auth/me",
+    googleStart: "/auth/google/start",
     forgotRequest: "/auth/forgot/request",
     forgotConfirm: "/auth/forgot/confirm"
   },

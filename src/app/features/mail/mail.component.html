@@ -24,7 +24,29 @@
     <aside class="mail-sidebar">
       <div class="connect" *ngIf="!connected">
         <p>Connexion Gmail requise.</p>
-        <button class="btn" (click)="connectGoogle()">Connecter Google</button>
+        <button class="btn google-btn" (click)="connectGoogle()">
+          <span class="google-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" focusable="false">
+              <path
+                d="M21.6 12.23c0-.76-.07-1.32-.2-1.9H12v3.47h5.49c-.11.9-.7 2.26-2 3.17l-.02.12 2.98 2.32.2.02c1.84-1.7 2.95-4.2 2.95-7.2z"
+                fill="#4285F4"
+              />
+              <path
+                d="M12 22c2.7 0 4.97-.9 6.63-2.44l-3.16-2.46c-.85.6-2 .99-3.47.99-2.64 0-4.88-1.7-5.68-4.05l-.12.01-3.1 2.4-.04.11C4.73 19.36 8.12 22 12 22z"
+                fill="#34A853"
+              />
+              <path
+                d="M6.32 14.04A6.87 6.87 0 0 1 5.95 12c0-.7.13-1.38.35-2.04l-.01-.14-3.14-2.44-.1.05A9.99 9.99 0 0 0 2 12c0 1.62.39 3.15 1.08 4.51l3.24-2.47z"
+                fill="#FBBC05"
+              />
+              <path
+                d="M12 5.91c1.73 0 2.9.74 3.56 1.36l2.6-2.55C16.96 3.1 14.69 2 12 2 8.12 2 4.73 4.64 3.08 7.49l3.22 2.47C7.12 7.6 9.36 5.91 12 5.91z"
+                fill="#EA4335"
+              />
+            </svg>
+          </span>
+          <span>Connecter Google</span>
+        </button>
       </div>
       <div *ngIf="connected">
         <div class="sidebar-section">

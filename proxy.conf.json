@@ -1,66 +1,66 @@
 {
   "/auth": {
-    "target": "http://localhost:6000",
+    "target": "http://localhost:3000",
     "secure": false,
     "changeOrigin": true,
     "logLevel": "debug"
   },
   "/drive": {
-    "target": "http://localhost:6000",
+    "target": "http://localhost:3000",
     "secure": false,
     "changeOrigin": true,
     "logLevel": "debug"
   },
   "/photos": {
-    "target": "http://localhost:6000",
+    "target": "http://localhost:3000",
     "secure": false,
     "changeOrigin": true,
     "logLevel": "debug"
   },
   "/albums": {
-    "target": "http://localhost:6000",
+    "target": "http://localhost:3000",
     "secure": false,
     "changeOrigin": true,
     "logLevel": "debug"
   },
   "/shares": {
-    "target": "http://localhost:6000",
+    "target": "http://localhost:3000",
     "secure": false,
     "changeOrigin": true,
     "logLevel": "debug"
   },
   "/welcome": {
-    "target": "http://localhost:6000",
+    "target": "http://localhost:3000",
     "secure": false,
     "changeOrigin": true,
     "logLevel": "debug"
   },
   "/calendar": {
-    "target": "http://localhost:6000",
+    "target": "http://localhost:3000",
     "secure": false,
     "changeOrigin": true,
     "logLevel": "debug"
   },
   "/notes": {
-    "target": "http://localhost:6000",
+    "target": "http://localhost:3000",
     "secure": false,
     "changeOrigin": true,
     "logLevel": "debug"
   },
   "/public": {
-    "target": "http://localhost:6000",
+    "target": "http://localhost:3000",
     "secure": false,
     "changeOrigin": true,
     "logLevel": "debug"
   },
   "/mail": {
-    "target": "http://localhost:6000",
+    "target": "http://localhost:3000",
     "secure": false,
     "changeOrigin": true,
     "logLevel": "debug"
   },
   "/cv": {
-    "target": "http://localhost:6000",
+    "target": "http://localhost:3000",
     "secure": false,
     "changeOrigin": true,
     "logLevel": "debug"
