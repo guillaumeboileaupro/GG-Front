@@ -199,6 +199,21 @@ html[data-theme="dark"] {
   --weather-rain-mid:  #FACC15;   /* jaune */
   --weather-rain-high: #EF4444;   /* rouge */
 }
+/* =========================================================
+   BRAND ASSETS — logo/ico adaptés au thème
+   ========================================================= */
+html[data-theme="dark"] .brand-logo--light,
+html[data-theme="dark"] .auth-logo--light,
+html:not([data-theme]) .brand-logo--light,
+html:not([data-theme]) .auth-logo--light {
+  display: none !important;
+}
+
+html[data-theme="light"] .brand-logo--dark,
+html[data-theme="light"] .auth-logo--dark {
+  display: none !important;
+}
+
 
 /* =========================================================
    GLOBALS (le reste de ton code, conservé)

@@ -50,6 +50,24 @@ export class ThemeService {
   private applyResolvedTheme(resolved: "light" | "dark") {
     const root = document.documentElement;
     root.dataset["theme"] = resolved;
+    try {
+      const isLight = resolved === "light";
+
+      const apple = document.querySelector<HTMLLinkElement>("link#apple-touch-icon");
+      const favIco = document.querySelector<HTMLLinkElement>("link#favicon-ico");
+      const shortcut = document.querySelector<HTMLLinkElement>("link#shortcut-ico");
+      const fav32 = document.querySelector<HTMLLinkElement>("link#favicon-32");
+      const fav16 = document.querySelector<HTMLLinkElement>("link#favicon-16");
+
+      if (apple) apple.href = isLight ? "/assets/favicon/apple-touch-icon-light.png" : "/assets/favicon/apple-touch-icon.png";
+      if (favIco) favIco.href = isLight ? "/favicon-light.ico" : "/favicon.ico";
+      if (shortcut) shortcut.href = isLight ? "/favicon-light.ico" : "/favicon.ico";
+      if (fav32) fav32.href = isLight ? "/assets/favicon/favicon-32x32-light.png" : "/assets/favicon/favicon-32x32.png";
+      if (fav16) fav16.href = isLight ? "/assets/favicon/favicon-16x16-light.png" : "/assets/favicon/favicon-16x16.png";
+    } catch {
+      // ignore
+    }
+
   }
 
   private toggleSystemListener(enable: boolean) {
