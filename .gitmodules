@@ -1,0 +1,3 @@
+[submodule "stubs/personal-cloud-shared"]
+  path = stubs/personal-cloud-shared
+  url = git@github-ggproject:guillaumeboileaupro/personal-cloud-shared.git
