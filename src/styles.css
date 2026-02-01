@@ -100,11 +100,11 @@ html[data-theme="light"] {
   --weather-sun-end: var(--brand-pink-strong);
   --weather-moon-start: var(--text);
   --weather-moon-end: var(--muted);
-  --weather-cloud: var(--muted);
+  --weather-cloud: #BFC7D5;
   --weather-fog: var(--muted);
-  --weather-rain: var(--info);
+  --weather-rain: #4D96FF;
   --weather-snow: var(--text);
-  --weather-lightning: var(--warning);
+  --weather-lightning: #FACC15;
 }
 
 /* =========================================================
@@ -172,11 +172,32 @@ html[data-theme="dark"] {
   --weather-sun-end: var(--brand-green);
   --weather-moon-start: var(--text);
   --weather-moon-end: var(--muted);
-  --weather-cloud: var(--muted);
+  --weather-cloud: #BFC7D5;
   --weather-fog: var(--muted);
-  --weather-rain: var(--info);
+  --weather-rain: #4D96FF;
   --weather-snow: var(--text);
-  --weather-lightning: var(--warning);
+  --weather-lightning: #FACC15;
+}
+/* ================================
+   WEATHER: couleurs FIXES (ne changent pas avec le thème)
+   ================================ */
+html[data-theme="light"],
+html[data-theme="dark"] {
+  /* Icônes météo */
+  --weather-sun-start: #FFD166;   /* jaune */
+  --weather-sun-end:   #FF9F1C;   /* orange */
+  --weather-moon-start:#9DA9FF;
+  --weather-moon-end:  #6B7CFF;
+  --weather-cloud:     #BFC7D5;
+  --weather-fog:       #AAB3C2;
+  --weather-rain:      #4D96FF;
+  --weather-snow:      #E5E7EB;
+  --weather-lightning: #FACC15;
+
+  /* Bonus "% pluie" (fixe aussi) */
+  --weather-rain-low:  #22C55E;   /* vert */
+  --weather-rain-mid:  #FACC15;   /* jaune */
+  --weather-rain-high: #EF4444;   /* rouge */
 }
 
 /* =========================================================

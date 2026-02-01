@@ -1,8 +1,6 @@
-import { CommonModule } from "@angular/common";
 import { Component, OnDestroy, OnInit } from "@angular/core";
 import { DomSanitizer, SafeHtml } from "@angular/platform-browser";
-import { FormsModule } from "@angular/forms";
-import { SnackbarService } from "../../../core/ui/snackbar.service";
+import { WEATHER_ICON_SVG, WeatherIconKey } from "./weather-icons";
 import {
   WeatherCity,
   WeatherDailyItem,
@@ -10,8 +8,10 @@ import {
   WeatherHourlyItem,
   WeatherService
 } from "./weather.service";
-import { WEATHER_ICON_SVG, WeatherIconKey } from "./weather-icons";
 
+import { CommonModule } from "@angular/common";
+import { FormsModule } from "@angular/forms";
+import { SnackbarService } from "../../../core/ui/snackbar.service";
 
 @Component({
   selector: "app-weather-card",
@@ -70,7 +70,6 @@ export class WeatherComponent implements OnInit, OnDestroy {
     if (this.clockTimer) window.clearInterval(this.clockTimer);
     if (this.searchTimer) window.clearTimeout(this.searchTimer);
   }
-
 
   openPicker() {
     this.pickerOpen = true;
@@ -291,6 +290,13 @@ export class WeatherComponent implements OnInit, OnDestroy {
     return value >= sunrise && value <= sunset;
   }
 
+  rainClass(p?: number | null): string {
+    const v = Number(p ?? 0);
+    if (v >= 70) return "rain-high";
+    if (v >= 30) return "rain-mid";
+    return "rain-low";
+  }
+  
   meteoblueUrl() {
     const query = this.currentCoords
       ? `${this.currentCoords.lat.toFixed(4)},${this.currentCoords.lon.toFixed(4)}`

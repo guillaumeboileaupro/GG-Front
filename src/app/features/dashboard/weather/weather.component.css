@@ -210,8 +210,12 @@
 
 .day-rain {
   margin-top: 4px;
-  color: var(--accent);
+  color: var(--weather-rain-low);
 }
+
+.day-rain.rain-low  { color: var(--weather-rain-low); }
+.day-rain.rain-mid  { color: var(--weather-rain-mid); }
+.day-rain.rain-high { color: var(--weather-rain-high); }
 
 
 .city-picker {

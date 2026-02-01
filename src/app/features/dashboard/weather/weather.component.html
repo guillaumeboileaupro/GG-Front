@@ -1,4 +1,4 @@
-<section class="weather-card">
+weather-light<section class="weather-card">
   <div class="weather-head">
     <div class="weather-title">
       <div class="weather-name">Météo</div>
@@ -75,7 +75,9 @@
           <span class="sep">/</span>
           <span>{{ item.tempMax | number: "1.0-0" }}°</span>
         </div>
-        <div class="day-rain">{{ item.rainChance | number: "1.0-0" }}% pluie</div>
+        <div class="day-rain" [ngClass]="rainClass(item.rainChance)">
+          {{ item.rainChance | number: "1.0-0" }}% pluie
+        </div>
       </div>
     </div>
   </div>
