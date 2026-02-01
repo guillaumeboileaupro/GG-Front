@@ -1,0 +1,221 @@
+{
+  "app": {
+    "name": "GG-Project"
+  },
+  "nav": {
+    "dashboard": "Dashboard",
+    "notes": "Notes",
+    "drive": "Drive",
+    "photos": "Photos",
+    "calendar": "Calendar",
+    "mail": "Mail",
+    "contact": "Contact",
+    "cv": "CV / Portfolio",
+    "admin": "Admin",
+    "section": {
+      "cloud": "Cloud",
+      "productivity": "Productivity",
+      "profile": "Profile",
+      "admin": "Admin"
+    }
+  },
+  "common": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "edit": "Edit",
+    "search": "Search",
+    "loading": "Loading…",
+    "emptyValue": "—"
+  },
+  "errors": {
+    "network": "Server unreachable. Check your connection or the API.",
+    "unauthorized": "Session expired or invalid credentials.",
+    "generic": "Something went wrong. Please try again."
+  },
+  "contact": {
+    "title": "Contact",
+    "subtitle": "Write to us or manage your contacts",
+    "tabs": {
+      "support": "Support",
+      "contacts": "My contacts"
+    },
+    "support": {
+      "subject": "Subject",
+      "email": "Email",
+      "message": "Message",
+      "send": "Send",
+      "emailPlaceholder": "you@email.com",
+      "messagePlaceholder": "",
+      "subjects": {
+        "bug": "Bug",
+        "request": "Request",
+        "billing": "Billing",
+        "other": "Other"
+      },
+      "status": {
+        "loading": "Sending…",
+        "success": "Message sent",
+        "error": "Error — Retry"
+      }
+    },
+    "contacts": {
+      "new": "+ New contact",
+      "empty": "No contacts",
+      "error": "Unable to load contacts",
+      "validationError": "Please enter a name and valid email.",
+      "saveError": "Unable to save contact.",
+      "deleteTitle": "Delete contact",
+      "deleteMessage": "Delete {name}?",
+      "table": {
+        "name": "Name",
+        "email": "Email",
+        "phone": "Phone",
+        "actions": "Actions"
+      },
+      "form": {
+        "title": "Contact",
+        "name": "Name",
+        "email": "Email",
+        "phone": "Phone (optional)",
+        "notes": "Notes (optional)"
+      }
+    }
+  },
+  "notes": {
+    "sidebar": {
+      "newPage": "+ New page",
+      "searchPlaceholder": "Search",
+      "searchAria": "Search notes",
+      "pages": "Pages",
+      "archived": "Archived",
+      "trash": "Trash",
+      "results": "Results"
+    },
+    "editor": {
+      "empty": "Select a page.",
+      "titlePlaceholder": "Title"
+    },
+    "actions": {
+      "favorite": "Favorite",
+      "pin": "Pin",
+      "archive": "Archive",
+      "menu": "More",
+      "trash": "Delete",
+      "restore": "Restore",
+      "retry": "Retry",
+      "drag": "Drag"
+    },
+    "slash": {
+      "title": "Add a block"
+    },
+    "block": {
+      "text": "Text",
+      "h1": "H1",
+      "h2": "H2",
+      "todo": "Todo",
+      "bullet": "Bullet list",
+      "number": "Numbered list",
+      "quote": "Quote",
+      "code": "Code",
+      "divider": "Divider"
+    },
+    "status": {
+      "saving": "Saving…",
+      "saved": "Saved",
+      "error": "Error — retry"
+    },
+    "footer": {
+      "tags": "Tags",
+      "folder": "Folder",
+      "autosave": "Autosave"
+    },
+    "share": {
+      "action": "Share",
+      "title": "Share this page",
+      "linkLabel": "Share link",
+      "copy": "Copy link",
+      "expiration": "Expiration:",
+      "never": "Never",
+      "oneDay": "1 day",
+      "sevenDays": "7 days",
+      "custom": "Custom date",
+      "disable": "Disable link",
+      "enable": "Enable link",
+      "statusActive": "Link active",
+      "statusDisabled": "Link disabled",
+      "statusExpired": "Link expired",
+      "createFailed": "Unable to create link.",
+      "expiryFailed": "Unable to update expiration.",
+      "disableFailed": "Unable to update link status."
+    },
+    "notice": {
+      "loadFailed": "Unable to load pages.",
+      "pageCreateFailed": "Unable to create page.",
+      "pageNotFound": "Page not found.",
+      "blocksFailed": "Unable to load blocks.",
+      "pageDeleted": "Moved to trash.",
+      "pageDeleteFailed": "Unable to delete page.",
+      "pageRestoreFailed": "Unable to restore page.",
+      "blockCreateFailed": "Unable to create block.",
+      "blockDeleteFailed": "Unable to delete block."
+    },
+    "public": {
+      "loading": "Loading…",
+      "logoAlt": "GG Project",
+      "expiredTitle": "This link has expired",
+      "expiredBody": "The content is no longer available.",
+      "revokedTitle": "This link has been disabled",
+      "revokedBody": "The content is no longer available.",
+      "invalidTitle": "Invalid link",
+      "invalidBody": "The content does not exist.",
+      "errorTitle": "Unable to display this content",
+      "errorBody": "Please try again later."
+    }
+  },
+  "settings": {
+    "title": "Settings",
+    "subtitle": "Account and preference configuration.",
+    "menu": {
+      "account": "Account",
+      "profile": "Profile",
+      "security": "Security",
+      "appearance": "Appearance",
+      "notifications": "Notifications",
+      "privacy": "Privacy",
+      "language": "Language",
+      "advanced": "Advanced"
+    },
+    "language": {
+      "title": "Language",
+      "fr": "Français",
+      "en": "English"
+    }
+  },
+  "share": {
+    "panel": {
+      "title": "Share",
+      "type": "Type:",
+      "name": "Name:",
+      "linkLabel": "Share link",
+      "copy": "Copy link",
+      "expiration": "Expiration:",
+      "never": "Never",
+      "oneDay": "1 day",
+      "sevenDays": "7 days",
+      "custom": "Custom date",
+      "disable": "Disable link",
+      "enable": "Enable link"
+    },
+    "type": {
+      "note": "Note",
+      "file": "File",
+      "folder": "Folder",
+      "image": "Image",
+      "calendar": "Calendar"
+    },
+    "statusActive": "Link active",
+    "statusDisabled": "Link disabled",
+    "statusExpired": "Link expired"
+  }
+}

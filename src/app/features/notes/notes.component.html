@@ -1,250 +1,279 @@
-<div class="notes-page">
-  <header class="notes-header">
-    <div class="notes-title">
-      <h2>Notes</h2>
-      <p>Créez, organisez et retrouvez vos notes rapidement.</p>
+<section class="notes-layout">
+  <aside class="sidebar">
+    <button class="new-page" type="button" (click)="createPage()">
+      {{ "notes.sidebar.newPage" | t }}
+    </button>
+
+    <div class="search-row">
+      <mat-icon class="search-icon" fontSet="material-symbols-rounded">search</mat-icon>
+      <input
+        class="search"
+        type="text"
+        [placeholder]="'notes.sidebar.searchPlaceholder' | t"
+        [attr.aria-label]="'notes.sidebar.searchAria' | t"
+        [(ngModel)]="searchQuery"
+        (keyup.enter)="loadPages()"
+      />
     </div>
-    <div class="notes-actions">
-      <button class="btn" type="button" (click)="createNote()">Nouvelle note</button>
-      <div class="notes-filters">
-        <button class="btn ghost" type="button" [class.active]="state === 'active'" (click)="setState('active')">Actives</button>
-        <button class="btn ghost" type="button" [class.active]="state === 'archived'" (click)="setState('archived')">Archivées</button>
-        <button class="btn ghost" type="button" [class.active]="state === 'trash'" (click)="setState('trash')">Corbeille</button>
+
+    <div class="search-results" *ngIf="searchResults">
+      <div class="section-title">{{ "notes.sidebar.results" | t }}</div>
+      <div class="result" *ngFor="let p of searchResults.pages">
+        <a [routerLink]="['/notes/pages', p.pageId]">{{ p.title }}</a>
+      </div>
+      <div class="result snippet" *ngFor="let b of searchResults.blocks">{{ b.snippet }}</div>
+    </div>
+
+    <div class="section-title">{{ "notes.sidebar.pages" | t }}</div>
+    <nav class="tree">
+      <ng-container *ngTemplateOutlet="treeNode; context: { $implicit: null }"></ng-container>
+    </nav>
+
+    <div class="sidebar-footer">
+      <button class="state-btn" type="button" (click)="setState('archived')" [class.active]="state === 'archived'">
+        {{ "notes.sidebar.archived" | t }}
+      </button>
+      <button class="state-btn" type="button" (click)="setState('trash')" [class.active]="state === 'trash'">
+        {{ "notes.sidebar.trash" | t }}
+      </button>
+    </div>
+  </aside>
+
+  <main class="editor">
+    <div *ngIf="!selectedPage" class="empty">{{ "notes.editor.empty" | t }}</div>
+
+    <div *ngIf="selectedPage" class="page">
+      <div class="title-row">
+        <div class="title-left">
+          <input
+            class="title"
+            [(ngModel)]="selectedPage.title"
+            (input)="updateTitle(selectedPage.title)"
+            [placeholder]="'notes.editor.titlePlaceholder' | t"
+          />
+        </div>
+        <div class="title-actions">
+          <button class="icon-btn" type="button" [attr.aria-label]="'notes.actions.menu' | t">
+            <mat-icon fontSet="material-symbols-rounded">more_horiz</mat-icon>
+          </button>
+          <button class="share-btn" type="button" (click)="toggleSharePanel()">
+            {{ "notes.share.action" | t }}
+          </button>
+        </div>
+      </div>
+
+      <div class="actions-row">
+        <button
+          class="icon-btn"
+          type="button"
+          [class.active]="selectedPage.isFavorite"
+          (click)="toggleFavorite()"
+          [attr.aria-label]="'notes.actions.favorite' | t"
+        >
+          <mat-icon fontSet="material-symbols-rounded">star</mat-icon>
+        </button>
+        <button
+          class="icon-btn"
+          type="button"
+          [class.active]="isPinned(selectedPage)"
+          (click)="togglePin()"
+          [attr.aria-label]="'notes.actions.pin' | t"
+        >
+          <mat-icon fontSet="material-symbols-rounded">push_pin</mat-icon>
+        </button>
+        <button
+          class="icon-btn"
+          type="button"
+          *ngIf="state !== 'trash'"
+          (click)="archivePage()"
+          [attr.aria-label]="'notes.actions.archive' | t"
+        >
+          <mat-icon fontSet="material-symbols-rounded">archive</mat-icon>
+        </button>
+        <button
+          class="icon-btn"
+          type="button"
+          *ngIf="state === 'trash'"
+          (click)="restorePage(selectedPage)"
+          [attr.aria-label]="'notes.actions.restore' | t"
+        >
+          <mat-icon fontSet="material-symbols-rounded">restore_from_trash</mat-icon>
+        </button>
+        <button
+          class="icon-btn"
+          type="button"
+          (click)="deletePage()"
+          [attr.aria-label]="'notes.actions.trash' | t"
+        >
+          <mat-icon fontSet="material-symbols-rounded">delete</mat-icon>
+        </button>
+      </div>
+
+      <share-panel
+        *ngIf="shareOpen"
+        [open]="shareOpen"
+        [targetType]="'note_page'"
+        [targetId]="selectedPage.id"
+        [targetName]="selectedPage.title"
+        [displayType]="'share.type.note' | t"
+      ></share-panel>
+
+      <div class="blocks">
+        <div
+          class="block"
+          [class.child]="block.parentBlockId"
+          *ngFor="let block of blocks; let i = index; trackBy: trackByBlockId"
+          draggable="true"
+          (dragstart)="onDragStart(block)"
+          (dragover)="$event.preventDefault()"
+          (drop)="onDrop(block)"
+        >
+          <button class="drag-handle" type="button" [attr.aria-label]="'notes.actions.drag' | t">
+            <mat-icon fontSet="material-symbols-rounded">drag_indicator</mat-icon>
+          </button>
+
+          <div class="block-body" [ngSwitch]="block.type">
+            <textarea
+              *ngSwitchCase="'paragraph'"
+              #blockEditor
+              rows="1"
+              [value]="getText(block)"
+              (input)="updateBlockText(block, textareaValue($event))"
+              (keydown)="handleKeydown($event, block)"
+            ></textarea>
+
+            <textarea
+              *ngSwitchCase="'heading1'"
+              #blockEditor
+              rows="1"
+              class="h1"
+              [value]="getText(block)"
+              (input)="updateBlockText(block, textareaValue($event))"
+              (keydown)="handleKeydown($event, block)"
+            ></textarea>
+
+            <textarea
+              *ngSwitchCase="'heading2'"
+              #blockEditor
+              rows="1"
+              class="h2"
+              [value]="getText(block)"
+              (input)="updateBlockText(block, textareaValue($event))"
+              (keydown)="handleKeydown($event, block)"
+            ></textarea>
+
+            <label *ngSwitchCase="'todo'" class="todo">
+              <input type="checkbox" [checked]="block.props?.checked" (change)="toggleTodo(block)" />
+              <input
+                #blockEditor
+                type="text"
+                [value]="getText(block)"
+                (input)="updateBlockText(block, inputValue($event))"
+                (keydown)="handleKeydown($event, block)"
+              />
+            </label>
+
+            <div *ngSwitchCase="'bulleted_list'" class="list-item bullet">
+              <span class="marker"></span>
+              <textarea
+                #blockEditor
+                rows="1"
+                [value]="getText(block)"
+                (input)="updateBlockText(block, textareaValue($event))"
+                (keydown)="handleKeydown($event, block)"
+              ></textarea>
+            </div>
+
+            <div *ngSwitchCase="'numbered_list'" class="list-item number">
+              <span class="marker">{{ listNumber(block) }}.</span>
+              <textarea
+                #blockEditor
+                rows="1"
+                [value]="getText(block)"
+                (input)="updateBlockText(block, textareaValue($event))"
+                (keydown)="handleKeydown($event, block)"
+              ></textarea>
+            </div>
+
+            <textarea
+              *ngSwitchCase="'quote'"
+              #blockEditor
+              rows="1"
+              class="quote"
+              [value]="getText(block)"
+              (input)="updateBlockText(block, textareaValue($event))"
+              (keydown)="handleKeydown($event, block)"
+            ></textarea>
+
+            <textarea
+              *ngSwitchCase="'code'"
+              #blockEditor
+              rows="1"
+              class="code"
+              [value]="getText(block)"
+              (input)="updateBlockText(block, textareaValue($event))"
+              (keydown)="handleKeydown($event, block)"
+            ></textarea>
+
+            <div
+              *ngSwitchCase="'divider'"
+              class="divider"
+              tabindex="0"
+              #blockEditor
+              (keydown)="handleKeydown($event, block)"
+            ></div>
+
+            <textarea
+              *ngSwitchDefault
+              #blockEditor
+              rows="1"
+              [value]="getText(block)"
+              (input)="updateBlockText(block, textareaValue($event))"
+              (keydown)="handleKeydown($event, block)"
+            ></textarea>
+          </div>
+
+          <div class="slash-menu" *ngIf="slashIndex === i">
+            <div class="slash-title">{{ "notes.slash.title" | t }}</div>
+            <button class="slash-item" type="button" *ngFor="let bt of blockTypes" (click)="applySlash(bt.type)">
+              {{ bt.labelKey | t }}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="page-footer">
+        <div class="footer-left">
+          <span class="footer-pill">{{ "notes.footer.tags" | t }}</span>
+          <span class="footer-pill">{{ "notes.footer.folder" | t }}</span>
+        </div>
+        <div class="footer-right">
+          <span class="autosave-label">{{ "notes.footer.autosave" | t }}</span>
+          <span class="status">{{ saveStatusLabel() }}</span>
+          <button class="retry" type="button" *ngIf="savingState === 'error'" (click)="retrySave()">
+            {{ "notes.actions.retry" | t }}
+          </button>
+        </div>
       </div>
     </div>
-  </header>
+  </main>
+</section>
 
-  <div class="notes-layout">
-    <aside class="notes-sidebar">
-      <div class="card panel">
-        <div class="panel-header">
-          <span>Recherche</span>
-          <button class="btn ghost" type="button" (click)="clearFilters()">Réinitialiser</button>
-        </div>
-        <input
-          class="input"
-          type="search"
-          placeholder="Rechercher une note"
-          [(ngModel)]="searchQuery"
-          (input)="onSearchChange()"
-        />
-      </div>
-
-      <div class="card panel">
-        <div class="panel-header">
-          <span>Dossiers</span>
-        </div>
-        <div class="folder-list">
-          <button class="btn ghost" type="button" [class.active]="!folderFilter" (click)="setFolderFilter(null)">Tous</button>
-          <button
-            class="btn ghost"
-            type="button"
-            *ngFor="let folder of folders; trackBy: trackById"
-            [class.active]="folderFilter === folder.id"
-            (click)="setFolderFilter(folder.id)"
-          >
-            {{ folder.name }}
-            <span class="muted">{{ folder.order ?? 0 }}</span>
-          </button>
-        </div>
-        <div class="folder-create">
-          <input
-            class="input"
-            type="text"
-            placeholder="Nouveau dossier"
-            [(ngModel)]="newFolderName"
-          />
-          <button class="btn secondary" type="button" (click)="createFolder()">Ajouter</button>
-        </div>
-      </div>
-
-      <div class="card panel">
-        <div class="panel-header">
-          <span>Tags populaires</span>
-        </div>
-        <div class="tag-list">
-          <button
-            class="btn ghost"
-            type="button"
-            *ngFor="let tag of tags"
-            [class.active]="tagFilter === tag.tag"
-            (click)="setTagFilter(tag.tag)"
-          >
-            #{{ tag.tag }}
-            <span class="muted">{{ tag.count }}</span>
-          </button>
-        </div>
-      </div>
-    </aside>
-
-    <section class="notes-list">
-      <div class="card panel">
-        <div class="panel-header">
-          <span>Liste</span>
-          <span class="muted">{{ notes.length }} note(s)</span>
-        </div>
-        <div *ngIf="loadingList" class="loading">Chargement…</div>
-        <div *ngIf="!loadingList && !notes.length" class="empty">
-          <ui-empty-state
-            title="Aucune note"
-            description="Créez votre première note pour démarrer."
-          ></ui-empty-state>
-        </div>
-        <div class="note-items" *ngIf="!loadingList && notes.length">
-          <button
-            class="note-item"
-            type="button"
-            *ngFor="let note of notes; trackBy: trackById"
-            [class.active]="selectedNote?.id === note.id"
-            (click)="selectNote(note)"
-          >
-            <div class="note-title">
-              <span *ngIf="note.isPinned" class="pin">Épinglée</span>
-              {{ note.title || "Sans titre" }}
-            </div>
-            <div class="note-excerpt">{{ noteExcerpt(note) }}</div>
-            <div class="note-meta">
-              <span>{{ note.updatedAt ? (note.updatedAt | date: 'short') : '' }}</span>
-              <span *ngIf="note.tags?.length">{{ note.tags.length }} tag(s)</span>
-            </div>
-          </button>
-        </div>
-      </div>
-    </section>
-
-    <section class="notes-editor">
-      <div class="card panel" *ngIf="selectedNote; else emptyEditor">
-        <div class="panel-header">
-          <span>Éditeur</span>
-          <div class="editor-actions">
-            <button class="btn ghost" type="button" (click)="togglePinned()">
-              {{ selectedNote?.isPinned ? "Désépingler" : "Épingler" }}
-            </button>
-            <button class="btn ghost" type="button" (click)="toggleFavorite()">
-              {{ selectedNote?.isFavorite ? "Retirer favori" : "Favori" }}
-            </button>
-            <button class="btn ghost" type="button" (click)="toggleArchive()">
-              {{ selectedNote?.isArchived ? "Désarchiver" : "Archiver" }}
-            </button>
-            <button class="btn ghost" type="button" (click)="toggleHistory()">Historique</button>
-          </div>
-        </div>
-
-        <div class="editor-fields">
-          <input
-            class="input title"
-            type="text"
-            placeholder="Titre de la note"
-            [(ngModel)]="selectedNote.title"
-            (input)="updateNoteDraft()"
-          />
-
-          <textarea
-            class="input content"
-            rows="10"
-            placeholder="Écrivez votre note..."
-            [(ngModel)]="selectedNote.content"
-            (input)="updateNoteDraft()"
-          ></textarea>
-
-          <div class="editor-meta">
-            <label>
-              <span>Dossier</span>
-              <select
-                class="input"
-                [ngModel]="selectedNote.folderId"
-                (ngModelChange)="changeFolder($event)"
-              >
-                <option [ngValue]="null">Aucun dossier</option>
-                <option *ngFor="let folder of folders" [ngValue]="folder.id">{{ folder.name }}</option>
-              </select>
-            </label>
-
-            <label class="tag-field">
-              <span>Tags</span>
-              <div class="tag-input">
-                <input
-                  class="input"
-                  type="text"
-                  placeholder="Ajouter un tag"
-                  [(ngModel)]="newTagName"
-                  (keydown.enter)="addTag()"
-                />
-                <button class="btn secondary" type="button" (click)="addTag()">Ajouter</button>
-              </div>
-            </label>
-
-            <div class="tag-chips" *ngIf="selectedNote.tags?.length">
-              <span class="chip" *ngFor="let tag of selectedNote.tags">
-                #{{ tag }}
-                <button class="btn ghost" type="button" (click)="removeTag(tag)">×</button>
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <div class="editor-footer">
-          <div class="editor-left">
-            <button class="btn ghost" type="button" (click)="createRevision()">Enregistrer version</button>
-            <button class="btn ghost" type="button" (click)="openShare()">Partager</button>
-          </div>
-          <div class="editor-right">
-            <button class="btn secondary" type="button" (click)="moveToTrash()" *ngIf="state !== 'trash'">Corbeille</button>
-            <button class="btn ghost" type="button" (click)="restoreNote()" *ngIf="state === 'trash'">Restaurer</button>
-            <button class="btn danger" type="button" (click)="hardDeleteNote()" *ngIf="state === 'trash'">Supprimer définitivement</button>
-          </div>
-        </div>
-
-        <div class="share-panel" *ngIf="showShare">
-          <div class="panel-header">
-            <span>Partager la note</span>
-            <button class="btn ghost" type="button" (click)="showShare = false">Fermer</button>
-          </div>
-          <div class="share-controls">
-            <label>
-              <span>Visibilité</span>
-              <select class="input" [(ngModel)]="shareVisibility">
-                <option value="link">Lien privé</option>
-                <option value="public">Public</option>
-                <option value="private">Privé</option>
-              </select>
-            </label>
-            <div class="share-link" *ngIf="shareLink">
-              <input class="input" type="text" [value]="shareLink" readonly />
-              <button class="btn" type="button" (click)="copyShare()">Copier</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="history-panel" *ngIf="showHistory">
-          <div class="panel-header">
-            <span>Historique</span>
-          </div>
-          <div class="history-list" *ngIf="revisions.length; else emptyHistory">
-            <button
-              class="history-item"
-              type="button"
-              *ngFor="let rev of revisions"
-              (click)="restoreRevision(rev.id)"
-            >
-              <strong>{{ rev.title || 'Sans titre' }}</strong>
-              <span>{{ rev.createdAt ? (rev.createdAt | date: 'short') : '' }}</span>
-            </button>
-          </div>
-          <ng-template #emptyHistory>
-            <div class="empty">Aucune version enregistrée.</div>
-          </ng-template>
-        </div>
-      </div>
-
-      <ng-template #emptyEditor>
-        <div class="card panel empty">
-          <ui-empty-state
-            title="Sélectionnez une note"
-            description="Choisissez une note dans la liste ou créez-en une nouvelle."
-          ></ui-empty-state>
-        </div>
-      </ng-template>
-    </section>
+<ng-template #treeNode let-parentId>
+  <div class="tree-level">
+    <div
+      class="tree-item"
+      *ngFor="let page of childrenOf(parentId); trackBy: trackByPageId"
+      [class.active]="selectedPage?.id === page.id"
+    >
+      <a [routerLink]="['/notes/pages', page.id]">
+        <span class="tree-title">{{ page.title }}</span>
+        <mat-icon *ngIf="page.isFavorite" class="tree-fav" fontSet="material-symbols-rounded">star</mat-icon>
+        <mat-icon *ngIf="isPinned(page)" class="tree-pin" fontSet="material-symbols-rounded">push_pin</mat-icon>
+      </a>
+      <ng-container *ngIf="childrenOf(page.id).length">
+        <ng-container *ngTemplateOutlet="treeNode; context: { $implicit: page.id }"></ng-container>
+      </ng-container>
+    </div>
   </div>
-</div>
+</ng-template>

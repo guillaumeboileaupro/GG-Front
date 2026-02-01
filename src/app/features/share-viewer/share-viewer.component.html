@@ -1,31 +1,53 @@
-<section class="viewer">
-  <div *ngIf="loading" class="status">Chargement...</div>
-  <div *ngIf="error" class="error">{{ error }}</div>
+<section class="public-note">
+  <header class="public-header">
+    <img class="logo" src="assets/logo-gg-project.svg" [attr.alt]="'notes.public.logoAlt' | t" />
+  </header>
 
-  <div *ngIf="!loading && !error && share">
-    <h2>Partage public</h2>
-    <p class="meta">Type: {{ share.type }}</p>
+  <main class="public-body">
+    <div *ngIf="loading" class="status">{{ "notes.public.loading" | t }}</div>
 
-    <ng-container [ngSwitch]="share.type">
-      <div *ngSwitchCase="'file'" class="panel">
-        <h3>{{ share.file?.name }}</h3>
-        <p>{{ share.file?.size || 0 }} octets</p>
-        <a [href]="share.file?.downloadUrl" target="_blank" class="btn" *ngIf="share.file?.downloadUrl">Télécharger</a>
+    <div *ngIf="!loading && errorType" class="error">
+      <div class="error-title">{{ errorTitle() }}</div>
+      <div class="error-body">{{ errorBody() }}</div>
+    </div>
+
+    <ng-container *ngIf="!loading && !errorType && share">
+      <h1 class="title">{{ noteTitle() }}</h1>
+      <div class="divider"></div>
+
+      <div class="blocks">
+        <div class="block" *ngFor="let block of noteBlocks()">
+          <ng-container [ngSwitch]="block.type">
+            <p *ngSwitchCase="'paragraph'" class="paragraph">{{ blockText(block) }}</p>
+            <h2 *ngSwitchCase="'heading1'" class="heading h1">{{ blockText(block) }}</h2>
+            <h3 *ngSwitchCase="'heading2'" class="heading h2">{{ blockText(block) }}</h3>
+            <h4 *ngSwitchCase="'heading3'" class="heading h3">{{ blockText(block) }}</h4>
+
+            <label *ngSwitchCase="'todo'" class="todo">
+              <input type="checkbox" [checked]="block.props?.checked" disabled />
+              <span>{{ blockText(block) }}</span>
+            </label>
+
+            <div *ngSwitchCase="'bulleted_list'" class="list bullet">
+              <span class="marker"></span>
+              <span>{{ blockText(block) }}</span>
+            </div>
+
+            <div *ngSwitchCase="'numbered_list'" class="list number">
+              <span class="marker">{{ listNumber(block) }}.</span>
+              <span>{{ blockText(block) }}</span>
+            </div>
+
+            <blockquote *ngSwitchCase="'quote'" class="quote">{{ blockText(block) }}</blockquote>
+
+            <pre *ngSwitchCase="'code'" class="code">{{ blockText(block) }}</pre>
+
+            <div *ngSwitchCase="'divider'" class="divider"></div>
+
+            <p *ngSwitchDefault class="paragraph">{{ blockText(block) }}</p>
+          </ng-container>
+        </div>
       </div>
-
-      <div *ngSwitchCase="'album'" class="panel">
-        <h3>{{ share.album?.title }}</h3>
-        <ul>
-          <li *ngFor="let item of share.album?.items">{{ item.name || item.id }}</li>
-        </ul>
-      </div>
-
-      <div *ngSwitchCase="'cv'" class="panel">
-        <h3>{{ share.cv?.title }}</h3>
-        <pre>{{ share.cv?.content }}</pre>
-      </div>
-
-      <div *ngSwitchDefault class="panel">Type non géré</div>
     </ng-container>
-  </div>
+  </main>
 </section>

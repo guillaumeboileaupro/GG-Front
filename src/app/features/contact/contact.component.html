@@ -1,0 +1,126 @@
+<section class="contact-page">
+  <header class="contact-header">
+    <div>
+      <h2>{{ "contact.title" | t }}</h2>
+      <p>{{ "contact.subtitle" | t }}</p>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab" [class.active]="activeTab === 'support'" (click)="selectTab('support')" type="button">
+      {{ "contact.tabs.support" | t }}
+    </button>
+    <button class="tab" [class.active]="activeTab === 'contacts'" (click)="selectTab('contacts')" type="button">
+      {{ "contact.tabs.contacts" | t }}
+    </button>
+  </div>
+
+  <section class="tab-content" *ngIf="activeTab === 'support'">
+    <div class="support-form">
+      <label>
+        <span>{{ "contact.support.subject" | t }}</span>
+        <select [(ngModel)]="supportSubject">
+          <option value="bug">{{ "contact.support.subjects.bug" | t }}</option>
+          <option value="request">{{ "contact.support.subjects.request" | t }}</option>
+          <option value="billing">{{ "contact.support.subjects.billing" | t }}</option>
+          <option value="other">{{ "contact.support.subjects.other" | t }}</option>
+        </select>
+      </label>
+
+      <label>
+        <span>{{ "contact.support.email" | t }}</span>
+        <input
+          type="email"
+          [(ngModel)]="supportEmail"
+          [readonly]="emailReadonly"
+          [placeholder]="'contact.support.emailPlaceholder' | t"
+        />
+      </label>
+
+      <label>
+        <span>{{ "contact.support.message" | t }}</span>
+        <textarea rows="8" [(ngModel)]="supportMessage" [placeholder]="'contact.support.messagePlaceholder' | t"></textarea>
+      </label>
+
+      <button class="btn primary" type="button" (click)="submitSupport()">
+        {{ "contact.support.send" | t }}
+      </button>
+
+      <div class="status" *ngIf="supportStatus !== 'idle'">
+        {{ supportStatusLabel() }}
+      </div>
+    </div>
+  </section>
+
+  <section class="tab-content" *ngIf="activeTab === 'contacts'">
+    <div class="contacts-header">
+      <button class="btn" type="button" (click)="openCreate()">
+        {{ "contact.contacts.new" | t }}
+      </button>
+      <input
+        class="search"
+        type="search"
+        [(ngModel)]="searchTerm"
+        [placeholder]="'common.search' | t"
+      />
+    </div>
+
+    <div class="contacts-table">
+      <div class="table-head">
+        <div>{{ "contact.contacts.table.name" | t }}</div>
+        <div>{{ "contact.contacts.table.email" | t }}</div>
+        <div>{{ "contact.contacts.table.phone" | t }}</div>
+        <div>{{ "contact.contacts.table.actions" | t }}</div>
+      </div>
+
+      <div class="table-body" *ngIf="contactsLoading">{{ "common.loading" | t }}</div>
+      <div class="table-body" *ngIf="contactsError">{{ "contact.contacts.error" | t }}</div>
+
+      <div class="table-row" *ngFor="let contact of filteredContacts()">
+        <div>{{ contact.name }}</div>
+        <div>{{ contact.email }}</div>
+        <div>{{ contact.phone || ("common.emptyValue" | t) }}</div>
+        <div class="actions">
+          <div class="menu-wrap">
+            <button class="btn menu-btn" type="button" (click)="openMenuId = openMenuId === contact.id ? null : contact.id">⋮</button>
+            <ui-menu [open]="openMenuId === contact.id">
+              <ui-menu-item (select)="openEdit(contact); openMenuId = null">{{ "common.edit" | t }}</ui-menu-item>
+              <ui-menu-item (select)="deleteContact(contact); openMenuId = null">{{ "common.delete" | t }}</ui-menu-item>
+            </ui-menu>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-body" *ngIf="!contactsLoading && !contactsError && !filteredContacts().length">
+        {{ "contact.contacts.empty" | t }}
+      </div>
+    </div>
+
+    <div class="contact-form" *ngIf="formOpen">
+      <div class="form-title">{{ "contact.contacts.form.title" | t }}</div>
+      <label>
+        <span>{{ "contact.contacts.form.name" | t }}</span>
+        <input [(ngModel)]="formName" />
+      </label>
+      <label>
+        <span>{{ "contact.contacts.form.email" | t }}</span>
+        <input type="email" [(ngModel)]="formEmail" />
+      </label>
+      <label>
+        <span>{{ "contact.contacts.form.phone" | t }}</span>
+        <input [(ngModel)]="formPhone" />
+      </label>
+      <label>
+        <span>{{ "contact.contacts.form.notes" | t }}</span>
+        <input [(ngModel)]="formNotes" />
+      </label>
+
+      <div class="form-error" *ngIf="formError">{{ formError }}</div>
+
+      <div class="form-actions">
+        <button class="btn ghost" type="button" (click)="closeForm()">{{ "common.cancel" | t }}</button>
+        <button class="btn primary" type="button" (click)="saveForm()">{{ "common.save" | t }}</button>
+      </div>
+    </div>
+  </section>
+</section>

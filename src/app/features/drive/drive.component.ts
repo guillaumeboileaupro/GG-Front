@@ -4,7 +4,7 @@ import { HttpEventType } from "@angular/common/http";
 import { forkJoin, of, catchError } from "rxjs";
 import { ActivatedRoute, Router } from "@angular/router";
 import { ApiService } from "../../core/api/api.service";
-import { CreateShareRequestDto, DriveFileDto, ShareDto } from "personal-cloud-shared";
+import { CreateShareRequestDto, DriveFileDto, ShareLinkDto } from "personal-cloud-shared";
 import { FileTableComponent } from "./components/file-table.component";
 import { ButtonComponent } from "../../core/ui/button.component";
 import { BreadcrumbsComponent, Crumb } from "../../core/ui/breadcrumbs.component";
@@ -319,10 +319,11 @@ export class DriveComponent implements OnInit {
   }
 
   shareFile(file: DriveFileDto) {
-    const payload: CreateShareRequestDto = { resourceType: "file", resourceId: file.id };
+    const payload: CreateShareRequestDto = { targetType: "asset", targetId: file.id };
     this.api.createShare(payload).subscribe({
-      next: (share: ShareDto) => {
-        this.shareLink = `${this.origin}/s/${share?.token || ""}`;
+      next: (share: ShareLinkDto) => {
+        const path = share.publicUrl || `/s/${share?.token || ""}`;
+        this.shareLink = `${this.origin}${path}`;
         this.shareTargetName = file.name;
       },
       error: () => this.snack.show("Partage impossible", "error")

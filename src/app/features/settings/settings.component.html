@@ -1,8 +1,8 @@
 <section class="settings-page">
   <header class="settings-header">
     <div>
-      <h2>Parametres</h2>
-      <p>Configuration du compte et des preferences.</p>
+      <h2>{{ "settings.title" | t }}</h2>
+      <p>{{ "settings.subtitle" | t }}</p>
     </div>
   </header>
 
@@ -15,7 +15,7 @@
         (click)="select(section.id)"
         type="button"
       >
-        <span>{{ section.label }}</span>
+        <span>{{ section.labelKey | t }}</span>
       </button>
     </nav>
 
@@ -27,6 +27,7 @@
         <app-settings-appearance *ngSwitchCase="'appearance'"></app-settings-appearance>
         <app-settings-notifications *ngSwitchCase="'notifications'"></app-settings-notifications>
         <app-settings-privacy *ngSwitchCase="'privacy'"></app-settings-privacy>
+        <app-settings-language *ngSwitchCase="'language'"></app-settings-language>
         <app-settings-advanced *ngSwitchCase="'advanced'"></app-settings-advanced>
       </ng-container>
     </div>

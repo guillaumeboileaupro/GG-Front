@@ -1,78 +1,86 @@
 import { CommonModule } from "@angular/common";
-import { Component, OnDestroy, OnInit } from "@angular/core";
+import { Component, OnDestroy, OnInit, AfterViewInit, ViewChildren, QueryList, ElementRef, HostListener } from "@angular/core";
+import { MatIconModule } from "@angular/material/icon";
 import { FormsModule } from "@angular/forms";
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
-import { debounceTime, filter, Subject, Subscription } from "rxjs";
+import { Subscription } from "rxjs";
 import {
-  NoteDto,
-  NoteFolderDto,
-  NoteRevisionDto,
-  NoteTagCountDto,
-  NoteShareDto
+  CreateNoteBlockRequestDto,
+  NoteBlockDto,
+  NoteBlockType,
+  NotePageDto,
+  NotePageListResponseDto,
+  NotePageState,
+  ReorderBlocksRequestDto
 } from "personal-cloud-shared";
-import { EmptyStateComponent } from "../../core/ui/empty-state.component";
 import { SnackbarService } from "../../core/ui/snackbar.service";
 import { NotesApiService } from "./notes-api.service";
-import { NotesStateService } from "./notes-state.service";
+import { NotesStateService, SaveStatus } from "./notes-state.service";
+import { I18nService } from "../../core/utils/i18n.service";
+import { I18nPipe } from "../../core/utils/i18n.pipe";
+import { SharePanelComponent } from "../../core/ui/share-panel.component";
 
 @Component({
   selector: "app-notes",
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, EmptyStateComponent],
+  imports: [CommonModule, FormsModule, RouterLink, MatIconModule, I18nPipe, SharePanelComponent],
   templateUrl: "./notes.component.html",
   styleUrls: ["./notes.component.css"]
 })
-export class NotesComponent implements OnInit, OnDestroy {
-  notes: NoteDto[] = [];
-  folders: NoteFolderDto[] = [];
-  tags: NoteTagCountDto[] = [];
-  revisions: NoteRevisionDto[] = [];
+export class NotesComponent implements OnInit, OnDestroy, AfterViewInit {
+  @ViewChildren("blockEditor") blockEditors!: QueryList<ElementRef<HTMLElement>>;
 
-  selectedNote: NoteDto | null = null;
+  pages: NotePageDto[] = [];
+  blocks: NoteBlockDto[] = [];
+  selectedPage: NotePageDto | null = null;
   loadingList = false;
-  loadingEditor = false;
+  loadingPage = false;
   errorMessage = "";
-
-  state: "active" | "archived" | "trash" = "active";
   searchQuery = "";
-  folderFilter: string | null = null;
-  tagFilter: string | null = null;
+  searchResults: { pages: { pageId: string; title: string }[]; blocks: { pageId: string; snippet: string }[] } | null =
+    null;
+  savingState: SaveStatus = "idle";
+  slashIndex: number | null = null;
+  draggingId: string | null = null;
+  shareOpen = false;
 
-  newFolderName = "";
-  newTagName = "";
-  shareLink = "";
-  showShare = false;
-  showHistory = false;
-  shareVisibility: "link" | "public" | "private" = "link";
+  state: NotePageState = "active";
+  pageSize = 200;
 
-  private saveSubject = new Subject<NoteDto>();
   private subs = new Subscription();
+  private treeMap = new Map<string | null, NotePageDto[]>();
+  private pendingFocusId: string | null = null;
+  private pinnedIds = new Set<string>();
+
+  readonly blockTypes: { labelKey: string; type: NoteBlockType }[] = [
+    { labelKey: "notes.block.text", type: "paragraph" },
+    { labelKey: "notes.block.h1", type: "heading1" },
+    { labelKey: "notes.block.h2", type: "heading2" },
+    { labelKey: "notes.block.todo", type: "todo" },
+    { labelKey: "notes.block.bullet", type: "bulleted_list" },
+    { labelKey: "notes.block.number", type: "numbered_list" },
+    { labelKey: "notes.block.quote", type: "quote" },
+    { labelKey: "notes.block.code", type: "code" },
+    { labelKey: "notes.block.divider", type: "divider" }
+  ];
 
   constructor(
     private api: NotesApiService,
     private stateService: NotesStateService,
     private route: ActivatedRoute,
     private router: Router,
-    private snack: SnackbarService
+    private snack: SnackbarService,
+    private i18n: I18nService
   ) {}
 
   ngOnInit(): void {
-    const initialView = this.stateService.view$.value;
-    this.state = initialView.state;
-    this.folderFilter = initialView.folderId ?? null;
-    this.tagFilter = initialView.tag ?? null;
-    this.searchQuery = initialView.q ?? "";
-
+    this.loadPinned();
     this.subs.add(
       this.route.queryParamMap.subscribe((params) => {
-        const state = params.get("state") as "active" | "archived" | "trash" | null;
-        this.state = state || "active";
-        this.stateService.setView({
-          ...this.stateService.view$.value,
-          state: this.state
-        });
-        this.loadNotes();
-        this.loadTags();
+        const state = (params.get("state") as NotePageState | null) || "active";
+        this.state = state;
+        this.stateService.setView({ state: this.state, sort: "updatedAt" });
+        this.loadPages();
       })
     );
 
@@ -80,362 +88,450 @@ export class NotesComponent implements OnInit, OnDestroy {
       this.route.paramMap.subscribe((params) => {
         const id = params.get("id");
         if (id) {
-          this.selectNoteById(id);
+          this.openPage(id);
         }
       })
     );
 
     this.subs.add(
-      this.saveSubject.pipe(debounceTime(800)).subscribe((note) => {
-        if (!note.id || this.state === "trash") return;
-        this.persistNote(note);
+      this.stateService.saveState$.subscribe((state) => {
+        this.savingState = state;
       })
     );
 
-    this.loadFolders();
-    this.loadNotes();
-    this.loadTags();
+    this.loadPages();
+  }
+
+  ngAfterViewInit(): void {
+    this.subs.add(
+      this.blockEditors.changes.subscribe(() => {
+        this.focusPending();
+      })
+    );
   }
 
   ngOnDestroy(): void {
     this.subs.unsubscribe();
   }
 
-  setState(state: "active" | "archived" | "trash") {
+  @HostListener("window:keydown", ["$event"])
+  handleGlobalKeydown(event: KeyboardEvent) {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
+      event.preventDefault();
+      this.stateService.flushNow();
+    }
+  }
+
+  setState(state: NotePageState) {
     this.state = state;
-    this.stateService.setView({
-      ...this.stateService.view$.value,
-      state: this.state
-    });
     this.router.navigate(["/notes"], { queryParams: { state } });
   }
 
-  setFolderFilter(folderId: string | null) {
-    this.folderFilter = folderId;
-    this.stateService.setView({
-      ...this.stateService.view$.value,
-      folderId
-    });
-    this.loadNotes();
-  }
-
-  setTagFilter(tag: string | null) {
-    this.tagFilter = tag;
-    this.stateService.setView({
-      ...this.stateService.view$.value,
-      tag
-    });
-    this.loadNotes();
-  }
-
-  clearFilters() {
-    this.folderFilter = null;
-    this.tagFilter = null;
-    this.searchQuery = "";
-    this.stateService.setView({
-      ...this.stateService.view$.value,
-      folderId: null,
-      tag: null,
-      q: ""
-    });
-    this.loadNotes();
-  }
-
-  loadNotes() {
+  loadPages() {
     this.loadingList = true;
-    this.errorMessage = "";
     this.api
-      .listNotes({
+      .listPages({
         state: this.state,
-        folderId: this.folderFilter || undefined,
-        tag: this.tagFilter || undefined,
         q: this.searchQuery || undefined,
         page: 1,
-        pageSize: 100,
-        sort: "updatedAt"
+        pageSize: this.pageSize
       })
       .subscribe({
-        next: (resp) => {
-          this.notes = resp.items || [];
+        next: (resp: NotePageListResponseDto) => {
+          this.pages = resp.items;
+          this.rebuildTree();
           this.loadingList = false;
-          if (this.selectedNote) {
-            const match = this.notes.find((note) => note.id === this.selectedNote?.id);
-            if (match) this.selectedNote = { ...match };
-          }
         },
         error: () => {
           this.loadingList = false;
-          this.errorMessage = "Impossible de charger les notes.";
+          this.errorMessage = this.i18n.t("notes.notice.loadFailed");
         }
       });
-  }
 
-  onSearchChange() {
-    this.stateService.setView({
-      ...this.stateService.view$.value,
-      q: this.searchQuery
-    });
-    this.loadNotes();
-  }
-
-  loadFolders() {
-    this.api.listFolders().subscribe({
-      next: (items) => (this.folders = items || []),
-      error: () => this.snack.show("Erreur chargement dossiers", "error")
-    });
-  }
-
-  loadTags() {
-    this.api.listTags(this.state).subscribe({
-      next: (items) => (this.tags = items || []),
-      error: () => this.snack.show("Erreur chargement tags", "error")
-    });
-  }
-
-  selectNote(note: NoteDto) {
-    this.selectedNote = { ...note };
-    this.showShare = false;
-    this.showHistory = false;
-    this.revisions = [];
-    this.stateService.selectNote(note.id);
-    this.router.navigate(["/notes", note.id], { queryParamsHandling: "merge" });
-  }
-
-  selectNoteById(id: string) {
-    const existing = this.notes.find((note) => note.id === id);
-    if (existing) {
-      this.selectedNote = { ...existing };
-      return;
+    if (this.searchQuery.trim().length > 1) {
+      this.api.search(this.searchQuery.trim()).subscribe({
+        next: (res) => (this.searchResults = res),
+        error: () => (this.searchResults = null)
+      });
+    } else {
+      this.searchResults = null;
     }
-    this.loadingEditor = true;
-    this.api.getNote(id).subscribe({
-      next: (note) => {
-        this.selectedNote = note;
-        this.loadingEditor = false;
+  }
+
+  createPage(parentId?: string | null) {
+    this.api.createPage({ parentId: parentId || undefined }).subscribe({
+      next: (page) => {
+        this.pages = [page, ...this.pages];
+        this.rebuildTree();
+        this.openPage(page.id);
+      },
+      error: () => this.snack.show(this.i18n.t("notes.notice.pageCreateFailed"), "error")
+    });
+  }
+
+  openPage(id: string) {
+    this.loadingPage = true;
+    this.api.getPage(id).subscribe({
+      next: (page) => {
+        this.selectedPage = page;
+        this.slashIndex = null;
+        this.shareOpen = false;
+        this.stateService.selectPage(page.id);
+        this.loadBlocks(page.id);
       },
       error: () => {
-        this.loadingEditor = false;
+        this.loadingPage = false;
+        this.snack.show(this.i18n.t("notes.notice.pageNotFound"), "error");
       }
     });
   }
 
-  createNote() {
-    this.api.createNote({ title: "", content: "", contentType: "markdown" }).subscribe({
-      next: (note) => {
-        this.notes = [note, ...this.notes];
-        this.selectNote(note);
-        this.snack.show("Note créée", "success");
+  loadBlocks(pageId: string) {
+    this.api.listBlocks(pageId).subscribe({
+      next: (blocks) => {
+        this.blocks = blocks.sort((a, b) => a.order - b.order);
+        this.slashIndex = null;
+        this.shareOpen = false;
+        if (this.blocks.length === 0) {
+          this.addBlock("paragraph");
+        }
+        this.loadingPage = false;
       },
-      error: () => this.snack.show("Impossible de créer la note", "error")
+      error: () => {
+        this.loadingPage = false;
+        this.snack.show(this.i18n.t("notes.notice.blocksFailed"), "error");
+      }
     });
   }
 
-  updateNoteDraft() {
-    if (!this.selectedNote) return;
-    this.queueSave(this.selectedNote);
+  updateTitle(value: string) {
+    if (!this.selectedPage) return;
+    this.selectedPage.title = value;
+    this.stateService.queuePagePatch(this.selectedPage.id, { title: value });
   }
 
-  queueSave(note: NoteDto) {
-    this.saveSubject.next({ ...note });
+  textareaValue(event: Event): string {
+    const target = event.target as HTMLTextAreaElement | null;
+    return target?.value ?? "";
   }
 
-  persistNote(note: NoteDto) {
-    this.api
-      .updateNote(note.id, {
-        title: note.title,
-        content: note.content,
-        contentType: note.contentType,
-        tags: note.tags,
-        folderId: note.folderId ?? null,
-        isPinned: note.isPinned,
-        isFavorite: note.isFavorite,
-        isArchived: note.isArchived
-      })
-      .subscribe({
-        next: (updated) => {
-          this.replaceInList(updated);
-          if (this.selectedNote?.id === updated.id) {
-            this.selectedNote = { ...updated };
-          }
-        },
-        error: () => this.snack.show("Erreur sauvegarde", "error")
-      });
-  }
-
-  replaceInList(note: NoteDto) {
-    const idx = this.notes.findIndex((item) => item.id === note.id);
-    if (idx >= 0) {
-      this.notes = [
-        ...this.notes.slice(0, idx),
-        { ...note },
-        ...this.notes.slice(idx + 1)
-      ];
-    }
-  }
-
-  togglePinned() {
-    if (!this.selectedNote) return;
-    this.selectedNote.isPinned = !this.selectedNote.isPinned;
-    this.queueSave(this.selectedNote);
+  inputValue(event: Event): string {
+    const target = event.target as HTMLInputElement | null;
+    return target?.value ?? "";
   }
 
   toggleFavorite() {
-    if (!this.selectedNote) return;
-    this.selectedNote.isFavorite = !this.selectedNote.isFavorite;
-    this.queueSave(this.selectedNote);
+    if (!this.selectedPage) return;
+    this.selectedPage.isFavorite = !this.selectedPage.isFavorite;
+    this.stateService.queuePagePatch(this.selectedPage.id, { isFavorite: this.selectedPage.isFavorite });
   }
 
-  toggleArchive() {
-    if (!this.selectedNote) return;
-    this.selectedNote.isArchived = !this.selectedNote.isArchived;
-    this.queueSave(this.selectedNote);
-    this.loadNotes();
+  togglePin() {
+    if (!this.selectedPage) return;
+    if (this.pinnedIds.has(this.selectedPage.id)) {
+      this.pinnedIds.delete(this.selectedPage.id);
+    } else {
+      this.pinnedIds.add(this.selectedPage.id);
+    }
+    this.persistPinned();
   }
 
-  moveToTrash() {
-    if (!this.selectedNote) return;
-    this.api.softDelete(this.selectedNote.id).subscribe({
+  isPinned(page: NotePageDto | null): boolean {
+    if (!page) return false;
+    return this.pinnedIds.has(page.id);
+  }
+
+  archivePage() {
+    if (!this.selectedPage) return;
+    this.selectedPage.isArchived = true;
+    this.stateService.queuePagePatch(this.selectedPage.id, { isArchived: true });
+  }
+
+  deletePage() {
+    if (!this.selectedPage) return;
+    this.api.softDeletePage(this.selectedPage.id).subscribe({
       next: () => {
-        this.snack.show("Note placée dans la corbeille", "success");
-        this.selectedNote = null;
-        this.loadNotes();
+        this.snack.show(this.i18n.t("notes.notice.pageDeleted"), "success");
+        this.selectedPage = null;
+        this.loadPages();
       },
-      error: () => this.snack.show("Erreur suppression", "error")
+      error: () => this.snack.show(this.i18n.t("notes.notice.pageDeleteFailed"), "error")
     });
   }
 
-  restoreNote() {
-    if (!this.selectedNote) return;
-    this.api.restore(this.selectedNote.id).subscribe({
-      next: (note) => {
-        this.snack.show("Note restaurée", "success");
-        this.selectedNote = note;
-        this.loadNotes();
-      },
-      error: () => this.snack.show("Erreur restauration", "error")
+  restorePage(page: NotePageDto) {
+    this.api.restorePage(page.id).subscribe({
+      next: () => this.loadPages(),
+      error: () => this.snack.show(this.i18n.t("notes.notice.pageRestoreFailed"), "error")
     });
   }
 
-  hardDeleteNote() {
-    if (!this.selectedNote) return;
-    this.api.hardDelete(this.selectedNote.id).subscribe({
-      next: () => {
-        this.snack.show("Note supprimée", "success");
-        this.selectedNote = null;
-        this.loadNotes();
+  addBlock(type: NoteBlockType, afterId?: string | null, parentBlockId?: string | null) {
+    if (!this.selectedPage) return;
+    const order = this.computeNextOrder(afterId);
+    const payload: CreateNoteBlockRequestDto = { type, order, props: this.defaultProps(type), parentBlockId: parentBlockId || null };
+    this.api.createBlock(this.selectedPage.id, payload).subscribe({
+      next: (block) => {
+        this.blocks = [...this.blocks, block].sort((a, b) => a.order - b.order);
+        this.pendingFocusId = block.id;
       },
-      error: () => this.snack.show("Erreur suppression définitive", "error")
+      error: () => this.snack.show(this.i18n.t("notes.notice.blockCreateFailed"), "error")
     });
   }
 
-  addTag() {
-    if (!this.selectedNote) return;
-    const value = this.newTagName.trim();
-    if (!value) return;
-    const tags = new Set(this.selectedNote.tags || []);
-    tags.add(value);
-    this.selectedNote.tags = Array.from(tags);
-    this.newTagName = "";
-    this.queueSave(this.selectedNote);
-    this.loadTags();
+  defaultProps(type: NoteBlockType): Record<string, unknown> {
+    if (type === "todo") return { richText: [{ text: "" }], checked: false };
+    if (type === "code") return { text: "", language: "plain" };
+    if (type === "divider") return {};
+    return { richText: [{ text: "" }] };
   }
 
-  removeTag(tag: string) {
-    if (!this.selectedNote) return;
-    this.selectedNote.tags = (this.selectedNote.tags || []).filter((item) => item !== tag);
-    this.queueSave(this.selectedNote);
-    this.loadTags();
+  computeNextOrder(afterId?: string | null) {
+    if (!afterId) return Date.now();
+    const index = this.blocks.findIndex((b) => b.id === afterId);
+    if (index === -1 || index === this.blocks.length - 1) return Date.now();
+    const current = this.blocks[index];
+    const next = this.blocks[index + 1];
+    return (current.order + next.order) / 2;
   }
 
-  changeFolder(folderId: string | null) {
-    if (!this.selectedNote) return;
-    this.selectedNote.folderId = folderId;
-    this.queueSave(this.selectedNote);
-  }
-
-  createFolder() {
-    const name = this.newFolderName.trim();
-    if (!name) return;
-    this.api.createFolder({ name }).subscribe({
-      next: (folder) => {
-        this.folders = [...this.folders, folder].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
-        this.newFolderName = "";
-        this.snack.show("Dossier créé", "success");
-      },
-      error: () => this.snack.show("Erreur création dossier", "error")
-    });
-  }
-
-  deleteFolder(folderId: string) {
-    this.api.deleteFolder(folderId).subscribe({
-      next: () => {
-        this.folders = this.folders.filter((folder) => folder.id !== folderId);
-        if (this.folderFilter === folderId) this.folderFilter = null;
-        this.loadNotes();
-        this.snack.show("Dossier supprimé", "success");
-      },
-      error: () => this.snack.show("Erreur suppression dossier", "error")
-    });
-  }
-
-  openShare() {
-    if (!this.selectedNote) return;
-    this.api.createShare(this.selectedNote.id, { visibility: this.shareVisibility }).subscribe({
-      next: (share) => {
-        this.shareLink = share.url || "";
-        this.showShare = true;
-        this.snack.show("Lien de partage généré", "success");
-      },
-      error: () => this.snack.show("Erreur partage", "error")
-    });
-  }
-
-  copyShare() {
-    if (!this.shareLink) return;
-    navigator.clipboard?.writeText(this.shareLink);
-    this.snack.show("Lien copié", "success");
-  }
-
-  toggleHistory() {
-    if (!this.selectedNote) return;
-    this.showHistory = !this.showHistory;
-    if (this.showHistory) {
-      this.api.listRevisions(this.selectedNote.id).subscribe({
-        next: (items) => (this.revisions = items),
-        error: () => this.snack.show("Erreur chargement historique", "error")
+  updateBlockText(block: NoteBlockDto, value: string) {
+    const props = { ...(block.props || {}) };
+    if (block.type === "code") {
+      props["text"] = value;
+    } else {
+      props["richText"] = [{ text: value }];
+    }
+    block.props = props;
+    this.stateService.queueBlockPatch(block.id, { props });
+    if (this.selectedPage) {
+      const matches = value.match(/\[\[([a-f0-9]{24})\]\]/gi) || [];
+      matches.forEach((m) => {
+        const id = m.replace(/\[|\]/g, "");
+        this.api.createLink({ fromPageId: this.selectedPage!.id, toPageId: id }).subscribe();
       });
     }
   }
 
-  createRevision() {
-    if (!this.selectedNote) return;
-    this.api.createRevision(this.selectedNote.id, { title: this.selectedNote.title, content: this.selectedNote.content }).subscribe({
-      next: (rev) => {
-        this.revisions = [rev, ...this.revisions];
-        this.snack.show("Version enregistrée", "success");
-      },
-      error: () => this.snack.show("Erreur version", "error")
+  toggleTodo(block: NoteBlockDto) {
+    const props = { ...(block.props || {}) };
+    props["checked"] = !props["checked"];
+    block.props = props;
+    this.stateService.queueBlockPatch(block.id, { props });
+  }
+
+  handleKeydown(event: KeyboardEvent, block: NoteBlockDto) {
+    const index = this.blocks.findIndex((b) => b.id === block.id);
+    if (event.key === "/" && this.getText(block).length === 0) {
+      event.preventDefault();
+      this.slashIndex = index;
+      return;
+    }
+
+    if (event.key === "Escape" && this.slashIndex !== null) {
+      this.slashIndex = null;
+      return;
+    }
+
+    if (event.key === "Enter" && this.slashIndex === index) {
+      event.preventDefault();
+      this.applySlash("paragraph");
+      return;
+    }
+
+    if (event.key === "Enter") {
+      event.preventDefault();
+      this.addBlock("paragraph", block.id, block.parentBlockId || null);
+      return;
+    }
+
+    if (event.key === "Backspace" && this.getText(block).length === 0 && this.blocks.length > 1) {
+      event.preventDefault();
+      this.deleteBlock(block, true);
+      return;
+    }
+
+    if (event.key === "Tab") {
+      if (!this.isListBlock(block)) return;
+      event.preventDefault();
+      if (event.shiftKey) {
+        if (block.parentBlockId) {
+          block.parentBlockId = null;
+          this.stateService.queueBlockPatch(block.id, { parentBlockId: null });
+        }
+        return;
+      }
+      const prev = this.blocks[index - 1];
+      if (prev) {
+        block.parentBlockId = prev.id;
+        this.stateService.queueBlockPatch(block.id, { parentBlockId: prev.id });
+      }
+      return;
+    }
+
+    if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+      const target = event.target as HTMLTextAreaElement | HTMLInputElement | HTMLElement;
+      const value = "value" in target ? String(target.value || "") : "";
+      const caret = "selectionStart" in target ? (target.selectionStart ?? 0) : 0;
+      const atStart = caret === 0;
+      const atEnd = caret === value.length;
+
+      if (event.key === "ArrowUp" && atStart) {
+        event.preventDefault();
+        this.focusBlockByIndex(index - 1);
+      }
+      if (event.key === "ArrowDown" && atEnd) {
+        event.preventDefault();
+        this.focusBlockByIndex(index + 1);
+      }
+    }
+  }
+
+  getText(block: NoteBlockDto) {
+    if (block.type === "code") return (block.props?.["text"] as string) || "";
+    const rich = (block.props?.["richText"] as { text: string }[] | undefined) || [];
+    return rich.map((t) => t.text).join("");
+  }
+
+  applySlash(type: NoteBlockType) {
+    if (this.slashIndex === null) return;
+    const block = this.blocks[this.slashIndex];
+    if (!block) return;
+    block.type = type;
+    const props = this.defaultProps(type);
+    block.props = props;
+    this.stateService.queueBlockPatch(block.id, { type, props });
+    this.slashIndex = null;
+    this.pendingFocusId = block.id;
+  }
+
+  deleteBlock(block: NoteBlockDto, focusPrevious?: boolean) {
+    const index = this.blocks.findIndex((b) => b.id === block.id);
+    this.blocks = this.blocks.filter((b) => b.id !== block.id);
+    if (focusPrevious) {
+      this.focusBlockByIndex(index - 1);
+    }
+    this.api.deleteBlock(block.id).subscribe({
+      error: () => this.snack.show(this.i18n.t("notes.notice.blockDeleteFailed"), "error")
     });
   }
 
-  restoreRevision(revId: string) {
-    if (!this.selectedNote) return;
-    this.api.restoreRevision(this.selectedNote.id, revId).subscribe({
-      next: (note) => {
-        this.selectedNote = note;
-        this.replaceInList(note);
-        this.snack.show("Version restaurée", "success");
-      },
-      error: () => this.snack.show("Erreur restauration", "error")
-    });
+  onDragStart(block: NoteBlockDto) {
+    this.draggingId = block.id;
   }
 
-  noteExcerpt(note: NoteDto) {
-    const text = (note.content || "").replace(/\n/g, " ").trim();
-    return text.length > 160 ? `${text.slice(0, 160)}…` : text;
+  onDrop(target: NoteBlockDto) {
+    if (!this.draggingId || !this.selectedPage) return;
+    const draggedIndex = this.blocks.findIndex((b) => b.id === this.draggingId);
+    const targetIndex = this.blocks.findIndex((b) => b.id === target.id);
+    if (draggedIndex === -1 || targetIndex === -1) return;
+    const reordered = [...this.blocks];
+    const [dragged] = reordered.splice(draggedIndex, 1);
+    reordered.splice(targetIndex, 0, dragged);
+    this.blocks = reordered.map((b, idx) => ({ ...b, order: (idx + 1) * 1000 }));
+    const moves: ReorderBlocksRequestDto = {
+      pageId: this.selectedPage.id,
+      moves: this.blocks.map((b) => ({ blockId: b.id, newOrder: b.order, newParentBlockId: b.parentBlockId || null }))
+    };
+    this.stateService.queueReorder(moves);
+    this.draggingId = null;
   }
 
-  trackById(_: number, item: { id: string }) {
-    return item.id;
+  saveStatusLabel() {
+    if (this.savingState === "saving") return this.i18n.t("notes.status.saving");
+    if (this.savingState === "error") return this.i18n.t("notes.status.error");
+    if (this.savingState === "saved") return this.i18n.t("notes.status.saved");
+    return "";
   }
+
+  retrySave() {
+    this.stateService.retry();
+  }
+
+  toggleSharePanel() {
+    if (!this.selectedPage) return;
+    this.shareOpen = !this.shareOpen;
+  }
+
+  childrenOf(parentId: string | null): NotePageDto[] {
+    return this.treeMap.get(parentId) || [];
+  }
+
+  listNumber(block: NoteBlockDto): number {
+    if (block.type !== "numbered_list") return 0;
+    const index = this.blocks.findIndex((b) => b.id === block.id);
+    if (index === -1) return 1;
+    let count = 1;
+    for (let i = index - 1; i >= 0; i -= 1) {
+      const prev = this.blocks[i];
+      if (prev.type !== "numbered_list" || prev.parentBlockId !== block.parentBlockId) break;
+      count += 1;
+    }
+    return count;
+  }
+
+  trackByPageId(_idx: number, page: NotePageDto) {
+    return page.id;
+  }
+
+  trackByBlockId(_idx: number, block: NoteBlockDto) {
+    return block.id;
+  }
+
+  private rebuildTree() {
+    const map = new Map<string | null, NotePageDto[]>();
+    for (const page of this.pages) {
+      const key = page.parentId || null;
+      const list = map.get(key) || [];
+      list.push(page);
+      map.set(key, list);
+    }
+    for (const [key, list] of map.entries()) {
+      list.sort((a, b) => a.title.localeCompare(b.title));
+      map.set(key, list);
+    }
+    this.treeMap = map;
+  }
+
+  private isListBlock(block: NoteBlockDto) {
+    return block.type === "bulleted_list" || block.type === "numbered_list";
+  }
+
+  private focusBlockByIndex(index: number) {
+    if (index < 0 || index >= this.blocks.length) return;
+    const el = this.blockEditors.get(index)?.nativeElement;
+    el?.focus();
+  }
+
+  private focusBlockById(blockId: string) {
+    const index = this.blocks.findIndex((b) => b.id === blockId);
+    this.focusBlockByIndex(index);
+  }
+
+  private focusPending() {
+    if (!this.pendingFocusId) return;
+    this.focusBlockById(this.pendingFocusId);
+    this.pendingFocusId = null;
+  }
+
+  private loadPinned() {
+    try {
+      const raw = localStorage.getItem("notes.pins");
+      if (raw) {
+        const data = JSON.parse(raw) as string[];
+        this.pinnedIds = new Set(data);
+      }
+    } catch {
+      this.pinnedIds = new Set();
+    }
+  }
+
+  private persistPinned() {
+    try {
+      localStorage.setItem("notes.pins", JSON.stringify([...this.pinnedIds]));
+    } catch {
+      // Ignore storage errors.
+    }
+  }
+
 }

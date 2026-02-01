@@ -21,12 +21,15 @@ import {
   PhotoDto,
   RegisterRequestDto,
   RefreshRequestDto,
-  ShareDto,
+  ShareLinkDto,
+  ShareListResponseDto,
   UpdateAlbumRequestDto,
   UpdateCalendarEventRequestDto,
   UpdateCvRequestDto,
   UpdateFolderRequestDto,
-  UpdatePhotoRequestDto
+  UpdatePhotoRequestDto,
+  PatchShareRequestDto,
+  ResolveShareResponseDto
 } from "personal-cloud-shared";
 import { RawDevelopSettings } from "../../features/photos/raw-develop/raw-develop.model";
 import { environment } from "../../../environments/environment";
@@ -40,9 +43,6 @@ type ResetRequestResponse = {
   code?: string;
   resetUrl?: string;
 };
-
-type LegacyShareRequest = { resourceType: "file" | "photo"; resourceId: string; isPublic?: boolean };
-type ShareRequestPayload = CreateShareRequestDto | LegacyShareRequest;
 
 type RawPresetDto = { id: string; name: string; settings: RawDevelopSettings };
 
@@ -63,9 +63,9 @@ export class ApiService {
 
   private url(path: string) {
     const base = (this.cfg.apiUrl || environment.apiUrl || "").trim();
-    if (this.forceProxyInLocal()) return path; // DEV local: always proxy to avoid CORS/401
-    if (!base) return path;                // DEV: proxy Angular
-    return `${base}${path}`;               // PROD: apiUrl complet
+    if (this.forceProxyInLocal()) return path; // DEV local: proxy
+    if (!base) return path;
+    return `${base}${path}`;
   }
 
   private forceProxyInLocal(): boolean {
@@ -298,12 +298,24 @@ export class ApiService {
   }
 
   // Shares
-  listShares() {
-    return this.http.get<ShareDto[]>(this.url(endpoints.shares.root)).pipe(catchError(this.handleError));
+  listShares(params: { state?: string; targetType?: string; q?: string; page?: number; pageSize?: number } = {}) {
+    let httpParams = new HttpParams();
+    Object.entries(params).forEach(([key, value]) => {
+      if (value !== undefined && value !== null && value !== "") {
+        httpParams = httpParams.set(key, String(value));
+      }
+    });
+    return this.http
+      .get<ShareListResponseDto>(this.url(endpoints.shares.root), { params: httpParams })
+      .pipe(catchError(this.handleError));
   }
 
   createShare(payload: CreateShareRequestDto) {
-    return this.http.post<ShareDto>(this.url(endpoints.shares.root), payload).pipe(catchError(this.handleError));
+    return this.http.post<ShareLinkDto>(this.url(endpoints.shares.root), payload).pipe(catchError(this.handleError));
+  }
+
+  patchShare(id: string, payload: PatchShareRequestDto) {
+    return this.http.patch<ShareLinkDto>(this.url(endpoints.shares.share(id)), payload).pipe(catchError(this.handleError));
   }
 
   revokeShare(id: string) {
@@ -312,7 +324,7 @@ export class ApiService {
 
   resolvePublicShare(token: string) {
     return this.http
-      .get(this.url(endpoints.shares.publicShare(token)))
+      .get<ResolveShareResponseDto>(this.url(endpoints.shares.publicShare(token)))
       .pipe(catchError(this.handleError));
   }
 
@@ -534,12 +546,12 @@ export class ApiService {
 
   private handleError = (error: HttpErrorResponse) => {
     if (error.status === 0) {
-      return throwError(() => new Error(this.i18n.t("error.network")));
+      return throwError(() => new Error(this.i18n.t("errors.network")));
     }
     if (error.status === 401) {
-      return throwError(() => new Error(this.i18n.t("error.unauthorized")));
+      return throwError(() => new Error(this.i18n.t("errors.unauthorized")));
     }
-    const message = error.error?.message || error.statusText || this.i18n.t("error.generic");
+    const message = error.error?.message || error.statusText || this.i18n.t("errors.generic");
     return throwError(() => new Error(message));
   };
 }

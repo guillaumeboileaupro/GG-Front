@@ -11,9 +11,23 @@ export const authInterceptor: HttpInterceptorFn = (req: HttpRequest<unknown>, ne
   const tokens = inject(TokenStorageService);
   const auth = inject(AuthService);
   const token = tokens.getAccessToken();
+  const refreshToken = tokens.getRefreshToken();
   const isAuthRequest =
     req.url.includes("/auth/login") || req.url.includes("/auth/register") || req.url.includes("/auth/refresh");
   const authReq = token && !isAuthRequest ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : req;
+
+  if (!token && refreshToken && !isAuthRequest) {
+    return auth.refreshToken(refreshToken).pipe(
+      switchMap((resp) => {
+        tokens.setTokens(resp);
+        const cloned = req.clone({ setHeaders: { Authorization: `Bearer ${resp.accessToken}` } });
+        return next(cloned);
+      }),
+      catchError((error: HttpErrorResponse) => {
+        return throwError(() => error);
+      })
+    );
+  }
 
   return next(authReq).pipe(
     catchError((error: HttpErrorResponse) => {

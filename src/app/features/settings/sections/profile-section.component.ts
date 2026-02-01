@@ -27,6 +27,10 @@ import { UserProfileService } from "../services/user-profile.service";
 
       <div class="field-grid">
         <label>
+          <span>Prenom</span>
+          <input type="text" [(ngModel)]="firstName" placeholder="Votre prenom" />
+        </label>
+        <label>
           <span>Nom d'affichage</span>
           <input type="text" [(ngModel)]="displayName" placeholder="Votre nom" />
         </label>
@@ -118,6 +122,7 @@ import { UserProfileService } from "../services/user-profile.service";
   ]
 })
 export class ProfileSectionComponent {
+  firstName = "";
   displayName = "";
   username = "";
   bio = "";
@@ -126,6 +131,7 @@ export class ProfileSectionComponent {
 
   constructor(private profile: UserProfileService) {
     this.profile.profile$.subscribe((state) => {
+      this.firstName = state.firstName;
       this.displayName = state.displayName;
       this.username = state.username;
       this.bio = state.bio;
@@ -153,6 +159,7 @@ export class ProfileSectionComponent {
   save() {
     this.profile
       .updateProfile({
+        firstName: this.firstName,
         displayName: this.displayName,
         username: this.username,
         bio: this.bio,

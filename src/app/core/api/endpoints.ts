@@ -36,6 +36,9 @@ export const endpoints = {
     share: (id: string) => `/shares/${id}`,
     publicShare: (token: string) => `/public/shares/${token}`
   },
+  public: {
+    notes: "/public/notes"
+  },
   welcome: {
     summary: "/welcome/summary",
     locations: "/welcome/locations",
@@ -80,22 +83,31 @@ export const endpoints = {
     groups: "/admin/groups",
     acl: "/admin/acl"
   },
+  contact: {
+    support: "/contact/support",
+    contacts: "/contacts",
+    contact: (id: string) => `/contacts/${id}`
+  },
   raw: {
     presets: "/raw/presets",
     preset: (id: string) => `/raw/presets/${id}`
   },
   notes: {
-    root: "/notes",
-    note: (id: string) => `/notes/${id}`,
-    restore: (id: string) => `/notes/${id}/restore`,
-    hard: (id: string) => `/notes/${id}/hard`,
-    folders: "/notes/folders",
-    folder: (id: string) => `/notes/folders/${id}`,
-    tags: "/notes/tags",
-    revisions: (id: string) => `/notes/${id}/revisions`,
-    revisionRestore: (id: string, revId: string) => `/notes/${id}/revisions/${revId}/restore`,
-    share: (id: string) => `/notes/${id}/share`,
-    shareDelete: (id: string) => `/notes/share/${id}`,
-    publicNote: (token: string) => `/public/notes/${token}`
+    pages: "/notes/pages",
+    page: (id: string) => `/notes/pages/${id}`,
+    pageRestore: (id: string) => `/notes/pages/${id}/restore`,
+    pageHard: (id: string) => `/notes/pages/${id}/hard`,
+    pageBlocks: (id: string) => `/notes/pages/${id}/blocks`,
+    block: (id: string) => `/notes/blocks/${id}`,
+    reorder: "/notes/blocks/reorder",
+    backlinks: (id: string) => `/notes/pages/${id}/backlinks`,
+    links: "/notes/links",
+    search: "/notes/search",
+    templates: "/notes/templates",
+    pageFromTemplate: (id: string) => `/notes/pages/from-template/${id}`,
+    pageRevisions: (id: string) => `/notes/pages/${id}/revisions`,
+    pageRevisionRestore: (id: string, revId: string) => `/notes/pages/${id}/revisions/${revId}/restore`,
+    pageShare: (id: string) => `/notes/pages/${id}/share`,
+    pageShares: (id: string) => `/notes/pages/${id}/shares`
   }
 };

@@ -9,6 +9,7 @@ import { MenuComponent, MenuItemComponent } from "../../core/ui/menu.component";
 import { SnackbarService } from "../../core/ui/snackbar.service";
 import { DialogService } from "../../core/ui/dialog.service";
 import { formatDateTime } from "../../core/utils/date.util";
+import { copyToClipboard } from "../../core/utils/clipboard.util";
 import { DriveTreeComponent } from "../drive/components/drive-tree.component";
 import { WeatherComponent } from "./weather/weather.component";
 
@@ -196,9 +197,13 @@ export class DashboardComponent implements OnInit {
 
   share(item: DriveFileDto) {
     this.rowMenuOpen = null;
-    const payload: CreateShareRequestDto = { resourceType: "file", resourceId: item.id };
+    const payload: CreateShareRequestDto = { targetType: "asset", targetId: item.id };
     this.api.createShare(payload).subscribe({
-      next: () => this.snack.show("Lien cree", "success"),
+      next: (share) => {
+        const url = `${window.location.origin}${share.publicUrl || `/s/${share.token}`}`;
+        copyToClipboard(url);
+        this.snack.show("Lien copié", "success");
+      },
       error: () => this.snack.show("Partage impossible", "error")
     });
   }

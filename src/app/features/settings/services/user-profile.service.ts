@@ -9,6 +9,7 @@ import { ProfileState, SessionInfo } from "../settings.model";
 const PROFILE_KEY = "pc_profile";
 
 const defaultProfile: ProfileState = {
+  firstName: "",
   displayName: "",
   username: "",
   bio: "",
@@ -16,8 +17,12 @@ const defaultProfile: ProfileState = {
 };
 
 type MeProfile = {
+  firstName?: string;
   displayName?: string;
   username?: string;
+  bio?: string;
+  avatarUrl?: string;
+  avatarAssetId?: string;
 };
 
 @Injectable({ providedIn: "root" })
@@ -26,16 +31,21 @@ export class UserProfileService {
   profile$ = this.profileSubject.asObservable();
 
   constructor(private api: ApiService, private http: HttpClient, private cfg: AppConfigService) {
-    this.api.me().pipe(catchError(() => of(null))).subscribe((me) => {
-      if (!me) return;
-      const profile = me as unknown as MeProfile;
-      const next = {
-        ...this.profileSubject.value,
-        displayName: profile.displayName || this.profileSubject.value.displayName,
-        username: profile.username || this.profileSubject.value.username
-      };
-      this.setProfile(next, false);
-    });
+    this.http
+      .get<MeProfile>(this.url("/me"))
+      .pipe(catchError(() => of(null)))
+      .subscribe((profile) => {
+        if (!profile) return;
+        const next = {
+          ...this.profileSubject.value,
+          firstName: profile.firstName ?? this.profileSubject.value.firstName,
+          displayName: profile.displayName ?? this.profileSubject.value.displayName,
+          username: profile.username ?? this.profileSubject.value.username,
+          bio: profile.bio ?? this.profileSubject.value.bio,
+          avatarUrl: profile.avatarUrl ?? this.profileSubject.value.avatarUrl
+        };
+        this.setProfile(next, false);
+      });
   }
 
   get snapshot(): ProfileState {
@@ -56,24 +66,48 @@ export class UserProfileService {
     const next = { ...this.snapshot, ...patch };
     this.setProfile(next);
     return this.http
-      .patch(this.url("/users/me"), patch)
+      .patch(this.url("/me"), patch)
       .pipe(catchError(() => of(null)));
   }
 
   changePassword(payload: { currentPassword: string; newPassword: string }) {
-    return this.http.post(this.url("/auth/password"), payload).pipe(catchError(() => of({ error: true })));
+    return this.http.post(this.url("/security/change-password"), payload).pipe(catchError(() => of({ error: true })));
   }
 
   listSessions() {
-    return of<SessionInfo[]>([]);
+    return this.http
+      .get<
+        {
+          id: string;
+          userAgent: string;
+          ip: string;
+          createdAt: string;
+          lastSeenAt: string;
+          isCurrent: boolean;
+        }[]
+      >(this.url("/security/sessions"))
+      .pipe(
+        map((sessions) =>
+          sessions.map((session) => ({
+            id: session.id,
+            device: session.userAgent,
+            lastSeen: session.lastSeenAt || session.createdAt
+          }))
+        ),
+        catchError(() => of([] as SessionInfo[]))
+      );
   }
 
   logoutAllSessions() {
-    return this.http.post(this.url("/auth/logout-all"), {}).pipe(catchError(() => of({ error: true })));
+    return this.http
+      .post(this.url("/security/sessions/revoke-all"), { keepCurrent: true })
+      .pipe(catchError(() => of({ error: true })));
   }
 
   requestAccountDeletion() {
-    return this.http.post(this.url("/users/me/delete"), {}).pipe(catchError(() => of({ error: true })));
+    return this.http
+      .request("delete", this.url("/account"), { body: { confirm: "DELETE" } })
+      .pipe(catchError(() => of({ error: true })));
   }
 
   exportProfile(): Blob {

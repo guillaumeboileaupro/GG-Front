@@ -1,24 +1,87 @@
-<section>
-  <div class="header">
-    <h2>Liens de partage</h2>
-    <button class="btn ghost" (click)="create()">Créer un lien</button>
+<section class="shares">
+  <header class="header">
+    <div>
+      <h2>Partagés</h2>
+      <p class="subtitle">Gérez vos liens de partage et leur expiration.</p>
+    </div>
+    <button class="btn primary" type="button" (click)="openModal()">Nouveau lien</button>
+  </header>
+
+  <div class="toolbar">
+    <div class="tabs">
+      <button class="tab" [class.active]="tab === 'active'" (click)="setTab('active')">Actifs</button>
+      <button class="tab" [class.active]="tab === 'expired'" (click)="setTab('expired')">Expirés</button>
+      <button class="tab" [class.active]="tab === 'revoked'" (click)="setTab('revoked')">Révoqués</button>
+    </div>
+    <div class="search">
+      <input type="text" placeholder="Rechercher un lien ou un titre" [(ngModel)]="query" (keyup.enter)="load()" />
+      <button class="btn ghost" (click)="load()">Rechercher</button>
+    </div>
   </div>
 
-  <div *ngIf="message" class="message">{{ message }}</div>
-  <div *ngIf="unavailable" class="empty">Non disponible</div>
+  <div class="banner error" *ngIf="errorMessage">{{ errorMessage }}</div>
+  <div class="banner" *ngIf="loading">Chargement...</div>
 
-  <div class="list" *ngIf="!unavailable">
-    <article class="share" *ngFor="let share of shares">
-      <div>
-        <div class="title">{{ share.resourceType }} - {{ share.resourceId }}</div>
-        <div class="meta">URL: {{ origin }}/s/{{ share.token }}</div>
-        <div class="meta">Expiration: {{ share.expiresAt || "aucune" }}</div>
+  <div class="table" *ngIf="!loading">
+    <div class="row head">
+      <div>Type</div>
+      <div>Nom / élément</div>
+      <div>Créé</div>
+      <div>Expire</div>
+      <div>Actions</div>
+    </div>
+    <div class="row" *ngFor="let share of shares">
+      <div class="cell type">{{ share.targetType }}</div>
+      <div class="cell title">{{ share.targetTitle || share.targetId }}</div>
+      <div class="cell">{{ share.createdAt ? (share.createdAt | date : "short") : "-" }}</div>
+      <div class="cell">{{ share.expiresAt ? (share.expiresAt | date : "short") : "Aucune" }}</div>
+      <div class="cell actions">
+        <button class="btn ghost" (click)="copyUrl(share)">Copier lien</button>
+        <button class="btn ghost" (click)="updateExpiration(share)">Modifier</button>
+        <button class="btn ghost" (click)="revoke(share)" *ngIf="tab !== 'revoked'">Désactiver</button>
+        <button class="btn ghost" (click)="openViewer(share)">Ouvrir</button>
+        <button class="btn ghost" (click)="download(share)" *ngIf="share.allowDownload && share.targetType === 'asset'">
+          Télécharger
+        </button>
       </div>
-      <div class="actions">
-        <button class="btn ghost" (click)="copyUrl(share)">Copier</button>
-        <button class="btn ghost" (click)="revoke(share)">Révoquer</button>
-      </div>
-    </article>
-    <div *ngIf="!shares.length" class="empty">Aucun lien</div>
+    </div>
+    <div class="empty" *ngIf="!shares.length">Aucun lien pour cet onglet.</div>
   </div>
 </section>
+
+<div class="modal-backdrop" *ngIf="modalOpen">
+  <div class="modal">
+    <h3>Nouveau lien</h3>
+    <label>
+      Type
+      <select [(ngModel)]="targetType" (change)="setTargetType(targetType)">
+        <option value="asset">Fichier</option>
+        <option value="album">Album</option>
+        <option value="note_page">Note</option>
+      </select>
+    </label>
+
+    <div class="target-list">
+      <div class="banner" *ngIf="targetLoading">Chargement...</div>
+      <div class="banner error" *ngIf="targetError">{{ targetError }}</div>
+
+      <button
+        class="target-item"
+        type="button"
+        *ngFor="let item of (targetType === 'asset' ? assets : targetType === 'album' ? albums : notes)"
+        (click)="selectTarget(item.id, targetType === 'album' ? item.title : targetType === 'note_page' ? item.title : item.name)"
+        [class.selected]="item.id === selectedTargetId"
+      >
+        <div class="target-title">
+          {{ targetType === 'album' ? item.title : targetType === 'note_page' ? item.title : item.name }}
+        </div>
+        <div class="target-id">{{ item.id }}</div>
+      </button>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn ghost" (click)="closeModal()">Annuler</button>
+      <button class="btn primary" (click)="create()">Créer</button>
+    </div>
+  </div>
+</div>

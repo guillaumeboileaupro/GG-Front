@@ -16,7 +16,7 @@ export class AppConfigService {
                 params: { v: String(Date.now()) }
             })
         );
-        // Force proxy in local dev to avoid CORS/401 due to mixed API origins.
+        // Force proxy in local dev to avoid CORS issues.
         if (typeof window !== "undefined" && window.location.hostname === "localhost") {
             this.cfg.apiUrl = "";
         }

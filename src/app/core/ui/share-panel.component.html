@@ -1,0 +1,57 @@
+<div class="share-panel">
+  <div class="panel-title">{{ "share.panel.title" | t }}</div>
+
+  <div class="panel-row">
+    <span class="panel-label">{{ "share.panel.type" | t }}</span>
+    <span class="panel-value">{{ displayType }}</span>
+  </div>
+
+  <div class="panel-row">
+    <span class="panel-label">{{ "share.panel.name" | t }}</span>
+    <span class="panel-value">{{ targetName }}</span>
+  </div>
+
+  <div class="panel-field">
+    <div class="panel-label">{{ "share.panel.linkLabel" | t }}</div>
+    <div class="link-row">
+      <input class="share-link" [value]="shareLink" readonly />
+      <button class="share-copy" type="button" (click)="copyShareLink()">
+        {{ "share.panel.copy" | t }}
+      </button>
+    </div>
+    <div class="share-status" *ngIf="shareInfo">
+      {{ shareStatusLabel() | t }}
+    </div>
+  </div>
+
+  <div class="panel-field">
+    <div class="panel-label">{{ "share.panel.expiration" | t }}</div>
+    <label class="radio">
+      <input type="radio" name="expiry" [checked]="shareExpiry === 'never'" (change)="updateShareExpiry('never')" />
+      {{ "share.panel.never" | t }}
+    </label>
+    <label class="radio">
+      <input type="radio" name="expiry" [checked]="shareExpiry === '1d'" (change)="updateShareExpiry('1d')" />
+      {{ "share.panel.oneDay" | t }}
+    </label>
+    <label class="radio">
+      <input type="radio" name="expiry" [checked]="shareExpiry === '7d'" (change)="updateShareExpiry('7d')" />
+      {{ "share.panel.sevenDays" | t }}
+    </label>
+    <label class="radio">
+      <input type="radio" name="expiry" [checked]="shareExpiry === 'custom'" (change)="updateShareExpiry('custom')" />
+      {{ "share.panel.custom" | t }}
+    </label>
+    <input
+      class="date-input"
+      type="date"
+      [disabled]="shareExpiry !== 'custom'"
+      [value]="shareCustomDate"
+      (change)="updateShareCustomDate($any($event.target).value)"
+    />
+  </div>
+
+  <button class="share-toggle" type="button" (click)="toggleShareActive()">
+    {{ isShareActive() ? ("share.panel.disable" | t) : ("share.panel.enable" | t) }}
+  </button>
+</div>

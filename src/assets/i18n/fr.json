@@ -1,0 +1,221 @@
+{
+  "app": {
+    "name": "GG-Project"
+  },
+  "nav": {
+    "dashboard": "Dashboard",
+    "notes": "Notes",
+    "drive": "Drive",
+    "photos": "Photos",
+    "calendar": "Calendrier",
+    "mail": "Mail",
+    "contact": "Contact",
+    "cv": "CV / Portfolio",
+    "admin": "Admin",
+    "section": {
+      "cloud": "Cloud",
+      "productivity": "Productivité",
+      "profile": "Profil",
+      "admin": "Admin"
+    }
+  },
+  "common": {
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "delete": "Supprimer",
+    "edit": "Modifier",
+    "search": "Recherche…",
+    "loading": "Chargement…",
+    "emptyValue": "—"
+  },
+  "errors": {
+    "network": "Serveur injoignable. Vérifiez votre connexion ou l'API.",
+    "unauthorized": "Session expirée ou identifiants invalides.",
+    "generic": "Une erreur est survenue. Réessayez."
+  },
+  "contact": {
+    "title": "Contact",
+    "subtitle": "Écris-nous ou gère tes contacts",
+    "tabs": {
+      "support": "Support",
+      "contacts": "Mes contacts"
+    },
+    "support": {
+      "subject": "Sujet",
+      "email": "Email",
+      "message": "Message",
+      "send": "Envoyer",
+      "emailPlaceholder": "user@email.com",
+      "messagePlaceholder": "",
+      "subjects": {
+        "bug": "Bug",
+        "request": "Demande",
+        "billing": "Facturation",
+        "other": "Autre"
+      },
+      "status": {
+        "loading": "Envoi…",
+        "success": "Message envoyé",
+        "error": "Erreur — Réessayer"
+      }
+    },
+    "contacts": {
+      "new": "+ Nouveau contact",
+      "empty": "Aucun contact",
+      "error": "Chargement impossible",
+      "validationError": "Nom et email valides requis.",
+      "saveError": "Enregistrement impossible.",
+      "deleteTitle": "Supprimer le contact",
+      "deleteMessage": "Supprimer {name} ?",
+      "table": {
+        "name": "Nom",
+        "email": "Email",
+        "phone": "Téléphone",
+        "actions": "Actions"
+      },
+      "form": {
+        "title": "Contact",
+        "name": "Nom",
+        "email": "Email",
+        "phone": "Téléphone (optionnel)",
+        "notes": "Notes (optionnel)"
+      }
+    }
+  },
+  "notes": {
+    "sidebar": {
+      "newPage": "+ Nouvelle page",
+      "searchPlaceholder": "Rechercher",
+      "searchAria": "Rechercher dans les notes",
+      "pages": "Pages",
+      "archived": "Archivées",
+      "trash": "Corbeille",
+      "results": "Résultats"
+    },
+    "editor": {
+      "empty": "Sélectionnez une page.",
+      "titlePlaceholder": "Titre"
+    },
+    "actions": {
+      "favorite": "Favori",
+      "pin": "Épingler",
+      "archive": "Archiver",
+      "menu": "Menu",
+      "trash": "Supprimer",
+      "restore": "Restaurer",
+      "retry": "Réessayer",
+      "drag": "Déplacer"
+    },
+    "slash": {
+      "title": "Ajouter un bloc"
+    },
+    "block": {
+      "text": "Texte",
+      "h1": "H1",
+      "h2": "H2",
+      "todo": "Todo",
+      "bullet": "Liste",
+      "number": "Liste numérotée",
+      "quote": "Citation",
+      "code": "Code",
+      "divider": "Séparateur"
+    },
+    "status": {
+      "saving": "Enregistrement…",
+      "saved": "Enregistré",
+      "error": "Erreur — réessayer"
+    },
+    "footer": {
+      "tags": "Tags",
+      "folder": "Dossier",
+      "autosave": "Autosave"
+    },
+    "share": {
+      "action": "Partager",
+      "title": "Partager cette page",
+      "linkLabel": "Lien de partage",
+      "copy": "Copier le lien",
+      "expiration": "Expiration :",
+      "never": "Jamais",
+      "oneDay": "1 jour",
+      "sevenDays": "7 jours",
+      "custom": "Date personnalisée",
+      "disable": "Désactiver le lien",
+      "enable": "Réactiver le lien",
+      "statusActive": "Lien actif",
+      "statusDisabled": "Lien désactivé",
+      "statusExpired": "Lien expiré",
+      "createFailed": "Impossible de créer le lien.",
+      "expiryFailed": "Impossible de modifier l'expiration.",
+      "disableFailed": "Impossible de modifier l'état du lien."
+    },
+    "notice": {
+      "loadFailed": "Chargement impossible.",
+      "pageCreateFailed": "Création impossible.",
+      "pageNotFound": "Page introuvable.",
+      "blocksFailed": "Blocs indisponibles.",
+      "pageDeleted": "Placée dans la corbeille.",
+      "pageDeleteFailed": "Suppression impossible.",
+      "pageRestoreFailed": "Restauration impossible.",
+      "blockCreateFailed": "Bloc impossible.",
+      "blockDeleteFailed": "Suppression impossible."
+    },
+    "public": {
+      "loading": "Chargement…",
+      "logoAlt": "GG Project",
+      "expiredTitle": "Ce lien a expiré",
+      "expiredBody": "Le contenu n’est plus accessible.",
+      "revokedTitle": "Ce lien a été désactivé",
+      "revokedBody": "Le contenu n’est plus accessible.",
+      "invalidTitle": "Lien invalide",
+      "invalidBody": "Le contenu n’existe pas.",
+      "errorTitle": "Impossible d’afficher ce contenu",
+      "errorBody": "Veuillez réessayer plus tard."
+    }
+  },
+  "settings": {
+    "title": "Paramètres",
+    "subtitle": "Configuration du compte et des préférences.",
+    "menu": {
+      "account": "Compte",
+      "profile": "Profil",
+      "security": "Sécurité",
+      "appearance": "Apparence",
+      "notifications": "Notifications",
+      "privacy": "Confidentialité",
+      "language": "Langue",
+      "advanced": "Avancé"
+    },
+    "language": {
+      "title": "Langue",
+      "fr": "Français",
+      "en": "English"
+    }
+  },
+  "share": {
+    "panel": {
+      "title": "Partager",
+      "type": "Type :",
+      "name": "Nom :",
+      "linkLabel": "Lien de partage",
+      "copy": "Copier le lien",
+      "expiration": "Expiration :",
+      "never": "Jamais",
+      "oneDay": "1 jour",
+      "sevenDays": "7 jours",
+      "custom": "Date personnalisée",
+      "disable": "Désactiver le lien",
+      "enable": "Réactiver le lien"
+    },
+    "type": {
+      "note": "Note",
+      "file": "Fichier",
+      "folder": "Dossier",
+      "image": "Image",
+      "calendar": "Calendrier"
+    },
+    "statusActive": "Lien actif",
+    "statusDisabled": "Lien désactivé",
+    "statusExpired": "Lien expiré"
+  }
+}

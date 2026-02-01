@@ -8,6 +8,9 @@ declare module "personal-cloud-shared" {
     email: string;
     password: string;
     displayName?: string;
+    firstName?: string;
+    lastName?: string;
+    phone?: string;
   }
 
   export interface RefreshRequestDto {
@@ -17,12 +20,13 @@ declare module "personal-cloud-shared" {
   export interface AuthTokenDto {
     accessToken: string;
     refreshToken: string;
-    expiresIn?: number;
+    expiresInSeconds?: number;
+    tokenType?: "Bearer";
   }
 
   export interface AuthSessionDto {
     token: AuthTokenDto;
-    user: MeDto;
+    user: UserDto | MeDto;
   }
 
   export interface MeDto {
@@ -33,9 +37,25 @@ declare module "personal-cloud-shared" {
     role?: string;
     username?: string;
     bio?: string;
+    avatarUrl?: string;
     avatarAssetId?: string;
     createdAt?: string;
     lastLoginAt?: string;
+  }
+
+  export interface UserDto {
+    id: string;
+    email: string;
+    displayName?: string;
+    role?: string;
+    username?: string;
+    bio?: string;
+    avatarUrl?: string;
+    avatarAssetId?: string;
+    createdAt?: string;
+    updatedAt?: string;
+    lastLoginAt?: string;
+    firstName?: string;
   }
 
   export interface DriveFileDto {
@@ -124,26 +144,77 @@ declare module "personal-cloud-shared" {
     itemIds?: string[];
   }
 
-  export interface ShareDto {
-    id: string;
-    token: string;
-    resourceId: string;
-    resourceType: string;
-    expiresAt?: string;
-    createdAt?: string;
-  }
+  export type ShareTargetType = "asset" | "album" | "note" | "note_page" | "cv" | "calendar_event";
+  export type ShareVisibility = "link" | "private";
 
   export interface CreateShareRequestDto {
-    resourceId: string;
-    resourceType: string;
+    targetType: ShareTargetType;
+    targetId: string;
     expiresAt?: string;
+    visibility?: ShareVisibility;
+    allowDownload?: boolean;
+    allowPreview?: boolean;
   }
 
-  export type ResolveShareResponseDto =
-    | { type: "file"; file?: DriveFileDto & { downloadUrl?: string } }
-    | { type: "album"; album?: AlbumDto }
-    | { type: "cv"; cv?: CvDto }
-    | { type: string; [key: string]: unknown };
+  export interface PatchShareRequestDto {
+    expiresAt?: string | null;
+    visibility?: ShareVisibility;
+    allowDownload?: boolean;
+    allowPreview?: boolean;
+  }
+
+  export interface ShareLinkDto {
+    id: string;
+    ownerUserId: string;
+    token: string;
+    targetType: ShareTargetType;
+    targetId: string;
+    visibility: ShareVisibility;
+    allowDownload: boolean;
+    allowPreview: boolean;
+    publicUrl?: string;
+    targetTitle?: string;
+    expiresAt?: string | null;
+    revokedAt?: string | null;
+    createdAt?: string;
+    updatedAt?: string;
+  }
+
+  export interface ShareListResponseDto {
+    items: ShareLinkDto[];
+    page: number;
+    pageSize: number;
+    total: number;
+  }
+
+  export interface ShareAssetPayloadDto {
+    assetId: string;
+    filename: string;
+    mimeType: string;
+    size: number;
+    previewUrl?: string;
+    downloadUrl?: string;
+  }
+
+  export interface ShareAlbumPayloadDto {
+    title: string;
+    items: { assetId: string; previewUrl?: string }[];
+    count: number;
+  }
+
+  export interface ShareNotePagePayloadDto {
+    title: string;
+    icon?: string | null;
+    blocks: { id: string; type: string; order: number; parentBlockId?: string | null; props: Record<string, unknown> }[];
+  }
+
+  export interface ResolveShareResponseDto {
+    targetType: ShareTargetType;
+    target?: ShareAssetPayloadDto | ShareAlbumPayloadDto | ShareNotePagePayloadDto | NoteDto | CvDto | CalendarEventDto;
+    allowDownload: boolean;
+    allowPreview: boolean;
+    expiresAt?: string;
+  }
 
   export type CalendarVisibility = "private" | "shared";
   export type RecurrenceFreq = "none" | "daily" | "weekly" | "monthly" | "yearly";
@@ -218,15 +289,6 @@ declare module "personal-cloud-shared" {
     notes?: string;
   }
 
-  export interface MailMessageDto {
-    id: string;
-    subject?: string;
-    from?: string;
-    to?: string;
-    body?: string;
-    receivedAt?: string;
-  }
-
   export interface GmailLabelDto {
     id: string;
     name: string;
@@ -237,11 +299,9 @@ declare module "personal-cloud-shared" {
     totalUnread?: number;
   }
 
-  export interface GmailAttachmentDto {
-    attachmentId: string;
-    filename: string;
-    mimeType?: string;
-    size?: number;
+  export interface GmailDraftDto {
+    id: string;
+    message: GmailMessageDto;
   }
 
   export interface GmailMessageDto {
@@ -260,6 +320,13 @@ declare module "personal-cloud-shared" {
     bodyText?: string;
     bodyHtml?: string;
     attachments?: GmailAttachmentDto[];
+  }
+
+  export interface GmailAttachmentDto {
+    attachmentId: string;
+    filename: string;
+    mimeType?: string;
+    size?: number;
   }
 
   export interface GmailThreadDto {
@@ -285,9 +352,13 @@ declare module "personal-cloud-shared" {
     resultSizeEstimate?: number;
   }
 
-  export interface GmailDraftDto {
+  export interface MailMessageDto {
     id: string;
-    message: GmailMessageDto;
+    subject?: string;
+    from?: string;
+    to?: string;
+    body?: string;
+    receivedAt?: string;
   }
 
   export interface MailUploadDto {
@@ -328,48 +399,130 @@ declare module "personal-cloud-shared" {
     updatedAt?: string;
   }
 
-  export interface CreateNoteRequestDto {
-    title?: string;
-    content?: string;
-    contentType?: NoteContentType;
-    tags?: string[];
-    folderId?: string | null;
-  }
+  export type NotePageState = "active" | "archived" | "trash";
+  export type NotePageSort = "updatedAt" | "title";
 
-  export interface UpdateNoteRequestDto extends CreateNoteRequestDto {
-    isPinned?: boolean;
+  export interface NotePageDto {
+    id: string;
+    parentId?: string | null;
+    title: string;
+    icon?: string | null;
+    coverUrl?: string | null;
     isFavorite?: boolean;
     isArchived?: boolean;
-  }
-
-  export interface NoteFolderDto {
-    id: string;
-    name: string;
-    order?: number;
+    deletedAt?: string | null;
+    lastOpenedAt?: string | null;
     createdAt?: string;
     updatedAt?: string;
   }
 
-  export interface NoteTagCountDto {
-    tag: string;
-    count: number;
+  export interface CreateNotePageRequestDto {
+    title?: string;
+    parentId?: string | null;
+    icon?: string;
+    templateId?: string;
   }
 
-  export interface NoteShareDto {
+  export interface UpdateNotePageRequestDto {
+    title?: string;
+    icon?: string | null;
+    coverUrl?: string | null;
+    parentId?: string | null;
+    isFavorite?: boolean;
+    isArchived?: boolean;
+  }
+
+  export interface NotePageListResponseDto {
+    items: NotePageDto[];
+    page: number;
+    pageSize: number;
+    total: number;
+  }
+
+  export type NoteBlockType =
+    | "paragraph"
+    | "heading1"
+    | "heading2"
+    | "heading3"
+    | "bulleted_list"
+    | "numbered_list"
+    | "todo"
+    | "quote"
+    | "code"
+    | "divider"
+    | "callout"
+    | "toggle"
+    | "image"
+    | "file"
+    | "embed";
+
+  export type RichText = {
+    text: string;
+    bold?: boolean;
+    italic?: boolean;
+    underline?: boolean;
+    code?: boolean;
+    link?: string;
+  };
+
+  export interface NoteBlockDto {
     id: string;
-    noteId: string;
-    token: string;
-    visibility: NoteVisibility;
-    expiresAt?: string | null;
-    url?: string;
+    pageId: string;
+    type: NoteBlockType;
+    order: number;
+    parentBlockId?: string | null;
+    props: Record<string, unknown>;
+  }
+
+  export interface CreateNoteBlockRequestDto {
+    type: NoteBlockType;
+    props: Record<string, unknown>;
+    order?: number;
+    parentBlockId?: string | null;
+  }
+
+  export interface UpdateNoteBlockRequestDto {
+    type?: NoteBlockType;
+    props?: Record<string, unknown>;
+    order?: number;
+    parentBlockId?: string | null;
+  }
+
+  export interface ReorderBlocksRequestDto {
+    pageId: string;
+    moves: { blockId: string; newOrder: number; newParentBlockId?: string | null }[];
+  }
+
+  export interface NoteSearchResponseDto {
+    pages: { pageId: string; title: string; icon?: string | null; updatedAt?: string }[];
+    blocks: { pageId: string; blockId: string; snippet: string }[];
+  }
+
+  export interface CreateNoteLinkRequestDto {
+    fromPageId: string;
+    toPageId: string;
+  }
+
+  export interface NoteTemplateDto {
+    id: string;
+    name: string;
+    pageSkeleton: Record<string, unknown>;
     createdAt?: string;
+    updatedAt?: string;
   }
 
-  export interface NoteRevisionDto {
+  export interface CreateNoteTemplateRequestDto {
+    name: string;
+    pageSkeleton: Record<string, unknown>;
+  }
+
+  export interface CreatePageFromTemplateRequestDto {
+    parentId?: string | null;
+  }
+
+  export interface NotePageRevisionDto {
     id: string;
-    noteId: string;
-    title: string;
-    content: string;
+    pageId: string;
     createdAt?: string;
   }
 }

@@ -6,7 +6,6 @@ import { DriveComponent } from "./features/drive/drive.component";
 import { PhotosComponent } from "./features/photos/photos.component";
 import { RawDevelopComponent } from "./features/photos/raw-develop/raw-develop.component";
 import { AlbumsComponent } from "./features/albums/albums.component";
-import { SharesComponent } from "./features/shares/shares.component";
 import { ShareViewerComponent } from "./features/share-viewer/share-viewer.component";
 import { CalendarComponent } from "./features/calendar/calendar.component";
 import { MailComponent } from "./features/mail/mail.component";
@@ -23,6 +22,7 @@ import { SettingsComponent } from "./features/settings/settings.component";
 import { UserComponent } from "./features/user/user.component";
 import { NotesComponent } from "./features/notes/notes.component";
 import { PublicNoteComponent } from "./features/notes/public-note.component";
+import { ContactComponent } from "./features/contact/contact.component";
 
 
 export const routes: Routes = [
@@ -45,10 +45,10 @@ export const routes: Routes = [
       { path: "photos", component: PhotosComponent },
       { path: "photos/:id/raw", component: RawDevelopComponent },
       { path: "albums", component: AlbumsComponent },
-      { path: "shares", component: SharesComponent },
       { path: "calendar", component: CalendarComponent },
       { path: "notes", component: NotesComponent },
-      { path: "notes/:id", component: NotesComponent },
+      { path: "notes/pages/:id", component: NotesComponent },
+      { path: "contact", component: ContactComponent },
       { path: "mail", component: MailComponent },
       { path: "cv", component: MyCvListComponent },
       { path: "cv/edit/:id", component: CvEditComponent },

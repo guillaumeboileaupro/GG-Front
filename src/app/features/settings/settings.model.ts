@@ -25,6 +25,7 @@ export interface SettingsState {
 }
 
 export interface ProfileState {
+  firstName: string;
   displayName: string;
   username: string;
   bio: string;

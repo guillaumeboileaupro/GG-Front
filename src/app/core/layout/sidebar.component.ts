@@ -3,14 +3,15 @@ import { Component, computed } from "@angular/core";
 import { RouterLink, RouterLinkActive } from "@angular/router";
 import { AuthService } from "../auth/auth.service";
 import { LayoutService } from "./layout.service";
+import { I18nPipe } from "../utils/i18n.pipe";
 
-type NavItem = { label: string; path: string; icon?: string; adminOnly?: boolean };
-type NavSection = { title: string; items: NavItem[] };
+type NavItem = { labelKey: string; path: string; icon?: string; adminOnly?: boolean };
+type NavSection = { titleKey: string; items: NavItem[] };
 
 @Component({
   selector: "sidebar",
   standalone: true,
-  imports: [CommonModule, RouterLink, RouterLinkActive],
+  imports: [CommonModule, RouterLink, RouterLinkActive, I18nPipe],
   templateUrl: "./sidebar.component.html",
   styleUrls: ["./sidebar.component.css"]
 })
@@ -19,33 +20,33 @@ export class SidebarComponent {
   isAdmin = computed(() => this.auth.hasAdminRole());
   isMobile = typeof window !== "undefined" && window.matchMedia("(max-width: 900px)").matches;
 
-  homeItem: NavItem = { label: "Accueil", path: "/accueil", icon: "home" };
+  homeItem: NavItem = { labelKey: "nav.dashboard", path: "/accueil", icon: "home" };
 
   sections: NavSection[] = [
     {
-      title: "Cloud",
+      titleKey: "nav.section.cloud",
       items: [
-        { label: "Drive", path: "/drive", icon: "folder" },
-        { label: "Photos", path: "/photos", icon: "image" },
-        { label: "Albums", path: "/albums", icon: "photo_library" },
-        { label: "Partagés (Shares)", path: "/shares", icon: "link" }
+        { labelKey: "nav.drive", path: "/drive", icon: "folder" },
+        { labelKey: "nav.photos", path: "/photos", icon: "image" },
+        { labelKey: "nav.albums", path: "/albums", icon: "photo_library" }
       ]
     },
     {
-      title: "Productivité",
+      titleKey: "nav.section.productivity",
       items: [
-        { label: "Calendrier", path: "/calendar", icon: "calendar_month" },
-        { label: "Notes", path: "/notes", icon: "sticky_note_2" },
-        { label: "Mail", path: "/mail", icon: "mail" }
+        { labelKey: "nav.calendar", path: "/calendar", icon: "calendar_month" },
+        { labelKey: "nav.notes", path: "/notes", icon: "sticky_note_2" },
+        { labelKey: "nav.contact", path: "/contact", icon: "call" },
+        { labelKey: "nav.mail", path: "/mail", icon: "mail" }
       ]
     },
     {
-      title: "Profil",
-      items: [{ label: "CV / Portfolio", path: "/cv", icon: "person" }]
+      titleKey: "nav.section.profile",
+      items: [{ labelKey: "nav.cv", path: "/cv", icon: "person" }]
     },
     {
-      title: "Admin",
-      items: [{ label: "Admin", path: "/admin", icon: "security", adminOnly: true }]
+      titleKey: "nav.section.admin",
+      items: [{ labelKey: "nav.admin", path: "/admin", icon: "security", adminOnly: true }]
     }
   ];
 

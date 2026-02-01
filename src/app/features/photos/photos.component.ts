@@ -11,7 +11,7 @@ import {
 } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { ActivatedRoute, Router } from "@angular/router";
-import { AlbumDto, CreateAlbumRequestDto, CreateShareRequestDto, DriveFileDto, PhotoDto, ShareDto } from "personal-cloud-shared";
+import { AlbumDto, CreateAlbumRequestDto, CreateShareRequestDto, DriveFileDto, PhotoDto, ShareLinkDto } from "personal-cloud-shared";
 import * as L from "leaflet";
 import { ApiService } from "../../core/api/api.service";
 import { EmptyStateComponent } from "../../core/ui/empty-state.component";
@@ -195,7 +195,7 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
   loadPhotos() {
     this.loading = true;
     this.errorFriendly = "";
-    this.api.getTimeline({ page: 1, pageSize: 200 }).subscribe({
+    this.api.getTimeline({ page: 1, pageSize: 100 }).subscribe({
       next: (resp) => {
         this.photos = resp.items || [];
         this.pruneUrls(new Set(this.photos.map((photo) => photo.id)));
@@ -626,10 +626,13 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
     if (!ids.length) return;
     this.shareDialogOpen = true;
     this.shareLink = "";
-    const payload: CreateShareRequestDto = { resourceId: ids[0], resourceType: "photo" };
+    const photo = this.photos.find((p) => p.id === ids[0]) || this.filtered.find((p) => p.id === ids[0]);
+    const assetId = photo ? assetIdFromPhoto(photo) : ids[0];
+    const payload: CreateShareRequestDto = { targetId: assetId, targetType: "asset" };
     this.api.createShare(payload).subscribe({
-      next: (share: ShareDto) => {
-        this.shareLink = `${window.location.origin}/s/${share.token || ""}`;
+      next: (share: ShareLinkDto) => {
+        const path = share.publicUrl || `/s/${share.token || ""}`;
+        this.shareLink = `${window.location.origin}${path}`;
       },
       error: () => {
         this.shareDialogOpen = false;
