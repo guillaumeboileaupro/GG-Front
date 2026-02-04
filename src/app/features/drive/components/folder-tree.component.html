@@ -1,0 +1,14 @@
+
+    <div class="tree card">
+      <div class="tree-header">{{ i18n.t("drive.folderTree.title") }}</div>
+      <button class="btn root" [class.active]="!activeFolderId" (click)="select.emit(null)">
+        <span class="material-symbols-rounded">folder</span>
+        {{ i18n.t("drive.folderTree.root") }}
+      </button>
+      <div class="item" *ngFor="let folder of folders" (click)="select.emit(folder.id)" [class.active]="activeFolderId === folder.id">
+        <span class="material-symbols-rounded">folder</span>
+        {{ folder.name }}
+      </div>
+      <div class="empty" *ngIf="!folders?.length">{{ i18n.t("drive.folderTree.empty") }}</div>
+    </div>
+  

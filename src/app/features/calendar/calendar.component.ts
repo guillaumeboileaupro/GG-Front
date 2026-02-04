@@ -8,6 +8,7 @@ import {
   CalendarRecurrenceDto,
   CalendarVisibility
 } from "personal-cloud-shared";
+import { I18nService } from "../../core/utils/i18n.service";
 import { CalendarApiService } from "./calendar-api.service";
 import {
   addDays,
@@ -73,7 +74,35 @@ export class CalendarComponent implements OnInit {
   birthdayEditing: BirthdayDto | null = null;
   birthdayDraft = { name: "", date: "", year: undefined as number | undefined, relation: "", notes: "", reminderDaysBefore: 7 };
 
-  constructor(private calendar: CalendarApiService) {}
+  weekdayShortKeys = [
+    "calendar.weekdays.short.mon",
+    "calendar.weekdays.short.tue",
+    "calendar.weekdays.short.wed",
+    "calendar.weekdays.short.thu",
+    "calendar.weekdays.short.fri",
+    "calendar.weekdays.short.sat",
+    "calendar.weekdays.short.sun"
+  ];
+  weekdayLongKeys = [
+    "calendar.weekdays.long.mon",
+    "calendar.weekdays.long.tue",
+    "calendar.weekdays.long.wed",
+    "calendar.weekdays.long.thu",
+    "calendar.weekdays.long.fri",
+    "calendar.weekdays.long.sat",
+    "calendar.weekdays.long.sun"
+  ];
+  weekdayOptions = [
+    { labelKey: "calendar.weekdays.short.mon", value: 1 },
+    { labelKey: "calendar.weekdays.short.tue", value: 2 },
+    { labelKey: "calendar.weekdays.short.wed", value: 3 },
+    { labelKey: "calendar.weekdays.short.thu", value: 4 },
+    { labelKey: "calendar.weekdays.short.fri", value: 5 },
+    { labelKey: "calendar.weekdays.short.sat", value: 6 },
+    { labelKey: "calendar.weekdays.short.sun", value: 0 }
+  ];
+
+  constructor(private calendar: CalendarApiService, public i18n: I18nService) {}
 
   ngOnInit(): void {
     this.restoreView();
@@ -96,7 +125,7 @@ export class CalendarComponent implements OnInit {
           this.loading = false;
         },
         error: () => {
-          this.errorMessage = "Impossible de charger le calendrier pour cette période.";
+          this.errorMessage = this.i18n.t("calendar.error.loadFailed");
           this.loading = false;
         }
       });
@@ -105,12 +134,12 @@ export class CalendarComponent implements OnInit {
       next: (notes) => {
         this.notes = [...notes].sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned));
       },
-      error: () => (this.notesError = "Notes indisponibles pour le moment.")
+      error: () => (this.notesError = this.i18n.t("calendar.error.notesUnavailable"))
     });
 
     this.calendar.listBirthdays().subscribe({
       next: (birthdays) => (this.birthdays = birthdays),
-      error: () => (this.birthdaysError = "Anniversaires indisponibles pour le moment.")
+      error: () => (this.birthdaysError = this.i18n.t("calendar.error.birthdaysUnavailable"))
     });
   }
 
@@ -199,12 +228,12 @@ export class CalendarComponent implements OnInit {
     if (this.eventEditing) {
       this.calendar.updateEvent(this.eventEditing.id, payload).subscribe({
         next: () => this.loadAll(),
-        error: () => (this.errorMessage = "Impossible d'enregistrer ce rendez-vous.")
+        error: () => (this.errorMessage = this.i18n.t("calendar.error.eventSaveFailed"))
       });
     } else {
       this.calendar.createEvent(payload).subscribe({
         next: () => this.loadAll(),
-        error: () => (this.errorMessage = "Impossible d'ajouter ce rendez-vous.")
+        error: () => (this.errorMessage = this.i18n.t("calendar.error.eventCreateFailed"))
       });
     }
     this.closeEventModal();
@@ -213,7 +242,7 @@ export class CalendarComponent implements OnInit {
   deleteEvent(event: CalendarEventDto) {
     this.calendar.deleteEvent(event.id).subscribe({
       next: () => this.loadAll(),
-      error: () => (this.errorMessage = "Suppression impossible.")
+      error: () => (this.errorMessage = this.i18n.t("calendar.error.deleteFailed"))
     });
   }
 
@@ -281,12 +310,12 @@ export class CalendarComponent implements OnInit {
     if (this.noteEditing) {
       this.calendar.updateNote(this.noteEditing.id, payload).subscribe({
         next: () => this.loadAll(),
-        error: () => (this.notesError = "Impossible d'enregistrer la note.")
+        error: () => (this.notesError = this.i18n.t("calendar.error.noteSaveFailed"))
       });
     } else {
       this.calendar.createNote(payload).subscribe({
         next: () => this.loadAll(),
-        error: () => (this.notesError = "Impossible d'ajouter la note.")
+        error: () => (this.notesError = this.i18n.t("calendar.error.noteCreateFailed"))
       });
     }
     this.closeNoteModal();
@@ -295,7 +324,7 @@ export class CalendarComponent implements OnInit {
   deleteNote(note: CalendarNoteDto) {
     this.calendar.deleteNote(note.id).subscribe({
       next: () => this.loadAll(),
-      error: () => (this.notesError = "Suppression de la note impossible.")
+      error: () => (this.notesError = this.i18n.t("calendar.error.noteDeleteFailed"))
     });
   }
 
@@ -335,12 +364,12 @@ export class CalendarComponent implements OnInit {
     if (this.birthdayEditing) {
       this.calendar.updateBirthday(this.birthdayEditing.id, payload).subscribe({
         next: () => this.loadAll(),
-        error: () => (this.birthdaysError = "Impossible d'enregistrer l'anniversaire.")
+        error: () => (this.birthdaysError = this.i18n.t("calendar.error.birthdaySaveFailed"))
       });
     } else {
       this.calendar.createBirthday(payload).subscribe({
         next: () => this.loadAll(),
-        error: () => (this.birthdaysError = "Impossible d'ajouter l'anniversaire.")
+        error: () => (this.birthdaysError = this.i18n.t("calendar.error.birthdayCreateFailed"))
       });
     }
     this.closeBirthdayModal();
@@ -349,7 +378,7 @@ export class CalendarComponent implements OnInit {
   deleteBirthday(birthday: BirthdayDto) {
     this.calendar.deleteBirthday(birthday.id).subscribe({
       next: () => this.loadAll(),
-      error: () => (this.birthdaysError = "Suppression impossible.")
+      error: () => (this.birthdaysError = this.i18n.t("calendar.error.deleteFailed"))
     });
   }
 
@@ -362,7 +391,7 @@ export class CalendarComponent implements OnInit {
     const range = this.currentRange();
     this.calendar.search(q, range.start.toISOString(), range.end.toISOString()).subscribe({
       next: (results) => (this.searchResults = results),
-      error: () => (this.searchError = "Recherche indisponible pour le moment.")
+      error: () => (this.searchError = this.i18n.t("calendar.error.searchFailed"))
     });
   }
 
@@ -393,7 +422,7 @@ export class CalendarComponent implements OnInit {
   }
 
   monthTitle() {
-    return formatMonthTitle(this.current);
+    return formatMonthTitle(this.current, this.i18n.getLocale());
   }
 
   yearTitle() {
@@ -401,11 +430,11 @@ export class CalendarComponent implements OnInit {
   }
 
   dayLabel(date: Date) {
-    return formatDayLabel(date);
+    return formatDayLabel(date, this.i18n.getLocale());
   }
 
   formatTimeLabel(date: string) {
-    return formatTime(new Date(date));
+    return formatTime(new Date(date), this.i18n.getLocale());
   }
 
   eventsForDay(date: Date) {
@@ -456,7 +485,7 @@ export class CalendarComponent implements OnInit {
   }
 
   dayRangeLabel(date: Date) {
-    return date.toLocaleDateString(undefined, { weekday: "long", day: "2-digit", month: "long" });
+    return date.toLocaleDateString(this.i18n.getLocale(), { weekday: "long", day: "2-digit", month: "long" });
   }
 
   private defaultEventDraft(day?: Date): EventDraft {

@@ -1,0 +1,86 @@
+
+    <table class="file-table">
+      <thead>
+        <tr>
+          <th class="checkbox-col">
+            <span class="sr-only">{{ i18n.t("common.select") }}</span>
+          </th>
+          <th>{{ i18n.t("drive.table.name") }}</th>
+          <th>{{ i18n.t("drive.table.type") }}</th>
+          <th>{{ i18n.t("drive.table.size") }}</th>
+          <th>{{ i18n.t("drive.table.modified") }}</th>
+          <th class="menu-col"></th>
+        </tr>
+      </thead>
+      <tbody *ngIf="files?.length">
+        <tr
+          *ngFor="let file of files"
+          class="file-row"
+          [class.selected]="isSelected(file)"
+          [class.highlight]="highlightId === file.id"
+          [attr.draggable]="file.isFolder ? null : true"
+          (dragstart)="onDragStart($event, file)"
+          (dragend)="onDragEnd()"
+          (dblclick)="open.emit(file)"
+          (click)="toggleSelect.emit(file)"
+        >
+          <td class="checkbox-col">
+            <input
+              type="checkbox"
+              [checked]="isSelected(file)"
+              (click)="$event.stopPropagation()"
+              (change)="toggleSelect.emit(file)"
+            />
+          </td>
+          <td class="name-cell">
+            <span
+              class="file-icon material-symbols-rounded"
+              [attr.aria-label]="file.isFolder ? i18n.t('drive.file.folder') : i18n.t('drive.file.file')"
+            >
+              {{ file.isFolder ? "folder" : "description" }}
+            </span>
+            <span class="file-name" [title]="displayName(file.name)">{{ displayName(file.name) }}</span>
+          </td>
+          <td class="type-cell">{{ file.isFolder ? i18n.t("drive.file.folder") : fileType(file) }}</td>
+          <td class="size-cell">{{ file.isFolder ? "—" : formatSize(file.size) }}</td>
+          <td class="date-cell">{{ formatDate(file.updatedAt || file.createdAt) }}</td>
+          <td class="menu-col">
+            <ui-menu [open]="openMenu === file.id" class="row-menu">
+              <ui-menu-item (select)="download.emit(file); openMenu = null">{{ i18n.t("common.download") }}</ui-menu-item>
+              <ui-menu-item (select)="share.emit(file); openMenu = null">{{ i18n.t("common.share") }}</ui-menu-item>
+              <ui-menu-item *ngIf="isImage(file)" (select)="openInPhotos.emit(file); openMenu = null">
+                {{ i18n.t("drive.menu.openInPhotos") }}
+              </ui-menu-item>
+              <ui-menu-item (select)="rename.emit(file); openMenu = null">{{ i18n.t("common.rename") }}</ui-menu-item>
+              <ui-menu-item (select)="delete.emit(file); openMenu = null">{{ i18n.t("common.delete") }}</ui-menu-item>
+              <ui-menu-item *ngIf="showTrash" (select)="restore.emit(file); openMenu = null">
+                {{ i18n.t("drive.menu.restore") }}
+              </ui-menu-item>
+            </ui-menu>
+            <button
+              class="btn row-menu-trigger"
+              (click)="openMenu = openMenu === file.id ? null : file.id; $event.stopPropagation()"
+              [attr.aria-label]="i18n.t('common.menu')"
+            >
+              ⋮
+            </button>
+          </td>
+        </tr>
+      </tbody>
+      <tbody *ngIf="!files?.length">
+        <tr class="empty-row">
+          <td colspan="6">
+            <div class="loading-state" *ngIf="loading">{{ i18n.t("common.loading") }}</div>
+            <div class="empty-state" *ngIf="!loading">
+              <div class="empty-title">{{ i18n.t("drive.empty.title") }}</div>
+              <div class="empty-sub" *ngIf="!showEmptyCta">{{ i18n.t("drive.empty.subtitle") }}</div>
+              <div class="empty-actions" *ngIf="showEmptyCta">
+                <button class="btn ghost" (click)="emptyUpload.emit()">{{ i18n.t("drive.importFile") }}</button>
+                <button class="btn ghost" (click)="emptyCreateFolder.emit()">{{ i18n.t("drive.newFolder") }}</button>
+              </div>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  

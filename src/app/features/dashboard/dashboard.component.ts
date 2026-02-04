@@ -5,14 +5,18 @@ import { Router } from "@angular/router";
 import { CreateShareRequestDto, DriveFileDto } from "personal-cloud-shared";
 import { ApiService } from "../../core/api/api.service";
 import { AuthService } from "../../core/auth/auth.service";
-import { MenuComponent, MenuItemComponent } from "../../core/ui/menu.component";
+import { MenuComponent } from "../../core/ui/menu.component";
+import { MenuItemComponent } from "../../core/ui/menu-item.component";
 import { SnackbarService } from "../../core/ui/snackbar.service";
 import { DialogService } from "../../core/ui/dialog.service";
 import { formatDateTime } from "../../core/utils/date.util";
+import { normalizeFilenameForDisplay } from "../../core/utils/filename.util";
+import { buildUserFullName, buildUserInitial, UserNameLike } from "../../core/utils/user-name.util";
+import { I18nService } from "../../core/utils/i18n.service";
 import { DriveTreeComponent } from "../drive/components/drive-tree.component";
 import { WeatherComponent } from "./weather/weather.component";
 
-type FilterOption = { label: string; value: string };
+type FilterOption = { labelKey: string; value: string };
 
 @Component({
   selector: "app-dashboard",
@@ -31,24 +35,24 @@ export class DashboardComponent implements OnInit {
   menuOpen: string | null = null;
   rowMenuOpen: string | null = null;
   typeOptions: FilterOption[] = [
-    { label: "Tous", value: "all" },
-    { label: "Docs", value: "docs" },
-    { label: "Sheets", value: "sheets" },
-    { label: "Images", value: "images" },
-    { label: "PDF", value: "pdf" }
+    { labelKey: "dashboard.filter.type.all", value: "all" },
+    { labelKey: "dashboard.filter.type.docs", value: "docs" },
+    { labelKey: "dashboard.filter.type.sheets", value: "sheets" },
+    { labelKey: "dashboard.filter.type.images", value: "images" },
+    { labelKey: "dashboard.filter.type.pdf", value: "pdf" }
   ];
   contactOptions: FilterOption[] = [
-    { label: "Tous", value: "all" },
-    { label: "Vous", value: "me" }
+    { labelKey: "dashboard.filter.contacts.all", value: "all" },
+    { labelKey: "dashboard.filter.contacts.me", value: "me" }
   ];
   dateOptions: FilterOption[] = [
-    { label: "A tout moment", value: "all_time" },
-    { label: "7 jours", value: "7d" },
-    { label: "30 jours", value: "30d" }
+    { labelKey: "dashboard.filter.date.all", value: "all_time" },
+    { labelKey: "dashboard.filter.date.7d", value: "7d" },
+    { labelKey: "dashboard.filter.date.30d", value: "30d" }
   ];
   locationOptions: FilterOption[] = [
-    { label: "Mon Drive", value: "drive" },
-    { label: "Corbeille", value: "trash" }
+    { labelKey: "dashboard.filter.location.drive", value: "drive" },
+    { labelKey: "dashboard.filter.location.trash", value: "trash" }
   ];
 
   selectedType = this.typeOptions[0];
@@ -61,7 +65,8 @@ export class DashboardComponent implements OnInit {
     private auth: AuthService,
     private snack: SnackbarService,
     private dialog: DialogService,
-    private router: Router
+    private router: Router,
+    public i18n: I18nService
   ) {}
 
   ngOnInit(): void {
@@ -83,7 +88,7 @@ export class DashboardComponent implements OnInit {
       },
       error: () => {
         this.loading = false;
-        this.errorFriendly = "Chargement impossible. Reessayez.";
+        this.errorFriendly = this.i18n.t("dashboard.error.loadFailed");
       }
     });
   }
@@ -186,11 +191,11 @@ export class DashboardComponent implements OnInit {
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = item.name;
+        a.download = this.displayName(item.name);
         a.click();
         URL.revokeObjectURL(url);
       },
-      error: () => this.snack.show("Telechargement echoue", "error")
+      error: () => this.snack.show(this.i18n.t("dashboard.error.downloadFailed"), "error")
     });
   }
 
@@ -198,40 +203,47 @@ export class DashboardComponent implements OnInit {
     this.rowMenuOpen = null;
     const payload: CreateShareRequestDto = { resourceType: "file", resourceId: item.id };
     this.api.createShare(payload).subscribe({
-      next: () => this.snack.show("Lien cree", "success"),
-      error: () => this.snack.show("Partage impossible", "error")
+      next: () => this.snack.show(this.i18n.t("dashboard.status.shareCreated"), "success"),
+      error: () => this.snack.show(this.i18n.t("dashboard.error.shareFailed"), "error")
     });
   }
 
   rename(item: DriveFileDto) {
     this.rowMenuOpen = null;
-    this.snack.show("Renommage bientot disponible", "info");
+    this.snack.show(this.i18n.t("dashboard.status.renameSoon"), "info");
   }
 
   async delete(item: DriveFileDto) {
     this.rowMenuOpen = null;
-    const ok = await this.dialog.confirm({ title: "Supprimer", message: `Supprimer ${item.name} ?` });
+    const ok = await this.dialog.confirm({
+      title: this.i18n.t("common.delete"),
+      message: this.i18n.t("dashboard.deleteConfirm", undefined, { name: this.displayName(item.name) })
+    });
     if (!ok) return;
     this.api.deleteFile(item.id).subscribe({
       next: () => this.loadSuggested(),
-      error: () => this.snack.show("Suppression echouee", "error")
+      error: () => this.snack.show(this.i18n.t("dashboard.error.deleteFailed"), "error")
     });
   }
 
   reason(item: DriveFileDto) {
     const date = item.updatedAt || item.createdAt;
-    const when = date ? formatDateTime(date) : "recent";
-    return `Ouvert par vous · ${when}`;
+    const when = date ? formatDateTime(date) : this.i18n.t("dashboard.recent");
+    return this.i18n.t("dashboard.reason.openedByYou", undefined, { date: when });
+  }
+
+  displayName(name?: string) {
+    return normalizeFilenameForDisplay(name || "");
   }
 
   ownerLabel() {
-    const u = this.user();
-    return u?.displayName || u?.email || "Vous";
+    const u = this.user() as UserNameLike | null;
+    return buildUserFullName(u, this.i18n.t("user.missingFirstName"));
   }
 
   ownerInitial() {
-    const label = this.ownerLabel();
-    return label ? label[0].toUpperCase() : "?";
+    const u = this.user() as UserNameLike | null;
+    return buildUserInitial(u, this.i18n.t("user.missingFirstName"));
   }
 
   getExt(name: string) {

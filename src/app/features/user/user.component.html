@@ -1,0 +1,107 @@
+
+    <section class="page" *ngIf="user() as u; else loading">
+      <header class="page-header">
+        <div class="title-block">
+          <div class="avatar">{{ initial(u) }}</div>
+          <div>
+            <h2>{{ displayLabel(u) }}</h2>
+            <p>{{ u.email || "-" }}</p>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button class="btn ghost" type="button" (click)="goSettings()">{{ i18n.t("user.actions.settings") }}</button>
+          <button class="btn ghost" type="button" (click)="downloadProfile()">{{ i18n.t("user.actions.export") }}</button>
+          <button class="btn danger" type="button" (click)="logout()">{{ i18n.t("user.actions.logout") }}</button>
+        </div>
+      </header>
+
+      <div class="grid">
+        <div class="card">
+          <div class="card-title">{{ i18n.t("user.card.profile") }}</div>
+          <div class="kv"><span>{{ i18n.t("user.profile.firstName") }}</span><strong>{{ displayFirstName(u) }}</strong></div>
+          <div class="kv"><span>{{ i18n.t("user.profile.lastName") }}</span><strong>{{ displayLastName(u) }}</strong></div>
+          <div class="kv"><span>{{ i18n.t("user.profile.username") }}</span><strong>{{ displayUsername(u) }}</strong></div>
+          <div class="kv">
+            <span>{{ i18n.t("user.profile.role") }}</span>
+            <strong [class.admin]="isAdmin(u)">{{ roleLabel(u) }}</strong>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">{{ i18n.t("user.card.account") }}</div>
+          <div class="kv"><span>{{ i18n.t("user.account.email") }}</span><strong>{{ u.email || "-" }}</strong></div>
+          <div class="kv"><span>{{ i18n.t("user.account.id") }}</span><strong class="mono">{{ u.id || "-" }}</strong></div>
+          <button class="btn ghost small" type="button" (click)="copyId(u.id)">{{ i18n.t("user.account.copyId") }}</button>
+        </div>
+
+        <div class="card">
+          <div class="card-title">{{ i18n.t("user.card.activity") }}</div>
+          <div class="kv"><span>{{ i18n.t("user.activity.created") }}</span><strong>{{ formatDate(u.createdAt) }}</strong></div>
+          <div class="kv"><span>{{ i18n.t("user.activity.lastLogin") }}</span><strong>{{ formatDate(u.lastLoginAt) }}</strong></div>
+          <div class="hint">{{ i18n.t("user.activity.hint") }}</div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">{{ i18n.t("user.card.google") }}</div>
+          <div class="kv">
+            <span>{{ i18n.t("user.google.status") }}</span>
+            <strong [class.ok]="googleConnected" [class.error]="!googleConnected && !googleLoading">
+              {{
+                googleLoading
+                  ? i18n.t("user.google.status.checking")
+                  : googleConnected
+                    ? i18n.t("user.google.status.connected")
+                    : i18n.t("user.google.status.disconnected")
+              }}
+            </strong>
+          </div>
+          <div class="actions google-actions">
+            <button class="btn ghost" type="button" (click)="connectGoogle()">{{ i18n.t("user.google.connect") }}</button>
+            <button class="btn ghost" type="button" (click)="checkGoogleStatus()">{{ i18n.t("user.google.check") }}</button>
+          </div>
+          <div class="toggle-list">
+            <label class="toggle-line">
+              <input type="checkbox" [(ngModel)]="googlePrefs.drive" (change)="saveGooglePrefs()" />
+              <span class="toggle-ui"></span>
+              <span>{{ i18n.t("user.google.drive") }}</span>
+            </label>
+            <label class="toggle-line">
+              <input type="checkbox" [(ngModel)]="googlePrefs.contacts" (change)="saveGooglePrefs()" />
+              <span class="toggle-ui"></span>
+              <span>{{ i18n.t("user.google.contacts") }}</span>
+            </label>
+            <label class="toggle-line">
+              <input type="checkbox" [(ngModel)]="googlePrefs.mail" (change)="saveGooglePrefs()" />
+              <span class="toggle-ui"></span>
+              <span>{{ i18n.t("user.google.mail") }}</span>
+            </label>
+            <label class="toggle-line">
+              <input type="checkbox" [(ngModel)]="googlePrefs.calendar" (change)="saveGooglePrefs()" />
+              <span class="toggle-ui"></span>
+              <span>{{ i18n.t("user.google.calendar") }}</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">{{ i18n.t("user.card.shortcuts") }}</div>
+          <div class="actions">
+            <button class="btn ghost" type="button" (click)="goSettings()">{{ i18n.t("user.shortcuts.editProfile") }}</button>
+            <button class="btn ghost" type="button" (click)="goSettings()">{{ i18n.t("user.shortcuts.security") }}</button>
+            <button class="btn ghost" type="button" (click)="goSettings()">{{ i18n.t("user.shortcuts.privacy") }}</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="status" *ngIf="status">{{ status }}</div>
+    </section>
+
+    <ng-template #loading>
+      <section class="page">
+        <header class="page-header">
+          <h2>{{ i18n.t("user.loading.title") }}</h2>
+          <p>{{ i18n.t("common.loading") }}</p>
+        </header>
+      </section>
+    </ng-template>
+  

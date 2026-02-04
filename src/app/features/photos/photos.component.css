@@ -227,13 +227,13 @@
 }
 
 .tile-actions .check input {
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
 }
 
 .tile-buttons {
   display: inline-flex;
-  gap: 6px;
+  gap: 4px;
 }
 
 .menu-btn,
@@ -241,8 +241,13 @@
   border: none;
   background: var(--surface-2);
   color: var(--text);
-  padding: 4px 8px;
+  width: 28px;
+  height: 28px;
+  padding: 0;
   border-radius: 8px;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
 }
 
 .tile-menu {
@@ -337,6 +342,25 @@
   z-index: 2;
 }
 
+.viewer-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.viewer-title {
+  font-weight: 600;
+  font-size: 12px;
+  color: var(--text);
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  max-width: 240px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .viewer-toolbar .viewer-center {
   display: inline-flex;
   align-items: center;
@@ -396,6 +420,94 @@
   border-left: 1px solid var(--border);
   padding: 16px;
   overflow: auto;
+}
+
+.info-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.section-title {
+  font-weight: 600;
+  font-size: 12px;
+  color: var(--text);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.field input,
+.field textarea {
+  width: 100%;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  padding: 8px 10px;
+  font-size: 12px;
+}
+
+.field-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.field.small input {
+  font-variant-numeric: tabular-nums;
+}
+
+.edit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.toggle-line {
+  display: grid;
+  grid-template-columns: 42px 1fr;
+  gap: 10px;
+  align-items: center;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.toggle-line input {
+  display: none;
+}
+
+.toggle-ui {
+  width: 42px;
+  height: 24px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  position: relative;
+}
+
+.toggle-ui::after {
+  content: "";
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--muted);
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+
+.toggle-line input:checked + .toggle-ui::after {
+  transform: translateX(18px);
+  background: var(--accent);
 }
 
 .info-row {

@@ -2,6 +2,7 @@ import { Injectable } from "@angular/core";
 import { BehaviorSubject, Observable } from "rxjs";
 import { DateFormat, SettingsState, ThemeMode } from "../settings.model";
 import { ThemeService } from "../../../core/theme/theme.service";
+import { I18nService } from "../../../core/utils/i18n.service";
 
 const STORAGE_KEY = "pc_settings";
 const REDUCED_MOTION_KEY = "pc_reduced_motion";
@@ -34,13 +35,14 @@ export class SettingsService {
   private stateSubject: BehaviorSubject<SettingsState>;
   state$!: Observable<SettingsState>;
 
-  constructor(private theme: ThemeService) {
+  constructor(private theme: ThemeService, private i18n: I18nService) {
     const initial = this.loadState();
     this.stateSubject = new BehaviorSubject<SettingsState>(initial);
     this.state$ = this.stateSubject.asObservable();
     this.theme.setTheme(initial.theme);
     this.applyMotion(initial.reducedMotion);
     this.applyDensity(initial.denseMode);
+    this.applyAdvanced(initial.advanced);
   }
 
   get snapshot(): SettingsState {
@@ -54,6 +56,7 @@ export class SettingsService {
     this.theme.setTheme(next.theme);
     this.applyMotion(next.reducedMotion);
     this.applyDensity(next.denseMode);
+    this.applyAdvanced(next.advanced);
   }
 
   setTheme(theme: ThemeMode) {
@@ -86,6 +89,31 @@ export class SettingsService {
     this.stateSubject.next(next);
     this.applyMotion(next.reducedMotion);
     this.applyDensity(next.denseMode);
+    this.applyAdvanced(next.advanced);
+  }
+
+  resetApp() {
+    try {
+      const keys = Object.keys(localStorage);
+      for (const key of keys) {
+        if (
+          key.startsWith("pc_") ||
+          key.startsWith("gg_") ||
+          key.startsWith("calendar:") ||
+          key === "theme" ||
+          key === "driveView"
+        ) {
+          localStorage.removeItem(key);
+        }
+      }
+    } catch {
+      // ignore
+    }
+    try {
+      window.location.reload();
+    } catch {
+      // ignore
+    }
   }
 
   exportSettings(): Blob {
@@ -134,5 +162,18 @@ export class SettingsService {
     }
     const root = document.documentElement;
     root.classList.toggle("pref-dense", dense);
+  }
+
+  private applyAdvanced(advanced: SettingsState["advanced"]) {
+    try {
+      const root = document.documentElement;
+      const language = advanced.language === "en" ? "en" : "fr";
+      root.lang = language;
+      root.dataset["timezone"] = advanced.timezone;
+      root.dataset["dateFormat"] = advanced.dateFormat;
+      this.i18n.setLocale(language);
+    } catch {
+      // ignore
+    }
   }
 }

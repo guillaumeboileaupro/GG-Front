@@ -1,0 +1,19 @@
+
+    <div class="backdrop" *ngIf="current" (click)="cancel()">
+      <div class="dialog" (click)="$event.stopPropagation()">
+        <div class="title">{{ current?.title || "Confirmation" }}</div>
+        <p class="message">{{ current?.message }}</p>
+        <input
+          *ngIf="current?.type === 'prompt'"
+          type="text"
+          [(ngModel)]="promptValue"
+          [placeholder]="current?.placeholder || ''"
+          (keydown.enter)="confirm()"
+        />
+        <div class="actions">
+          <button class="btn ghost" (click)="cancel()">{{ current?.cancelText || "Annuler" }}</button>
+          <button class="btn" (click)="confirm()">{{ current?.confirmText || "OK" }}</button>
+        </div>
+      </div>
+    </div>
+  

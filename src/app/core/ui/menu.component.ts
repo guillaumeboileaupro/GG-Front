@@ -1,15 +1,11 @@
 import { CommonModule } from "@angular/common";
-import { Component, EventEmitter, Input, Output } from "@angular/core";
+import { Component, Input } from "@angular/core";
 
 @Component({
   selector: "ui-menu",
   standalone: true,
   imports: [CommonModule],
-  template: `
-    <div class="menu" *ngIf="open">
-      <ng-content></ng-content>
-    </div>
-  `,
+  templateUrl: "./menu.component.html",
   styles: [
     `
       .menu {
@@ -28,31 +24,4 @@ import { Component, EventEmitter, Input, Output } from "@angular/core";
 })
 export class MenuComponent {
   @Input() open = false;
-}
-
-@Component({
-  selector: "ui-menu-item",
-  standalone: true,
-  imports: [CommonModule],
-  template: `<button class="btn item" type="button" (click)="select.emit()"><ng-content></ng-content></button>`,
-  styles: [
-    `
-      .item {
-        width: 100%;
-        border: none;
-        background: transparent;
-        color: var(--text);
-        text-align: left;
-        padding: 10px 12px;
-        border-radius: 10px;
-        cursor: pointer;
-      }
-      .item:hover {
-        background: var(--hover);
-      }
-    `
-  ]
-})
-export class MenuItemComponent {
-  @Output() select = new EventEmitter<void>();
 }

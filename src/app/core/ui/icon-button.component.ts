@@ -5,7 +5,7 @@ import { Component, HostBinding, Input } from "@angular/core";
   selector: "ui-icon-button",
   standalone: true,
   imports: [CommonModule],
-  template: `<ng-content></ng-content>`,
+  templateUrl: './icon-button.component.html',
   styles: [
     `
       :host {

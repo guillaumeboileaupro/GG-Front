@@ -1,7 +1,7 @@
 <section class="calendar-shell">
   <header class="calendar-header">
     <div class="header-left">
-      <button class="btn ghost" (click)="goToday()">Aujourd'hui</button>
+      <button class="btn ghost" (click)="goToday()">{{ i18n.t("calendar.actions.today") }}</button>
       <button class="btn icon" (click)="shift(-1)">←</button>
       <button class="btn icon" (click)="shift(1)">→</button>
       <div class="header-title">{{ view === 'year' ? yearTitle() : monthTitle() }}</div>
@@ -10,25 +10,25 @@
     <div class="header-search">
       <input
         type="search"
-        placeholder="Rechercher un rendez-vous, une note..."
+        [placeholder]="i18n.t('calendar.search.placeholder')"
         [(ngModel)]="searchQuery"
         (input)="search()"
       />
-      <button class="btn ghost" *ngIf="searchQuery" (click)="clearSearch()">Effacer</button>
+      <button class="btn ghost" *ngIf="searchQuery" (click)="clearSearch()">{{ i18n.t("calendar.actions.clearSearch") }}</button>
     </div>
 
     <div class="header-right">
       <div class="view-switch">
-        <button class="btn ghost" [class.active]="view === 'month'" (click)="setView('month')">Mois</button>
-        <button class="btn ghost" [class.active]="view === 'week'" (click)="setView('week')">Semaine</button>
-        <button class="btn ghost" [class.active]="view === 'year'" (click)="setView('year')">Année</button>
+        <button class="btn ghost" [class.active]="view === 'month'" (click)="setView('month')">{{ i18n.t("calendar.view.month") }}</button>
+        <button class="btn ghost" [class.active]="view === 'week'" (click)="setView('week')">{{ i18n.t("calendar.view.week") }}</button>
+        <button class="btn ghost" [class.active]="view === 'year'" (click)="setView('year')">{{ i18n.t("calendar.view.year") }}</button>
       </div>
       <div class="create-wrapper" (mouseleave)="closeCreateMenu()">
-        <button class="btn primary" (click)="toggleCreateMenu()">+ Créer</button>
+        <button class="btn primary" (click)="toggleCreateMenu()">+ {{ i18n.t("common.create") }}</button>
         <div class="create-menu" *ngIf="createMenuOpen">
-          <button class="btn ghost" (click)="openEventModal()">Événement</button>
-          <button class="btn ghost" (click)="openNoteModal()">Note</button>
-          <button class="btn ghost" (click)="openBirthdayModal()">Anniversaire</button>
+          <button class="btn ghost" (click)="openEventModal()">{{ i18n.t("calendar.create.event") }}</button>
+          <button class="btn ghost" (click)="openNoteModal()">{{ i18n.t("calendar.create.note") }}</button>
+          <button class="btn ghost" (click)="openBirthdayModal()">{{ i18n.t("calendar.create.birthday") }}</button>
         </div>
       </div>
     </div>
@@ -39,7 +39,7 @@
       <div class="mini-calendar">
         <div class="mini-title">{{ monthTitle() }}</div>
         <div class="mini-grid">
-          <span class="mini-week" *ngFor="let label of ['L','M','M','J','V','S','D']">{{ label }}</span>
+          <span class="mini-week" *ngFor="let key of weekdayShortKeys">{{ i18n.t(key) }}</span>
           <button class="btn ghost mini-cell"
             *ngFor="let cell of monthCells()"
             [class.outside]="!cell.inCurrentMonth"
@@ -55,43 +55,44 @@
       <div class="sidebar-section">
         <label class="toggle">
           <input type="checkbox" [(ngModel)]="showBirthdays" />
-          <span>Afficher anniversaires</span>
+          <span>{{ i18n.t("calendar.sidebar.showBirthdays") }}</span>
         </label>
         <label class="toggle">
           <input type="checkbox" [(ngModel)]="showNotes" />
-          <span>Afficher notes</span>
+          <span>{{ i18n.t("calendar.sidebar.showNotes") }}</span>
         </label>
       </div>
 
       <div class="sidebar-tabs">
-        <button class="btn ghost" [class.active]="sidebarTab === 'agenda'" (click)="sidebarTab = 'agenda'">Agenda du jour</button>
-        <button class="btn ghost" [class.active]="sidebarTab === 'notes'" (click)="sidebarTab = 'notes'">Notes</button>
-        <button class="btn ghost" [class.active]="sidebarTab === 'birthdays'" (click)="sidebarTab = 'birthdays'">Anniversaires</button>
+        <button class="btn ghost" [class.active]="sidebarTab === 'agenda'" (click)="sidebarTab = 'agenda'">{{ i18n.t("calendar.sidebar.agenda") }}</button>
+        <button class="btn ghost" [class.active]="sidebarTab === 'notes'" (click)="sidebarTab = 'notes'">{{ i18n.t("calendar.sidebar.notes") }}</button>
+        <button class="btn ghost" [class.active]="sidebarTab === 'birthdays'" (click)="sidebarTab = 'birthdays'">{{ i18n.t("calendar.sidebar.birthdays") }}</button>
       </div>
 
       <div class="sidebar-panel" *ngIf="sidebarTab === 'agenda'">
-        <div class="panel-title">{{ selectedDay ? dayRangeLabel(selectedDay) : 'Sélectionner un jour' }}</div>
+        <div class="panel-title">{{ selectedDay ? dayRangeLabel(selectedDay) : i18n.t("calendar.sidebar.selectDay") }}</div>
         <div *ngIf="selectedDay">
           <div class="panel-group">
-            <h4>Rendez-vous</h4>
-            <div class="panel-empty" *ngIf="!eventsForDay(selectedDay).length">Aucun rendez-vous.</div>
+            <h4>{{ i18n.t("calendar.section.events") }}</h4>
+            <div class="panel-empty" *ngIf="!eventsForDay(selectedDay).length">{{ i18n.t("calendar.empty.events") }}</div>
             <button class="btn panel-item" *ngFor="let event of eventsForDay(selectedDay)" (click)="openEventModal(event)">
-              <span class="chip" [style.background]="event.colorTag || 'var(--accent)'"></span>
+              <span class="chip" [style.background]="event.colorTag || 'var(--accent)'">
+              </span>
               <span>{{ event.title }}</span>
               <span class="meta">{{ formatTimeLabel(event.startAt) }} - {{ formatTimeLabel(event.endAt) }}</span>
             </button>
           </div>
           <div class="panel-group" *ngIf="showNotes">
-            <h4>Notes</h4>
-            <div class="panel-empty" *ngIf="!notesForDay(selectedDay).length">Pas de note liée.</div>
+            <h4>{{ i18n.t("calendar.section.notes") }}</h4>
+            <div class="panel-empty" *ngIf="!notesForDay(selectedDay).length">{{ i18n.t("calendar.empty.notesLinked") }}</div>
             <div class="panel-item" *ngFor="let note of notesForDay(selectedDay)">
               <strong>{{ note.title }}</strong>
               <p>{{ note.content }}</p>
             </div>
           </div>
           <div class="panel-group" *ngIf="showBirthdays">
-            <h4>Anniversaires</h4>
-            <div class="panel-empty" *ngIf="!birthdaysForDay(selectedDay).length">Aucun anniversaire.</div>
+            <h4>{{ i18n.t("calendar.section.birthdays") }}</h4>
+            <div class="panel-empty" *ngIf="!birthdaysForDay(selectedDay).length">{{ i18n.t("calendar.empty.birthdays") }}</div>
             <div class="panel-item" *ngFor="let birthday of birthdaysForDay(selectedDay)">
               <span class="material-symbols-rounded">cake</span>
               {{ birthday.name }}
@@ -101,16 +102,16 @@
       </div>
 
       <div class="sidebar-panel" *ngIf="sidebarTab === 'notes'">
-        <div class="panel-title">Notes</div>
+        <div class="panel-title">{{ i18n.t("calendar.section.notes") }}</div>
         <div class="panel-actions">
-          <button class="btn ghost" (click)="openNoteModal()">+ Nouvelle note</button>
+          <button class="btn ghost" (click)="openNoteModal()">+ {{ i18n.t("calendar.actions.newNote") }}</button>
         </div>
         <div class="panel-error" *ngIf="notesError">{{ notesError }}</div>
-        <div class="panel-empty" *ngIf="!notes.length">Aucune note enregistrée.</div>
+        <div class="panel-empty" *ngIf="!notes.length">{{ i18n.t("calendar.empty.notes") }}</div>
         <div class="note-card" *ngFor="let note of notes">
           <div class="note-head">
             <strong>{{ note.title }}</strong>
-            <button class="btn ghost" (click)="openNoteModal(note)">Éditer</button>
+            <button class="btn ghost" (click)="openNoteModal(note)">{{ i18n.t("common.edit") }}</button>
           </div>
           <p>{{ note.content }}</p>
           <div class="note-meta" *ngIf="note.relatedDate">{{ note.relatedDate | date:'longDate' }}</div>
@@ -118,16 +119,16 @@
       </div>
 
       <div class="sidebar-panel" *ngIf="sidebarTab === 'birthdays'">
-        <div class="panel-title">Anniversaires</div>
+        <div class="panel-title">{{ i18n.t("calendar.section.birthdays") }}</div>
         <div class="panel-actions">
-          <button class="btn ghost" (click)="openBirthdayModal()">+ Nouvel anniversaire</button>
+          <button class="btn ghost" (click)="openBirthdayModal()">+ {{ i18n.t("calendar.actions.newBirthday") }}</button>
         </div>
         <div class="panel-error" *ngIf="birthdaysError">{{ birthdaysError }}</div>
-        <div class="panel-empty" *ngIf="!birthdays.length">Aucun anniversaire enregistré.</div>
+        <div class="panel-empty" *ngIf="!birthdays.length">{{ i18n.t("calendar.empty.birthdaysList") }}</div>
         <div class="birthday-card" *ngFor="let birthday of birthdays">
           <div class="note-head">
             <strong>{{ birthday.name }}</strong>
-            <button class="btn ghost" (click)="openBirthdayModal(birthday)">Éditer</button>
+            <button class="btn ghost" (click)="openBirthdayModal(birthday)">{{ i18n.t("common.edit") }}</button>
           </div>
           <div class="note-meta">{{ birthday.date }}</div>
           <p *ngIf="birthday.notes">{{ birthday.notes }}</p>
@@ -140,18 +141,18 @@
       <div class="banner" *ngIf="searchError">{{ searchError }}</div>
 
       <section class="search-results" *ngIf="searchResults">
-        <h3>Résultats</h3>
+        <h3>{{ i18n.t("calendar.search.results") }}</h3>
         <div class="result-group">
-          <h4>Événements</h4>
-          <div class="panel-empty" *ngIf="!searchResults.events.length">Aucun rendez-vous trouvé.</div>
+          <h4>{{ i18n.t("calendar.section.events") }}</h4>
+          <div class="panel-empty" *ngIf="!searchResults.events.length">{{ i18n.t("calendar.search.noEvents") }}</div>
           <div class="result-item" *ngFor="let event of searchResults.events" (click)="openEventModal(event)">
             <span>{{ event.title }}</span>
             <span class="meta">{{ event.startAt | date:'short' }}</span>
           </div>
         </div>
         <div class="result-group">
-          <h4>Notes</h4>
-          <div class="panel-empty" *ngIf="!searchResults.notes.length">Aucune note trouvée.</div>
+          <h4>{{ i18n.t("calendar.section.notes") }}</h4>
+          <div class="panel-empty" *ngIf="!searchResults.notes.length">{{ i18n.t("calendar.search.noNotes") }}</div>
           <div class="result-item" *ngFor="let note of searchResults.notes" (click)="openNoteModal(note)">
             <span>{{ note.title }}</span>
             <span class="meta" *ngIf="note.relatedDate">{{ note.relatedDate | date:'shortDate' }}</span>
@@ -161,8 +162,8 @@
 
       <section class="month-view" *ngIf="view === 'month'">
         <div class="weekdays">
-          <span *ngFor="let label of ['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche']">
-            {{ label }}
+          <span *ngFor="let key of weekdayLongKeys">
+            {{ i18n.t(key) }}
           </span>
         </div>
         <div class="month-grid">
@@ -237,7 +238,7 @@
           <div class="year-month" *ngFor="let month of yearMonths()">
             <div class="year-title" (click)="current = month; setView('month')">{{ month | date:'MMM' }}</div>
             <div class="mini-grid">
-              <span class="mini-week" *ngFor="let label of ['L','M','M','J','V','S','D']">{{ label }}</span>
+              <span class="mini-week" *ngFor="let key of weekdayShortKeys">{{ i18n.t(key) }}</span>
               <span
                 class="mini-cell"
                 *ngFor="let cell of monthCellsFor(month)"
@@ -258,90 +259,90 @@
   <div class="dialog" (click)="$event.stopPropagation()">
     <div class="dialog-header">
       <div>
-        <h3>{{ eventEditing ? 'Éditer un rendez-vous' : 'Créer un rendez-vous' }}</h3>
-        <p>Renseigne les détails de ton événement.</p>
+        <h3>{{ eventEditing ? i18n.t("calendar.event.editTitle") : i18n.t("calendar.event.createTitle") }}</h3>
+        <p>{{ i18n.t("calendar.event.subtitle") }}</p>
       </div>
-      <button class="btn ghost" (click)="closeEventModal()">Fermer</button>
+      <button class="btn ghost" (click)="closeEventModal()">{{ i18n.t("common.close") }}</button>
     </div>
     <div class="dialog-grid">
       <label>
-        <span>Titre</span>
+        <span>{{ i18n.t("calendar.form.title") }}</span>
         <input [(ngModel)]="eventDraft.title" />
       </label>
       <label>
-        <span>Début</span>
+        <span>{{ i18n.t("calendar.form.start") }}</span>
         <input type="datetime-local" [(ngModel)]="eventDraft.startInput" />
       </label>
       <label>
-        <span>Fin</span>
+        <span>{{ i18n.t("calendar.form.end") }}</span>
         <input type="datetime-local" [(ngModel)]="eventDraft.endInput" />
       </label>
       <label class="inline">
         <input type="checkbox" [(ngModel)]="eventDraft.allDay" />
-        <span>Journée entière</span>
+        <span>{{ i18n.t("calendar.form.allDay") }}</span>
       </label>
       <label>
-        <span>Lieu</span>
+        <span>{{ i18n.t("calendar.form.location") }}</span>
         <input [(ngModel)]="eventDraft.location" />
       </label>
       <label class="wide">
-        <span>Description</span>
+        <span>{{ i18n.t("calendar.form.description") }}</span>
         <textarea rows="3" [(ngModel)]="eventDraft.description"></textarea>
       </label>
       <label class="wide">
-        <span>Notes liées</span>
+        <span>{{ i18n.t("calendar.form.notes") }}</span>
         <textarea rows="2" [(ngModel)]="eventDraft.notes"></textarea>
       </label>
       <label>
-        <span>Visibilité</span>
+        <span>{{ i18n.t("calendar.form.visibility") }}</span>
         <select [(ngModel)]="eventDraft.visibility">
-          <option value="private">Privé</option>
-          <option value="shared">Partagé</option>
+          <option value="private">{{ i18n.t("calendar.visibility.private") }}</option>
+          <option value="shared">{{ i18n.t("calendar.visibility.shared") }}</option>
         </select>
       </label>
       <label>
-        <span>Rappel (minutes)</span>
+        <span>{{ i18n.t("calendar.form.reminderMinutes") }}</span>
         <div class="inline">
           <input [(ngModel)]="reminderInput" placeholder="30" />
-          <button class="btn ghost" type="button" (click)="addReminder()">Ajouter</button>
+          <button class="btn ghost" type="button" (click)="addReminder()">{{ i18n.t("common.add") }}</button>
         </div>
         <div class="chips">
           <span class="chip" *ngFor="let reminder of eventDraft.reminders" (click)="removeReminder(reminder)">
-            {{ reminder }} min
+            {{ reminder }} {{ i18n.t("calendar.reminder.unit") }}
           </span>
         </div>
       </label>
       <label>
-        <span>Récurrence</span>
+        <span>{{ i18n.t("calendar.form.recurrence") }}</span>
         <select [(ngModel)]="eventDraft.recurrence.freq">
-          <option value="none">Aucune</option>
-          <option value="daily">Quotidienne</option>
-          <option value="weekly">Hebdomadaire</option>
-          <option value="monthly">Mensuelle</option>
-          <option value="yearly">Annuelle</option>
+          <option value="none">{{ i18n.t("calendar.recurrence.none") }}</option>
+          <option value="daily">{{ i18n.t("calendar.recurrence.daily") }}</option>
+          <option value="weekly">{{ i18n.t("calendar.recurrence.weekly") }}</option>
+          <option value="monthly">{{ i18n.t("calendar.recurrence.monthly") }}</option>
+          <option value="yearly">{{ i18n.t("calendar.recurrence.yearly") }}</option>
         </select>
       </label>
       <label>
-        <span>Intervalle</span>
+        <span>{{ i18n.t("calendar.form.interval") }}</span>
         <input type="number" min="1" [(ngModel)]="eventDraft.recurrence.interval" />
       </label>
       <label class="wide" *ngIf="eventDraft.recurrence.freq === 'weekly'">
-        <span>Jours</span>
+        <span>{{ i18n.t("calendar.form.weekdays") }}</span>
         <div class="weekday-picker">
-          <label *ngFor="let day of [{label:'L',value:1},{label:'M',value:2},{label:'M',value:3},{label:'J',value:4},{label:'V',value:5},{label:'S',value:6},{label:'D',value:0}]">
+          <label *ngFor="let day of weekdayOptions">
             <input type="checkbox" [checked]="weekdayPick[day.value]" (change)="toggleWeekday(day.value)" />
-            {{ day.label }}
+            {{ i18n.t(day.labelKey) }}
           </label>
         </div>
       </label>
       <label>
-        <span>Jusqu'au</span>
+        <span>{{ i18n.t("calendar.form.until") }}</span>
         <input type="date" [(ngModel)]="eventDraft.recurrence.until" />
       </label>
     </div>
     <div class="dialog-actions">
-      <button class="btn primary" (click)="saveEvent()">Enregistrer</button>
-      <button class="btn ghost" *ngIf="eventEditing" (click)="deleteEvent(eventEditing)">Supprimer</button>
+      <button class="btn primary" (click)="saveEvent()">{{ i18n.t("common.save") }}</button>
+      <button class="btn ghost" *ngIf="eventEditing" (click)="deleteEvent(eventEditing)">{{ i18n.t("common.delete") }}</button>
     </div>
   </div>
 </div>
@@ -350,32 +351,32 @@
   <div class="dialog" (click)="$event.stopPropagation()">
     <div class="dialog-header">
       <div>
-        <h3>{{ noteEditing ? 'Modifier la note' : 'Créer une note' }}</h3>
-        <p>Renseigne une note rapide liée au calendrier.</p>
+        <h3>{{ noteEditing ? i18n.t("calendar.note.editTitle") : i18n.t("calendar.note.createTitle") }}</h3>
+        <p>{{ i18n.t("calendar.note.subtitle") }}</p>
       </div>
-      <button class="btn ghost" (click)="closeNoteModal()">Fermer</button>
+      <button class="btn ghost" (click)="closeNoteModal()">{{ i18n.t("common.close") }}</button>
     </div>
     <div class="dialog-grid">
       <label>
-        <span>Titre</span>
+        <span>{{ i18n.t("calendar.form.title") }}</span>
         <input [(ngModel)]="noteDraft.title" />
       </label>
       <label>
-        <span>Date liée (optionnel)</span>
+        <span>{{ i18n.t("calendar.note.relatedDate") }}</span>
         <input type="date" [(ngModel)]="noteDraft.relatedDate" />
       </label>
       <label class="wide">
-        <span>Contenu</span>
+        <span>{{ i18n.t("calendar.form.content") }}</span>
         <textarea rows="4" [(ngModel)]="noteDraft.content"></textarea>
       </label>
       <label class="inline">
         <input type="checkbox" [(ngModel)]="noteDraft.pinned" />
-        <span>Épingler</span>
+        <span>{{ i18n.t("calendar.note.pin") }}</span>
       </label>
     </div>
     <div class="dialog-actions">
-      <button class="btn primary" (click)="saveNote()">Enregistrer</button>
-      <button class="btn ghost" *ngIf="noteEditing" (click)="deleteNote(noteEditing)">Supprimer</button>
+      <button class="btn primary" (click)="saveNote()">{{ i18n.t("common.save") }}</button>
+      <button class="btn ghost" *ngIf="noteEditing" (click)="deleteNote(noteEditing)">{{ i18n.t("common.delete") }}</button>
     </div>
   </div>
 </div>
@@ -384,40 +385,40 @@
   <div class="dialog" (click)="$event.stopPropagation()">
     <div class="dialog-header">
       <div>
-        <h3>{{ birthdayEditing ? 'Modifier un anniversaire' : 'Ajouter un anniversaire' }}</h3>
-        <p>Crée un rappel anniversaire dans ton calendrier.</p>
+        <h3>{{ birthdayEditing ? i18n.t("calendar.birthday.editTitle") : i18n.t("calendar.birthday.createTitle") }}</h3>
+        <p>{{ i18n.t("calendar.birthday.subtitle") }}</p>
       </div>
-      <button class="btn ghost" (click)="closeBirthdayModal()">Fermer</button>
+      <button class="btn ghost" (click)="closeBirthdayModal()">{{ i18n.t("common.close") }}</button>
     </div>
     <div class="dialog-grid">
       <label>
-        <span>Nom</span>
+        <span>{{ i18n.t("calendar.birthday.name") }}</span>
         <input [(ngModel)]="birthdayDraft.name" />
       </label>
       <label>
-        <span>Date (MM-JJ ou YYYY-MM-JJ)</span>
-        <input [(ngModel)]="birthdayDraft.date" placeholder="06-14" />
+        <span>{{ i18n.t("calendar.birthday.date") }}</span>
+        <input [(ngModel)]="birthdayDraft.date" [placeholder]="i18n.t('calendar.birthday.datePlaceholder')" />
       </label>
       <label>
-        <span>Année (optionnel)</span>
+        <span>{{ i18n.t("calendar.birthday.year") }}</span>
         <input type="number" [(ngModel)]="birthdayDraft.year" />
       </label>
       <label>
-        <span>Relation</span>
+        <span>{{ i18n.t("calendar.birthday.relation") }}</span>
         <input [(ngModel)]="birthdayDraft.relation" />
       </label>
       <label class="wide">
-        <span>Notes</span>
+        <span>{{ i18n.t("calendar.form.notes") }}</span>
         <textarea rows="3" [(ngModel)]="birthdayDraft.notes"></textarea>
       </label>
       <label>
-        <span>Rappel (jours avant)</span>
+        <span>{{ i18n.t("calendar.birthday.reminderDays") }}</span>
         <input type="number" min="0" [(ngModel)]="birthdayDraft.reminderDaysBefore" />
       </label>
     </div>
     <div class="dialog-actions">
-      <button class="btn primary" (click)="saveBirthday()">Enregistrer</button>
-      <button class="btn ghost" *ngIf="birthdayEditing" (click)="deleteBirthday(birthdayEditing)">Supprimer</button>
+      <button class="btn primary" (click)="saveBirthday()">{{ i18n.t("common.save") }}</button>
+      <button class="btn ghost" *ngIf="birthdayEditing" (click)="deleteBirthday(birthdayEditing)">{{ i18n.t("common.delete") }}</button>
     </div>
   </div>
 </div>

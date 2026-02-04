@@ -10,14 +10,28 @@ const PROFILE_KEY = "pc_profile";
 
 const defaultProfile: ProfileState = {
   displayName: "",
+  firstName: "",
+  lastName: "",
   username: "",
   bio: "",
   avatarUrl: ""
 };
 
 type MeProfile = {
+  user?: {
+    displayName?: string;
+    firstName?: string;
+    lastName?: string;
+    username?: string;
+    bio?: string;
+    avatarUrl?: string;
+  };
   displayName?: string;
+  firstName?: string;
+  lastName?: string;
   username?: string;
+  bio?: string;
+  avatarUrl?: string;
 };
 
 @Injectable({ providedIn: "root" })
@@ -29,11 +43,14 @@ export class UserProfileService {
     this.api.me().pipe(catchError(() => of(null))).subscribe((me) => {
       if (!me) return;
       const profile = me as unknown as MeProfile;
-      const next = {
-        ...this.profileSubject.value,
-        displayName: profile.displayName || this.profileSubject.value.displayName,
-        username: profile.username || this.profileSubject.value.username
-      };
+      const source = profile.user ?? profile;
+      const next = { ...this.profileSubject.value };
+      if (source.displayName !== undefined) next.displayName = source.displayName;
+      if (source.firstName !== undefined) next.firstName = source.firstName;
+      if (source.lastName !== undefined) next.lastName = source.lastName;
+      if (source.username !== undefined) next.username = source.username;
+      if (source.bio !== undefined) next.bio = source.bio;
+      if (source.avatarUrl !== undefined) next.avatarUrl = source.avatarUrl;
       this.setProfile(next, false);
     });
   }

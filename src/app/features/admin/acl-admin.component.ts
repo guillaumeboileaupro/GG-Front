@@ -1,21 +1,13 @@
 import { CommonModule } from "@angular/common";
 import { Component, OnInit } from "@angular/core";
 import { ApiService } from "../../core/api/api.service";
+import { I18nService } from "../../core/utils/i18n.service";
 
 @Component({
   selector: "acl-admin",
   standalone: true,
   imports: [CommonModule],
-  template: `
-    <div class="panel">
-      <h3>ACL</h3>
-      <div *ngIf="unavailable" class="empty">Non disponible</div>
-      <ul *ngIf="!unavailable">
-        <li *ngFor="let rule of acl">{{ rule.name || rule.id || rule }}</li>
-        <li *ngIf="!acl.length" class="empty">Aucune règle</li>
-      </ul>
-    </div>
-  `,
+  templateUrl: './acl-admin.component.html',
   styles: [
     `
       .panel {
@@ -48,7 +40,7 @@ export class AclAdminComponent implements OnInit {
   acl: Array<Record<string, unknown> | string> = [];
   unavailable = false;
 
-  constructor(private api: ApiService) {}
+  constructor(private api: ApiService, public i18n: I18nService) {}
 
   ngOnInit(): void {
     this.api.listAcl().subscribe({

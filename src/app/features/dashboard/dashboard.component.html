@@ -10,7 +10,7 @@
       <div class="drive-search">
         <input
           type="search"
-          placeholder="Rechercher dans Drive"
+          [placeholder]="i18n.t('dashboard.search.placeholder')"
           [(ngModel)]="searchTerm"
           (input)="onSearchChange()"
         />
@@ -19,37 +19,47 @@
       <div class="filters">
         <div class="chip-group">
           <button class="btn chip" (click)="openMenu('type'); $event.stopPropagation()">
-            Type <span class="value">{{ selectedType.label }}</span> ▾
+            {{ i18n.t("dashboard.filter.type.label") }} <span class="value">{{ i18n.t(selectedType.labelKey) }}</span> ▾
           </button>
           <ui-menu [open]="menuOpen === 'type'" class="chip-menu">
-            <ui-menu-item *ngFor="let option of typeOptions" (select)="selectType(option)">{{ option.label }}</ui-menu-item>
+            <ui-menu-item *ngFor="let option of typeOptions" (select)="selectType(option)">
+              {{ i18n.t(option.labelKey) }}
+            </ui-menu-item>
           </ui-menu>
         </div>
 
         <div class="chip-group">
           <button class="btn chip" (click)="openMenu('contacts'); $event.stopPropagation()">
-            Contacts <span class="value">{{ selectedContact.label }}</span> ▾
+            {{ i18n.t("dashboard.filter.contacts.label") }}
+            <span class="value">{{ i18n.t(selectedContact.labelKey) }}</span> ▾
           </button>
           <ui-menu [open]="menuOpen === 'contacts'" class="chip-menu">
-            <ui-menu-item *ngFor="let option of contactOptions" (select)="selectContact(option)">{{ option.label }}</ui-menu-item>
+            <ui-menu-item *ngFor="let option of contactOptions" (select)="selectContact(option)">
+              {{ i18n.t(option.labelKey) }}
+            </ui-menu-item>
           </ui-menu>
         </div>
 
         <div class="chip-group">
           <button class="btn chip" (click)="openMenu('date'); $event.stopPropagation()">
-            Date de modification <span class="value">{{ selectedDate.label }}</span> ▾
+            {{ i18n.t("dashboard.filter.date.label") }} <span class="value">{{ i18n.t(selectedDate.labelKey) }}</span> ▾
           </button>
           <ui-menu [open]="menuOpen === 'date'" class="chip-menu">
-            <ui-menu-item *ngFor="let option of dateOptions" (select)="selectDate(option)">{{ option.label }}</ui-menu-item>
+            <ui-menu-item *ngFor="let option of dateOptions" (select)="selectDate(option)">
+              {{ i18n.t(option.labelKey) }}
+            </ui-menu-item>
           </ui-menu>
         </div>
 
         <div class="chip-group">
           <button class="btn chip" (click)="openMenu('location'); $event.stopPropagation()">
-            Emplacement <span class="value">{{ selectedLocation.label }}</span> ▾
+            {{ i18n.t("dashboard.filter.location.label") }}
+            <span class="value">{{ i18n.t(selectedLocation.labelKey) }}</span> ▾
           </button>
           <ui-menu [open]="menuOpen === 'location'" class="chip-menu">
-            <ui-menu-item *ngFor="let option of locationOptions" (select)="selectDriveLocation(option)">{{ option.label }}</ui-menu-item>
+            <ui-menu-item *ngFor="let option of locationOptions" (select)="selectDriveLocation(option)">
+              {{ i18n.t(option.labelKey) }}
+            </ui-menu-item>
           </ui-menu>
         </div>
       </div>
@@ -59,22 +69,22 @@
           <div class="banner-title">{{ errorFriendly }}</div>
         </div>
         <div class="banner-actions">
-          <button class="btn ghost" (click)="loadSuggested()">Reessayer</button>
+          <button class="btn ghost" (click)="loadSuggested()">{{ i18n.t("common.retry") }}</button>
         </div>
       </div>
 
       <section class="suggested">
         <div class="suggested-header">
-          <h3>Fichiers suggérés</h3>
+          <h3>{{ i18n.t("dashboard.suggested.title") }}</h3>
         </div>
 
         <table class="suggested-table">
           <thead>
             <tr>
-              <th>Nom</th>
-              <th>Raison de la suggestion</th>
-              <th>Propriétaire</th>
-              <th>Emplacement</th>
+              <th>{{ i18n.t("dashboard.table.name") }}</th>
+              <th>{{ i18n.t("dashboard.table.reason") }}</th>
+              <th>{{ i18n.t("dashboard.table.owner") }}</th>
+              <th>{{ i18n.t("dashboard.table.location") }}</th>
               <th class="menu-col"></th>
             </tr>
           </thead>
@@ -82,23 +92,23 @@
             <tr *ngFor="let item of suggested" (click)="openItem(item)">
               <td class="name-cell">
                 <span class="material-symbols-rounded icon">{{ fileIcon(item) }}</span>
-                <span class="name">{{ item.name }}</span>
+                <span class="name" [title]="displayName(item.name)">{{ displayName(item.name) }}</span>
               </td>
               <td class="reason">{{ reason(item) }}</td>
               <td class="owner">
                 <span class="avatar">{{ ownerInitial() }}</span>
                 <span>{{ ownerLabel() }}</span>
               </td>
-              <td class="location">Mon Drive</td>
+              <td class="location">{{ i18n.t("dashboard.location.drive") }}</td>
               <td class="menu-col">
                 <div class="row-menu-wrap">
                   <button class="btn row-menu" (click)="openRowMenu(item.id, $event)">⋮</button>
                   <ui-menu [open]="rowMenuOpen === item.id" class="row-menu-panel">
-                    <ui-menu-item (select)="openItem(item)">Ouvrir</ui-menu-item>
-                    <ui-menu-item (select)="download(item)">Télécharger</ui-menu-item>
-                    <ui-menu-item (select)="share(item)">Partager</ui-menu-item>
-                    <ui-menu-item (select)="rename(item)">Renommer</ui-menu-item>
-                    <ui-menu-item (select)="delete(item)">Supprimer</ui-menu-item>
+                    <ui-menu-item (select)="openItem(item)">{{ i18n.t("common.open") }}</ui-menu-item>
+                    <ui-menu-item (select)="download(item)">{{ i18n.t("common.download") }}</ui-menu-item>
+                    <ui-menu-item (select)="share(item)">{{ i18n.t("common.share") }}</ui-menu-item>
+                    <ui-menu-item (select)="rename(item)">{{ i18n.t("common.rename") }}</ui-menu-item>
+                    <ui-menu-item (select)="delete(item)">{{ i18n.t("common.delete") }}</ui-menu-item>
                   </ui-menu>
                 </div>
               </td>
@@ -106,13 +116,13 @@
           </tbody>
           <tbody *ngIf="!suggested.length">
             <tr class="empty-row">
-              <td colspan="5">Aucun fichier suggéré</td>
+              <td colspan="5">{{ i18n.t("dashboard.table.empty") }}</td>
             </tr>
           </tbody>
         </table>
 
         <div class="table-footer">
-          <button class="btn ghost" (click)="loadSuggested()">Voir plus</button>
+          <button class="btn ghost" (click)="loadSuggested()">{{ i18n.t("common.viewMore") }}</button>
         </div>
       </section>
     </div>

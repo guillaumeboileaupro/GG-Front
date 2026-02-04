@@ -6,28 +6,46 @@
     <div class="header-right">
       <label class="trash-toggle">
         <input type="checkbox" [checked]="showTrash" (change)="toggleTrash()" />
-        <span>Corbeille</span>
+        <span>{{ i18n.t("drive.trash") }}</span>
       </label>
+      <div class="view-toggle" role="group" [attr.aria-label]="i18n.t('drive.view.label')">
+        <button
+          class="btn ghost icon-toggle"
+          [class.active]="viewMode === 'list'"
+          (click)="setView('list')"
+          [attr.aria-label]="i18n.t('drive.view.list')"
+        >
+          <span class="material-symbols-rounded">view_list</span>
+        </button>
+        <button
+          class="btn ghost icon-toggle"
+          [class.active]="viewMode === 'grid'"
+          (click)="setView('grid')"
+          [attr.aria-label]="i18n.t('drive.view.grid')"
+        >
+          <span class="material-symbols-rounded">grid_view</span>
+        </button>
+      </div>
       <div class="new-menu">
-        <ui-button variant="primary" (click)="toggleFab()">+ Nouveau</ui-button>
+        <ui-button variant="primary" (click)="toggleFab()">{{ i18n.t("drive.new") }}</ui-button>
         <ui-menu [open]="fabOpen" class="fab-menu">
-          <ui-menu-item (select)="createFolder(); closeFab()">Nouveau dossier</ui-menu-item>
-          <ui-menu-item (select)="closeFab(); openFilePicker()">Importer un fichier</ui-menu-item>
+          <ui-menu-item (select)="createFolder(); closeFab()">{{ i18n.t("drive.newFolder") }}</ui-menu-item>
+          <ui-menu-item (select)="closeFab(); openFilePicker()">{{ i18n.t("drive.importFile") }}</ui-menu-item>
         </ui-menu>
         <input #fileInput type="file" class="hidden" multiple (change)="onUpload($event.target?.files || [])" />
       </div>
     </div>
   </header>
 
-  <div class="banner" *ngIf="shareLink">
-    <div class="banner-main">
-      <div class="banner-title">Lien de partage</div>
-      <div class="banner-sub">{{ shareTargetName }}</div>
+    <div class="banner" *ngIf="shareLink">
+      <div class="banner-main">
+        <div class="banner-title">{{ i18n.t("drive.share.title") }}</div>
+      <div class="banner-sub">{{ displayName(shareTargetName) }}</div>
       <input class="share-link" [value]="shareLink" readonly />
     </div>
     <div class="banner-actions">
-      <button class="btn ghost" (click)="copyShareLink()">Copier</button>
-      <button class="btn ghost" (click)="closeShare()">Fermer</button>
+      <button class="btn ghost" (click)="copyShareLink()">{{ i18n.t("common.copy") }}</button>
+      <button class="btn ghost" (click)="closeShare()">{{ i18n.t("common.close") }}</button>
     </div>
   </div>
 
@@ -36,12 +54,12 @@
       <div class="banner-title">{{ errorFriendly }}</div>
     </div>
     <div class="banner-actions">
-      <button class="btn ghost" (click)="loadFiles()">Reessayer</button>
+      <button class="btn ghost" (click)="loadFiles()">{{ i18n.t("common.retry") }}</button>
     </div>
   </div>
 
   <div class="upload-progress" *ngIf="uploading">
-    <span>Upload en cours... {{ uploadProgress }}%</span>
+    <span>{{ i18n.t("drive.uploading", undefined, { percent: uploadProgress }) }}</span>
     <ui-progress [value]="uploadProgress"></ui-progress>
   </div>
 
@@ -52,32 +70,33 @@
     (dragover)="onRootDragOver($event)"
     (drop)="onRootDrop($event)"
   >
-    <button class="btn ghost folder-chip"
-      *ngFor="let folder of folders"
-      [class.active]="selectedFolderId === folder.id"
-      [class.drop-active]="dragOverFolderId === folder.id"
+      <button class="btn ghost folder-chip"
+        *ngFor="let folder of folders"
+        [class.active]="selectedFolderId === folder.id"
+        [class.drop-active]="dragOverFolderId === folder.id"
       (dragover)="onFolderDragOver($event, folder)"
       (dragleave)="onFolderDragLeave(folder)"
       (drop)="onFolderDrop($event, folder)"
       (dblclick)="onFolderSelected(folder)"
     >
       <span class="material-symbols-rounded icon">folder</span>
-      <span class="label">{{ folder.name }}</span>
+      <span class="label">{{ displayName(folder.name) }}</span>
     </button>
   </div>
 
   <div class="table-shell">
     <div class="selection-bar" *ngIf="hasSelection()">
-      <div class="selection-count">{{ selectedIds.size }} selectionne(s)</div>
+      <div class="selection-count">{{ i18n.t("drive.selection.count", undefined, { count: selectedIds.size }) }}</div>
       <div class="selection-actions">
-        <button class="btn ghost" (click)="selectedFiles().forEach(downloadFile.bind(this))">Telecharger</button>
-        <button class="btn ghost" (click)="shareSelected()">Partager</button>
-        <button class="btn ghost" (click)="selectedFiles().forEach(deleteFile.bind(this))">Supprimer</button>
-        <button class="btn ghost link" (click)="clearSelection()">Annuler la selection</button>
+        <button class="btn ghost" (click)="selectedFiles().forEach(downloadFile.bind(this))">{{ i18n.t("common.download") }}</button>
+        <button class="btn ghost" (click)="shareSelected()">{{ i18n.t("common.share") }}</button>
+        <button class="btn ghost" (click)="selectedFiles().forEach(deleteFile.bind(this))">{{ i18n.t("common.delete") }}</button>
+        <button class="btn ghost link" (click)="clearSelection()">{{ i18n.t("drive.selection.clear") }}</button>
       </div>
     </div>
 
     <file-table
+      *ngIf="viewMode === 'list'"
       [files]="files"
       [selectedIds]="selectedIds"
       [showTrash]="showTrash"
@@ -97,5 +116,27 @@
       (emptyCreateFolder)="createFolder()"
       (emptyUpload)="openFilePicker()"
     ></file-table>
+
+    <file-grid
+      *ngIf="viewMode === 'grid'"
+      [files]="files"
+      [selectedIds]="selectedIds"
+      [showTrash]="showTrash"
+      [loading]="loading"
+      [showEmptyCta]="isEmptyState()"
+      [highlightId]="highlightId"
+      (download)="downloadFile($event)"
+      (delete)="deleteFile($event)"
+      (restore)="restoreFile($event)"
+      (toggleSelect)="onToggleSelection($event)"
+      (open)="onOpen($event)"
+      (openInPhotos)="openInPhotos($event)"
+      (share)="shareFile($event)"
+      (rename)="renameFile($event)"
+      (dragStart)="onFileDragStart($event)"
+      (dragEnd)="onFileDragEnd()"
+      (emptyCreateFolder)="createFolder()"
+      (emptyUpload)="openFilePicker()"
+    ></file-grid>
   </div>
 </section>

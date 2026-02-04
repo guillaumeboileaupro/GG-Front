@@ -1,44 +1,49 @@
 <div class="register-page">
   <div class="panel">
     <div class="header">
-      <div class="subtitle">Bienvenue</div>
-      <h1>Créer un compte</h1>
-      <p class="hint">Utilise ton email admin si tu veux les droits administrateur.</p>
+      <div class="subtitle">{{ i18n.t("auth.register.welcome") }}</div>
+      <h1>{{ i18n.t("auth.register.title") }}</h1>
+      <p class="hint">{{ i18n.t("auth.register.hint") }}</p>
     </div>
 
     <div class="error" *ngIf="error">{{ error }}</div>
 
     <form [formGroup]="form" (ngSubmit)="submit()" class="register-form">
       <div class="grid2">
-        <label class="field">Prénom
+        <label class="field">{{ i18n.t("auth.field.firstName") }}
           <input type="text" formControlName="firstName" autocomplete="given-name" />
         </label>
-        <label class="field">Nom
+        <label class="field">{{ i18n.t("auth.field.lastName") }}
           <input type="text" formControlName="lastName" autocomplete="family-name" />
         </label>
       </div>
 
-      <label class="field">Pseudo *
+      <label class="field">{{ i18n.t("auth.field.displayName") }} *
         <input type="text" formControlName="displayName" autocomplete="nickname" />
       </label>
 
-      <label class="field">Email *
-        <input type="email" formControlName="email" placeholder="admin@example.com" autocomplete="email" />
+      <label class="field">{{ i18n.t("auth.field.email") }} *
+        <input type="email" formControlName="email" [placeholder]="i18n.t('auth.placeholder.email')" autocomplete="email" />
       </label>
 
-      <label class="field">Téléphone
+      <label class="field">{{ i18n.t("auth.field.phone") }}
         <input type="tel" formControlName="phone" autocomplete="tel" />
       </label>
 
       <div class="grid2">
-        <label class="field">Mot de passe *
+        <label class="field">{{ i18n.t("auth.field.password") }} *
           <div class="password-field">
             <input
               [type]="showPassword ? 'text' : 'password'"
               formControlName="password"
               autocomplete="new-password"
             />
-            <button type="button" class="btn toggle" (click)="togglePassword('password')" aria-label="Afficher/Masquer le mot de passe">
+            <button
+              type="button"
+              class="btn toggle"
+              (click)="togglePassword('password')"
+              [attr.aria-label]="i18n.t('auth.action.togglePassword')"
+            >
               <svg *ngIf="!showPassword" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/>
                 <circle cx="12" cy="12" r="3"/>
@@ -50,14 +55,19 @@
             </button>
           </div>
         </label>
-        <label class="field">Confirmer *
+        <label class="field">{{ i18n.t("auth.field.confirmPassword") }} *
           <div class="password-field">
             <input
               [type]="showConfirm ? 'text' : 'password'"
               formControlName="confirmPassword"
               autocomplete="new-password"
             />
-            <button type="button" class="btn toggle" (click)="togglePassword('confirm')" aria-label="Afficher/Masquer la confirmation">
+            <button
+              type="button"
+              class="btn toggle"
+              (click)="togglePassword('confirm')"
+              [attr.aria-label]="i18n.t('auth.action.toggleConfirm')"
+            >
               <svg *ngIf="!showConfirm" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/>
                 <circle cx="12" cy="12" r="3"/>
@@ -72,11 +82,11 @@
       </div>
 
       <button class="btn primary" type="submit" [disabled]="loading">
-        {{ loading ? "Création..." : "Créer le compte" }}
+        {{ loading ? i18n.t("auth.register.loading") : i18n.t("auth.register.submit") }}
       </button>
 
       <div class="links">
-        <a routerLink="/login" class="small-link">Retour à la connexion</a>
+        <a routerLink="/login" class="small-link">{{ i18n.t("auth.register.backToLogin") }}</a>
       </div>
     </form>
 

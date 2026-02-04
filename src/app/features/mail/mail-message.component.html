@@ -1,12 +1,12 @@
 <div *ngIf="message; else none">
   <div class="meta">
-    <div><strong>De:</strong> {{ message?.from }}</div>
-    <div><strong>À:</strong> {{ message?.to }}</div>
-    <div><strong>Sujet:</strong> {{ message?.subject }}</div>
+    <div><strong>{{ i18n.t("mail.message.from") }}:</strong> {{ message?.from }}</div>
+    <div><strong>{{ i18n.t("mail.message.to") }}:</strong> {{ message?.to }}</div>
+    <div><strong>{{ i18n.t("mail.message.subject") }}:</strong> {{ message?.subject }}</div>
   </div>
   <div class="body" [innerText]="message?.body"></div>
 </div>
 
 <ng-template #none>
-  <div class="empty">Aucun message sélectionné</div>
+  <div class="empty">{{ i18n.t("mail.message.empty") }}</div>
 </ng-template>

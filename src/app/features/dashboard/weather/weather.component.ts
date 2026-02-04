@@ -1,5 +1,6 @@
 import { Component, OnDestroy, OnInit } from "@angular/core";
 import { DomSanitizer, SafeHtml } from "@angular/platform-browser";
+import { Subscription } from "rxjs";
 import { WEATHER_ICON_SVG, WeatherIconKey } from "./weather-icons";
 import {
   WeatherCity,
@@ -12,6 +13,7 @@ import {
 import { CommonModule } from "@angular/common";
 import { FormsModule } from "@angular/forms";
 import { SnackbarService } from "../../../core/ui/snackbar.service";
+import { I18nService } from "../../../core/utils/i18n.service";
 
 @Component({
   selector: "app-weather-card",
@@ -26,11 +28,11 @@ export class WeatherComponent implements OnInit, OnDestroy {
   current: WeatherForecast["current"] | null = null;
   hourly: WeatherHourlyItem[] = [];
   daily: WeatherDailyItem[] = [];
-  locationLabel = "Position actuelle";
+  locationLabel = "";
   timezone = "UTC";
   localTimeLabel = "";
   iconKey: WeatherIconKey = "cloudy";
-  iconLabel = "Météo";
+  iconLabel = "";
   readonly WEATHER_ICON_SVG = WEATHER_ICON_SVG;
   sunriseLabel = "";
   sunsetLabel = "";
@@ -47,6 +49,7 @@ export class WeatherComponent implements OnInit, OnDestroy {
   selected?: WeatherCity;
   private clockTimer?: number;
   private searchTimer?: number;
+  private localeSub?: Subscription;
 
 
   private iconCache: Record<string, SafeHtml> = {};
@@ -54,21 +57,25 @@ export class WeatherComponent implements OnInit, OnDestroy {
   constructor(
     private weather: WeatherService,
     private snack: SnackbarService,
-    private sanitizer: DomSanitizer
+    private sanitizer: DomSanitizer,
+    public i18n: I18nService
   ) {}
 
   ngOnInit(): void {
     this.loadStorage();
+    this.updateLocale();
     if (this.selected) {
       this.loadForCity(this.selected);
     } else {
       this.useCurrentLocation();
     }
+    this.localeSub = this.i18n.locale$.subscribe(() => this.updateLocale());
   }
 
   ngOnDestroy(): void {
     if (this.clockTimer) window.clearInterval(this.clockTimer);
     if (this.searchTimer) window.clearTimeout(this.searchTimer);
+    this.localeSub?.unsubscribe();
   }
 
   openPicker() {
@@ -85,7 +92,7 @@ export class WeatherComponent implements OnInit, OnDestroy {
 
   useCurrentLocation() {
     if (!navigator.geolocation) {
-      this.error = "Géolocalisation non disponible.";
+      this.error = this.i18n.t("weather.error.geoUnavailable");
       return;
     }
     this.loading = true;
@@ -96,7 +103,7 @@ export class WeatherComponent implements OnInit, OnDestroy {
       },
       () => {
         this.loading = false;
-        this.error = "Autorisation de géolocalisation refusée.";
+        this.error = this.i18n.t("weather.error.geoDenied");
       },
       { enableHighAccuracy: this.highAccuracy, timeout: this.highAccuracy ? 15000 : 8000 }
     );
@@ -121,15 +128,15 @@ export class WeatherComponent implements OnInit, OnDestroy {
   searchCity(query: string) {
     this.searchLoading = true;
     this.searchError = "";
-    this.weather.searchCity(query).subscribe({
+    this.weather.searchCity(query, this.i18n.getLocale()).subscribe({
       next: (items) => {
         this.suggestions = items || [];
         this.searchLoading = false;
-        if (!items.length) this.searchError = "Ville introuvable.";
+        if (!items.length) this.searchError = this.i18n.t("weather.error.cityNotFound");
       },
       error: () => {
         this.searchLoading = false;
-        this.searchError = "Recherche indisponible.";
+        this.searchError = this.i18n.t("weather.error.searchUnavailable");
       }
     });
   }
@@ -147,10 +154,10 @@ export class WeatherComponent implements OnInit, OnDestroy {
     const exists = this.favorites.find((item) => item.lat === city.lat && item.lon === city.lon);
     if (exists) {
       this.favorites = this.favorites.filter((item) => !(item.lat === city.lat && item.lon === city.lon));
-      this.snack.show("Retiré des favoris", "info");
+      this.snack.show(this.i18n.t("weather.status.favoriteRemoved"), "info");
     } else {
       this.favorites = [...this.favorites, city];
-      this.snack.show("Ajouté aux favoris", "success");
+      this.snack.show(this.i18n.t("weather.status.favoriteAdded"), "success");
     }
     this.saveStorage();
   }
@@ -179,25 +186,25 @@ export class WeatherComponent implements OnInit, OnDestroy {
         },
         error: () => {
           this.loading = false;
-          this.error = "Météo indisponible.";
+          this.error = this.i18n.t("weather.error.unavailable");
         }
       });
     };
 
     if (resolveCity) {
-      this.weather.reverseGeocode(lat, lon).subscribe({
+      this.weather.reverseGeocode(lat, lon, this.i18n.getLocale()).subscribe({
         next: (city) => {
           if (city) {
             this.selected = city;
             this.locationLabel = this.formatCity(city);
             this.persistRecent(city);
           } else {
-            this.locationLabel = "Position actuelle";
+            this.locationLabel = this.currentLocationLabel();
           }
           load();
         },
         error: () => {
-          this.locationLabel = "Position actuelle";
+          this.locationLabel = this.currentLocationLabel();
           load();
         }
       });
@@ -226,23 +233,36 @@ export class WeatherComponent implements OnInit, OnDestroy {
   }
 
   mapWeatherCode(code?: number, isDay?: boolean): { icon: WeatherIconKey; label: string } {
-    if (code === undefined || code === null) return { icon: "cloudy" as WeatherIconKey, label: "Météo" };
+    if (code === undefined || code === null) {
+      return { icon: "cloudy" as WeatherIconKey, label: this.i18n.t("weather.condition.unknown") };
+    }
     if ([0].includes(code)) {
-      return { icon: isDay === false ? "clear-night" : "clear", label: isDay === false ? "Nuit claire" : "Ciel dégagé" };
+      return {
+        icon: isDay === false ? "clear-night" : "clear",
+        label: this.i18n.t(isDay === false ? "weather.condition.clearNight" : "weather.condition.clearDay")
+      };
     }
     if ([1, 2].includes(code)) {
       return {
         icon: isDay === false ? "partly-cloudy-night" : "partly-cloudy",
-        label: isDay === false ? "Nuit partiellement nuageuse" : "Peu nuageux"
+        label: this.i18n.t(isDay === false ? "weather.condition.partlyCloudyNight" : "weather.condition.partlyCloudy")
       };
     }
-    if ([3].includes(code)) return { icon: "cloudy" as WeatherIconKey, label: "Nuageux" };
-    if ([45, 48].includes(code)) return { icon: "fog" as WeatherIconKey, label: "Brouillard" };
-    if ([51, 53, 55, 56, 57].includes(code)) return { icon: "drizzle" as WeatherIconKey, label: "Bruine" };
-    if ([61, 63, 65, 66, 67, 80, 81, 82].includes(code)) return { icon: "rain" as WeatherIconKey, label: "Pluie" };
-    if ([71, 73, 75, 77].includes(code)) return { icon: "snow" as WeatherIconKey, label: "Neige" };
-    if ([95, 96, 99].includes(code)) return { icon: "thunderstorm" as WeatherIconKey, label: "Orage" };
-    return { icon: "cloudy" as WeatherIconKey, label: "Météo" };
+    if ([3].includes(code)) return { icon: "cloudy" as WeatherIconKey, label: this.i18n.t("weather.condition.cloudy") };
+    if ([45, 48].includes(code)) return { icon: "fog" as WeatherIconKey, label: this.i18n.t("weather.condition.fog") };
+    if ([51, 53, 55, 56, 57].includes(code)) {
+      return { icon: "drizzle" as WeatherIconKey, label: this.i18n.t("weather.condition.drizzle") };
+    }
+    if ([61, 63, 65, 66, 67, 80, 81, 82].includes(code)) {
+      return { icon: "rain" as WeatherIconKey, label: this.i18n.t("weather.condition.rain") };
+    }
+    if ([71, 73, 75, 77].includes(code)) {
+      return { icon: "snow" as WeatherIconKey, label: this.i18n.t("weather.condition.snow") };
+    }
+    if ([95, 96, 99].includes(code)) {
+      return { icon: "thunderstorm" as WeatherIconKey, label: this.i18n.t("weather.condition.thunderstorm") };
+    }
+    return { icon: "cloudy" as WeatherIconKey, label: this.i18n.t("weather.condition.unknown") };
   }
 
   iconSvg() {
@@ -257,7 +277,7 @@ export class WeatherComponent implements OnInit, OnDestroy {
   }
 
   formatCity(city: WeatherCity) {
-    if (!city) return "Position actuelle";
+    if (!city) return this.currentLocationLabel();
     const parts = [city.name];
     if (city.admin1) parts.push(city.admin1);
     if (city.country) parts.push(city.country);
@@ -265,15 +285,15 @@ export class WeatherComponent implements OnInit, OnDestroy {
   }
 
   formatHour(time: string) {
-    return new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit" }).format(new Date(time));
+    return new Intl.DateTimeFormat(this.resolveLocale(), { hour: "2-digit", minute: "2-digit" }).format(new Date(time));
   }
 
   formatDay(time: string) {
-    return new Intl.DateTimeFormat("fr-FR", { weekday: "short" }).format(new Date(time));
+    return new Intl.DateTimeFormat(this.resolveLocale(), { weekday: "short" }).format(new Date(time));
   }
 
   formatTime(time: string) {
-    return new Intl.DateTimeFormat("fr-FR", {
+    return new Intl.DateTimeFormat(this.resolveLocale(), {
       timeZone: this.timezone,
       hour: "2-digit",
       minute: "2-digit"
@@ -296,17 +316,23 @@ export class WeatherComponent implements OnInit, OnDestroy {
     if (v >= 30) return "rain-mid";
     return "rain-low";
   }
+
+  formatRainChance(value: number) {
+    const rounded = Math.round(value);
+    return this.i18n.t("weather.rainChance", undefined, { value: rounded });
+  }
   
   meteoblueUrl() {
     const query = this.currentCoords
       ? `${this.currentCoords.lat.toFixed(4)},${this.currentCoords.lon.toFixed(4)}`
       : this.locationLabel || "meteo";
-    return `https://www.meteoblue.com/fr/meteo/search?query=${encodeURIComponent(query)}`;
-    }
+    const locale = this.i18n.getLocale() === "en" ? "en" : "fr";
+    return `https://www.meteoblue.com/${locale}/weather/search?query=${encodeURIComponent(query)}`;
+  }
 
   private startClock(timezone: string) {
     if (this.clockTimer) window.clearInterval(this.clockTimer);
-    const formatter = new Intl.DateTimeFormat("fr-FR", {
+    const formatter = new Intl.DateTimeFormat(this.resolveLocale(), {
       timeZone: timezone,
       hour: "2-digit",
       minute: "2-digit",
@@ -317,6 +343,24 @@ export class WeatherComponent implements OnInit, OnDestroy {
     const tick = () => (this.localTimeLabel = formatter.format(new Date()));
     tick();
     this.clockTimer = window.setInterval(tick, 60 * 1000);
+  }
+
+  private resolveLocale() {
+    return this.i18n.getLocale() === "en" ? "en-US" : "fr-FR";
+  }
+
+  private currentLocationLabel() {
+    return this.i18n.t("weather.location.current");
+  }
+
+  private updateLocale() {
+    this.locationLabel = this.selected ? this.formatCity(this.selected) : this.currentLocationLabel();
+    const mapped = this.mapWeatherCode(this.current?.weatherCode, this.current?.isDay);
+    this.iconKey = mapped.icon;
+    this.iconLabel = mapped.label;
+    if (this.timezone) {
+      this.startClock(this.timezone);
+    }
   }
 
   private loadStorage() {

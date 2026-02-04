@@ -1,0 +1,43 @@
+
+    <div class="section">
+      <h3>{{ i18n.t("settings.notifications.title") }}</h3>
+      <p class="muted">{{ i18n.t("settings.notifications.subtitle") }}</p>
+
+      <div class="toggle-list">
+        <label class="toggle">
+          <input type="checkbox" [(ngModel)]="state.email" (change)="save()" />
+          <span class="toggle-ui"></span>
+          <div>
+            <div class="label">{{ i18n.t("settings.notifications.email") }}</div>
+            <div class="desc">{{ i18n.t("settings.notifications.emailDesc") }}</div>
+          </div>
+        </label>
+        <label class="toggle">
+          <input type="checkbox" [(ngModel)]="state.system" (change)="save()" />
+          <span class="toggle-ui"></span>
+          <div>
+            <div class="label">{{ i18n.t("settings.notifications.system") }}</div>
+            <div class="desc">{{ i18n.t("settings.notifications.systemDesc") }}</div>
+          </div>
+        </label>
+        <label class="toggle">
+          <input type="checkbox" [(ngModel)]="state.calendar" (change)="save()" />
+          <span class="toggle-ui"></span>
+          <div>
+            <div class="label">{{ i18n.t("settings.notifications.calendar") }}</div>
+            <div class="desc">{{ i18n.t("settings.notifications.calendarDesc") }}</div>
+          </div>
+        </label>
+        <label class="toggle">
+          <input type="checkbox" [(ngModel)]="state.shares" (change)="save()" />
+          <span class="toggle-ui"></span>
+          <div>
+            <div class="label">{{ i18n.t("settings.notifications.shares") }}</div>
+            <div class="desc">{{ i18n.t("settings.notifications.sharesDesc") }}</div>
+          </div>
+        </label>
+      </div>
+
+      <div class="muted" *ngIf="status">{{ status }}</div>
+    </div>
+  

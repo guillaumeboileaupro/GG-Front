@@ -1,0 +1,115 @@
+
+    <div class="section">
+      <h3>{{ i18n.t("settings.advanced.title") }}</h3>
+      <p class="muted">{{ i18n.t("settings.advanced.subtitle") }}</p>
+
+      <div class="field-grid">
+        <label>
+          <span>{{ i18n.t("settings.advanced.language") }}</span>
+          <select [(ngModel)]="language" (change)="saveLanguage()">
+            <option value="fr">{{ i18n.t("settings.language.fr") }}</option>
+            <option value="en">{{ i18n.t("settings.language.en") }}</option>
+          </select>
+        </label>
+        <label>
+          <span>{{ i18n.t("settings.advanced.timezone") }}</span>
+          <select [(ngModel)]="timezone" (change)="saveTimezone()">
+            <option value="local">{{ i18n.t("settings.timezone.local") }}</option>
+            <option value="UTC">UTC</option>
+          </select>
+        </label>
+        <label>
+          <span>{{ i18n.t("settings.advanced.dateFormat") }}</span>
+          <select [(ngModel)]="dateFormat" (change)="saveDateFormat()">
+            <option value="dd/mm/yyyy">{{ i18n.t("settings.dateFormat.ddmmyyyy") }}</option>
+            <option value="mm/dd/yyyy">{{ i18n.t("settings.dateFormat.mmddyyyy") }}</option>
+            <option value="yyyy-mm-dd">{{ i18n.t("settings.dateFormat.yyyymmdd") }}</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="actions">
+        <button class="btn ghost" type="button" (click)="resetUi()">{{ i18n.t("settings.advanced.resetUi") }}</button>
+        <button class="btn danger" type="button" (click)="openReset()">{{ i18n.t("settings.advanced.resetApp") }}</button>
+      </div>
+
+      <div class="preview">
+        <span class="preview-label">{{ i18n.t("settings.advanced.preview") }}</span>
+        <span class="preview-value">{{ preview }}</span>
+      </div>
+
+      <div class="troubleshoot">
+        <div class="trouble-head">
+          <div>
+            <div class="trouble-title">{{ i18n.t("settings.advanced.troubleshoot") }}</div>
+            <div class="muted">{{ i18n.t("settings.advanced.troubleshootSubtitle") }}</div>
+          </div>
+          <div class="trouble-actions">
+            <button class="btn ghost" type="button" (click)="copyDoctor()">{{ i18n.t("settings.advanced.copyCommand") }}</button>
+            <button class="btn ghost" type="button" (click)="runDoctor()" [disabled]="doctorLoading">
+              {{ doctorLoading ? i18n.t("settings.advanced.diagnosticRunning") : i18n.t("settings.advanced.runDiagnostic") }}
+            </button>
+            <button class="btn ghost" type="button" (click)="toggleReport()">
+              {{
+                reportOpen
+                  ? i18n.t("settings.advanced.hideReport")
+                  : i18n.t("settings.advanced.showReport")
+              }}
+            </button>
+          </div>
+        </div>
+        <div class="trouble-cmd">make doctor</div>
+        <div class="muted" *ngIf="doctorMeta">
+          {{ i18n.t("settings.advanced.lastDiagnostic") }}:
+          {{ doctorMeta.ok ? i18n.t("settings.advanced.ok") : i18n.t("settings.advanced.ko") }} ·
+          {{ i18n.t("settings.advanced.code") }} {{ doctorMeta.exitCode }} · {{ doctorMeta.durationMs }} ms
+        </div>
+        <div class="muted error" *ngIf="doctorError">{{ doctorError }}</div>
+
+        <div class="api-check">
+          <div>
+            <div class="label">{{ i18n.t("settings.advanced.apiStatus") }}</div>
+            <div class="muted" *ngIf="healthLoading">{{ i18n.t("settings.advanced.apiChecking") }}</div>
+            <div class="muted" *ngIf="health && !healthLoading">
+              {{ health.status }} · {{ health.timestamp }}
+            </div>
+            <div class="muted error" *ngIf="healthError">{{ healthError }}</div>
+          </div>
+          <button class="btn ghost" type="button" (click)="checkApi()">{{ i18n.t("settings.advanced.check") }}</button>
+        </div>
+
+        <div *ngIf="reportOpen" class="report">
+          <textarea
+            rows="6"
+            [(ngModel)]="reportRaw"
+            (input)="parseReport()"
+            [placeholder]="i18n.t('settings.advanced.reportPlaceholder')"
+          ></textarea>
+
+          <div class="report-list" *ngIf="reportSections.length">
+            <div class="report-section" *ngFor="let section of reportSections">
+              <div class="report-title">{{ section.title }}</div>
+              <pre>{{ section.body }}</pre>
+            </div>
+          </div>
+          <div class="report-section" *ngIf="!reportSections.length && reportRaw">
+            <div class="report-title">{{ i18n.t("settings.advanced.rawOutput") }}</div>
+            <pre>{{ reportRaw }}</pre>
+          </div>
+        </div>
+        <div class="muted" *ngIf="status">{{ status }}</div>
+      </div>
+
+      <div class="modal" *ngIf="resetOpen">
+        <div class="modal-backdrop" (click)="closeReset()"></div>
+        <div class="modal-card" (click)="$event.stopPropagation()">
+          <h4>{{ i18n.t("settings.advanced.resetTitle") }}</h4>
+          <p class="muted">{{ i18n.t("settings.advanced.resetBody") }}</p>
+          <div class="modal-actions">
+            <button class="btn ghost" type="button" (click)="closeReset()">{{ i18n.t("common.cancel") }}</button>
+            <button class="btn danger" type="button" (click)="confirmReset()">{{ i18n.t("common.confirm") }}</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  

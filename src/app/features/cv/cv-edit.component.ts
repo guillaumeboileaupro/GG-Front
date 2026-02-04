@@ -4,6 +4,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from "@angular/forms";
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
 import { ApiService } from "../../core/api/api.service";
 import { CvDto } from "personal-cloud-shared";
+import { I18nService } from "../../core/utils/i18n.service";
 
 @Component({
   selector: "app-cv-edit",
@@ -26,7 +27,8 @@ export class CvEditComponent implements OnInit {
     private fb: FormBuilder,
     private route: ActivatedRoute,
     private api: ApiService,
-    private router: Router
+    private router: Router,
+    public i18n: I18nService
   ) {}
 
   ngOnInit(): void {
@@ -34,7 +36,7 @@ export class CvEditComponent implements OnInit {
     if (this.cvId) {
       this.api.getCv(this.cvId).subscribe({
         next: (cv) => this.form.patchValue(cv as CvDto),
-        error: (err) => (this.error = err.message || "Impossible de charger le CV")
+        error: (err) => (this.error = err.message || this.i18n.t("cv.error.loadFailed"))
       });
     }
   }
@@ -43,7 +45,7 @@ export class CvEditComponent implements OnInit {
     if (this.form.invalid) return;
     this.api.updateCv(this.cvId, this.form.getRawValue()).subscribe({
       next: () => this.router.navigateByUrl("/cv"),
-      error: (err) => (this.error = err.message || "Enregistrement impossible")
+      error: (err) => (this.error = err.message || this.i18n.t("cv.error.saveFailed"))
     });
   }
 }

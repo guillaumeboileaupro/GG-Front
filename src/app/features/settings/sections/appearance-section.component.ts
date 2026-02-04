@@ -3,48 +3,13 @@ import { CommonModule } from "@angular/common";
 import { FormsModule } from "@angular/forms";
 import { SettingsService } from "../services/settings.service";
 import { ThemeMode } from "../settings.model";
+import { I18nService } from "../../../core/utils/i18n.service";
 
 @Component({
   selector: "app-settings-appearance",
   standalone: true,
   imports: [CommonModule, FormsModule],
-  template: `
-    <div class="section">
-      <h3>Apparence</h3>
-      <p class="muted">Choisissez votre theme et vos preferences d'interface.</p>
-
-      <div class="theme-segment" role="group" aria-label="Theme">
-        <label class="segment" [class.active]="theme === 'light'">
-          <input type="radio" name="theme" value="light" [(ngModel)]="theme" (change)="applyTheme()" />
-          <span>Clair</span>
-        </label>
-        <label class="segment" [class.active]="theme === 'dark'">
-          <input type="radio" name="theme" value="dark" [(ngModel)]="theme" (change)="applyTheme()" />
-          <span>Sombre</span>
-        </label>
-        <label class="segment" [class.active]="theme === 'system'">
-          <input type="radio" name="theme" value="system" [(ngModel)]="theme" (change)="applyTheme()" />
-          <span>Systeme</span>
-        </label>
-      </div>
-
-      <div class="toggle-row">
-        <label class="toggle">
-          <input type="checkbox" [(ngModel)]="reducedMotion" (change)="applyMotion()" />
-          <span class="toggle-ui"></span>
-          <span>Animations reduites</span>
-        </label>
-      </div>
-
-      <div class="toggle-row">
-        <label class="toggle">
-          <input type="checkbox" [(ngModel)]="denseMode" (change)="applyDensity()" />
-          <span class="toggle-ui"></span>
-          <span>Interface dense</span>
-        </label>
-      </div>
-    </div>
-  `,
+  templateUrl: './appearance-section.component.html',
   styles: [
     `
       .section {
@@ -131,8 +96,9 @@ export class AppearanceSectionComponent {
   theme: ThemeMode = "system";
   reducedMotion = false;
   denseMode = false;
+  status = "";
 
-  constructor(private settings: SettingsService) {
+  constructor(private settings: SettingsService, public i18n: I18nService) {
     this.theme = this.settings.snapshot.theme;
     this.reducedMotion = this.settings.snapshot.reducedMotion;
     this.denseMode = this.settings.snapshot.denseMode;
@@ -140,13 +106,21 @@ export class AppearanceSectionComponent {
 
   applyTheme() {
     this.settings.setTheme(this.theme);
+    this.setStatus();
   }
 
   applyMotion() {
     this.settings.setReducedMotion(this.reducedMotion);
+    this.setStatus();
   }
 
   applyDensity() {
     this.settings.setDenseMode(this.denseMode);
+    this.setStatus();
+  }
+
+  private setStatus() {
+    this.status = this.i18n.t("settings.status.updated");
+    setTimeout(() => (this.status = ""), 2000);
   }
 }

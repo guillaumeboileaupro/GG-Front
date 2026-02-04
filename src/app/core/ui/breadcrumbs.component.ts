@@ -7,24 +7,7 @@ export type Crumb = { label: string; active?: boolean; id?: string | null; click
   selector: "ui-breadcrumbs",
   standalone: true,
   imports: [CommonModule],
-  template: `
-    <nav class="crumbs" aria-label="Fil d'ariane">
-      <ng-container *ngFor="let item of items; let last = last">
-        <button
-          class="btn crumb"
-          type="button"
-          *ngIf="!last && isClickable(item)"
-          (click)="navigate.emit(item)"
-        >
-          {{ item.label }}
-        </button>
-        <span class="crumb" [class.active]="item.active || last" *ngIf="last || !isClickable(item)">
-          {{ item.label }}
-        </span>
-        <span class="sep" *ngIf="!last">/</span>
-      </ng-container>
-    </nav>
-  `,
+  templateUrl: './breadcrumbs.component.html',
   styles: [
     `
       .crumbs {

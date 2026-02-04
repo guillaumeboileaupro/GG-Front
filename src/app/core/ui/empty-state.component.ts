@@ -5,14 +5,7 @@ import { Component, Input } from "@angular/core";
   selector: "ui-empty-state",
   standalone: true,
   imports: [CommonModule],
-  template: `
-    <div class="empty">
-      <div class="icon material-symbols-rounded">cloud</div>
-      <div class="title">{{ title }}</div>
-      <div class="desc" *ngIf="description">{{ description }}</div>
-      <ng-content></ng-content>
-    </div>
-  `,
+  templateUrl: './empty-state.component.html',
   styles: [
     `
       .empty {
@@ -38,6 +31,6 @@ import { Component, Input } from "@angular/core";
   ]
 })
 export class EmptyStateComponent {
-  @Input() title = "Aucun élément";
+  @Input() title = "";
   @Input() description?: string;
 }

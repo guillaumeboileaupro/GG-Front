@@ -1,22 +1,24 @@
 <section>
   <div class="header">
-    <h2>CV / Portfolio</h2>
-    <button class="btn ghost" (click)="create()">Nouveau CV</button>
+    <h2>{{ i18n.t("cv.title") }}</h2>
+    <button class="btn ghost" (click)="create()">{{ i18n.t("cv.action.new") }}</button>
   </div>
 
-  <div *ngIf="unavailable" class="empty">Non disponible</div>
+  <div *ngIf="unavailable" class="empty">{{ i18n.t("cv.unavailable") }}</div>
 
   <div class="list" *ngIf="!unavailable">
     <article class="cv" *ngFor="let cv of items">
       <div>
         <div class="title">{{ cv.title }}</div>
-        <div class="meta">Public: {{ cv.isPublic ? "Oui" : "Non" }}</div>
+        <div class="meta">{{ i18n.t("cv.publicLabel") }}: {{ cv.isPublic ? i18n.t("common.yes") : i18n.t("common.no") }}</div>
       </div>
       <div class="actions">
-        <button class="btn ghost" (click)="edit(cv)">Éditer</button>
-        <button class="btn ghost" (click)="toggle(cv)">{{ cv.isPublic ? "Rendre privé" : "Rendre public" }}</button>
+        <button class="btn ghost" (click)="edit(cv)">{{ i18n.t("common.edit") }}</button>
+        <button class="btn ghost" (click)="toggle(cv)">
+          {{ cv.isPublic ? i18n.t("cv.action.makePrivate") : i18n.t("cv.action.makePublic") }}
+        </button>
       </div>
     </article>
-    <div *ngIf="!items.length" class="empty">Aucun CV</div>
+    <div *ngIf="!items.length" class="empty">{{ i18n.t("cv.empty") }}</div>
   </div>
 </section>

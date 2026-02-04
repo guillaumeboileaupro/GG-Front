@@ -1,38 +1,38 @@
 <section class="raw-shell">
   <div class="raw-header">
     <div>
-      <div class="eyebrow">Développement RAW</div>
+      <div class="eyebrow">{{ i18n.t("raw.title") }}</div>
       <h2 *ngIf="photo as p">{{ p.originalName || p.filename || p.id }}</h2>
     </div>
     <div class="header-actions">
-      <button class="btn ghost" type="button" (click)="cancel()">Retour</button>
+      <button class="btn ghost" type="button" (click)="cancel()">{{ i18n.t("common.back") }}</button>
     </div>
   </div>
 
-  <div class="status" *ngIf="loading">Chargement...</div>
+  <div class="status" *ngIf="loading">{{ i18n.t("common.loading") }}</div>
   <div class="status error" *ngIf="error">{{ error }}</div>
 
   <div class="raw-detect-example">
     <label>
-      <span>Nom de fichier (exemple)</span>
+      <span>{{ i18n.t("raw.filenameExample") }}</span>
       <input
         #rawExampleInput
         type="text"
         [value]="filenameExample"
         (input)="onFilenameExampleChange(rawExampleInput.value)"
-        placeholder="ex: IMG_1234.CR3"
+        [placeholder]="i18n.t('raw.filenameExamplePlaceholder')"
       />
     </label>
     <div class="raw-detect-result" *ngIf="filenameExample">
-      <span *ngIf="rawDetected">RAW détecté: {{ rawDescription }}</span>
-      <span *ngIf="!rawDetected">Pas RAW</span>
+      <span *ngIf="rawDetected">{{ i18n.t("raw.detected", undefined, { description: rawDescription }) }}</span>
+      <span *ngIf="!rawDetected">{{ i18n.t("raw.notDetected") }}</span>
     </div>
   </div>
 
   <div class="raw-unavailable" *ngIf="!loading && rawUnavailable">
-    <div class="title">Développement RAW indisponible pour ce fichier</div>
-    <p>Ce fichier n’est pas reconnu comme RAW.</p>
-    <button class="btn ghost" type="button" (click)="cancel()">Retour</button>
+    <div class="title">{{ i18n.t("raw.unavailable.title") }}</div>
+    <p>{{ i18n.t("raw.unavailable.subtitle") }}</p>
+    <button class="btn ghost" type="button" (click)="cancel()">{{ i18n.t("common.back") }}</button>
   </div>
 
   <div class="raw-content" *ngIf="!loading && !rawUnavailable">
@@ -41,111 +41,113 @@
         <img
           *ngIf="(showBefore ? fileUrl : (previewUrl || fileUrl)) as displayUrl"
           [src]="displayUrl"
-          alt="Apercu RAW"
+          [attr.alt]="i18n.t('raw.preview.alt')"
         />
-        <div class="placeholder" *ngIf="!fileUrl && !previewUrl">Apercu RAW indisponible</div>
+        <div class="placeholder" *ngIf="!fileUrl && !previewUrl">{{ i18n.t("raw.preview.unavailable") }}</div>
       </div>
-      <div class="notice">{{ notice }}</div>
+      <div class="notice">{{ i18n.t("raw.notice") }}</div>
       <div class="preview-actions">
         <button class="btn ghost" type="button" (click)="toggleBeforeAfter()">
-          {{ showBefore ? "Afficher apres" : "Afficher avant" }}
+          {{ showBefore ? i18n.t("raw.preview.showAfter") : i18n.t("raw.preview.showBefore") }}
         </button>
         <button class="btn ghost" type="button" [disabled]="exporting" (click)="exportJpeg()">
-          {{ exporting ? "Export..." : "Exporter JPEG" }}
+          {{ exporting ? i18n.t("raw.preview.exporting") : i18n.t("raw.preview.exportJpeg") }}
         </button>
       </div>
     </div>
 
     <div class="raw-controls">
       <div class="control-group">
-        <h3>Paramètres RAW</h3>
+        <h3>{{ i18n.t("raw.settings.title") }}</h3>
         <div class="control-row">
-          <label>Exposition <span>{{ sliderLabel(settings.exposure) }}</span></label>
+          <label>{{ i18n.t("raw.settings.exposure") }} <span>{{ sliderLabel(settings.exposure) }}</span></label>
           <input type="range" min="-5" max="5" step="0.1" [(ngModel)]="settings.exposure" (input)="onSettingChange()" />
         </div>
         <div class="control-row">
-          <label>Contraste <span>{{ sliderLabel(settings.contrast) }}</span></label>
+          <label>{{ i18n.t("raw.settings.contrast") }} <span>{{ sliderLabel(settings.contrast) }}</span></label>
           <input type="range" min="-100" max="100" [(ngModel)]="settings.contrast" (input)="onSettingChange()" />
         </div>
         <div class="control-row">
-          <label>Hautes lumières <span>{{ sliderLabel(settings.highlights) }}</span></label>
+          <label>{{ i18n.t("raw.settings.highlights") }} <span>{{ sliderLabel(settings.highlights) }}</span></label>
           <input type="range" min="-100" max="100" [(ngModel)]="settings.highlights" (input)="onSettingChange()" />
         </div>
         <div class="control-row">
-          <label>Ombres <span>{{ sliderLabel(settings.shadows) }}</span></label>
+          <label>{{ i18n.t("raw.settings.shadows") }} <span>{{ sliderLabel(settings.shadows) }}</span></label>
           <input type="range" min="-100" max="100" [(ngModel)]="settings.shadows" (input)="onSettingChange()" />
         </div>
         <div class="control-row">
-          <label>Blancs <span>{{ sliderLabel(settings.whites) }}</span></label>
+          <label>{{ i18n.t("raw.settings.whites") }} <span>{{ sliderLabel(settings.whites) }}</span></label>
           <input type="range" min="-100" max="100" [(ngModel)]="settings.whites" (input)="onSettingChange()" />
         </div>
         <div class="control-row">
-          <label>Noirs <span>{{ sliderLabel(settings.blacks) }}</span></label>
+          <label>{{ i18n.t("raw.settings.blacks") }} <span>{{ sliderLabel(settings.blacks) }}</span></label>
           <input type="range" min="-100" max="100" [(ngModel)]="settings.blacks" (input)="onSettingChange()" />
         </div>
         <div class="control-row">
-          <label>Température <span>{{ sliderLabel(settings.temperature) }}</span></label>
+          <label>{{ i18n.t("raw.settings.temperature") }} <span>{{ sliderLabel(settings.temperature) }}</span></label>
           <input type="range" min="-100" max="100" [(ngModel)]="settings.temperature" (input)="onSettingChange()" />
         </div>
         <div class="control-row">
-          <label>Teinte <span>{{ sliderLabel(settings.tint) }}</span></label>
+          <label>{{ i18n.t("raw.settings.tint") }} <span>{{ sliderLabel(settings.tint) }}</span></label>
           <input type="range" min="-100" max="100" [(ngModel)]="settings.tint" (input)="onSettingChange()" />
         </div>
         <div class="control-row">
-          <label>Vibrance <span>{{ sliderLabel(settings.vibrance) }}</span></label>
+          <label>{{ i18n.t("raw.settings.vibrance") }} <span>{{ sliderLabel(settings.vibrance) }}</span></label>
           <input type="range" min="-100" max="100" [(ngModel)]="settings.vibrance" (input)="onSettingChange()" />
         </div>
         <div class="control-row">
-          <label>Saturation <span>{{ sliderLabel(settings.saturation) }}</span></label>
+          <label>{{ i18n.t("raw.settings.saturation") }} <span>{{ sliderLabel(settings.saturation) }}</span></label>
           <input type="range" min="-100" max="100" [(ngModel)]="settings.saturation" (input)="onSettingChange()" />
         </div>
         <div class="control-row">
-          <label>Netteté <span>{{ settings.sharpening }}</span></label>
+          <label>{{ i18n.t("raw.settings.sharpening") }} <span>{{ settings.sharpening }}</span></label>
           <input type="range" min="0" max="100" [(ngModel)]="settings.sharpening" (input)="onSettingChange()" />
         </div>
         <div class="control-row">
-          <label>Réduction du bruit <span>{{ settings.noiseReduction }}</span></label>
+          <label>{{ i18n.t("raw.settings.noiseReduction") }} <span>{{ settings.noiseReduction }}</span></label>
           <input type="range" min="0" max="100" [(ngModel)]="settings.noiseReduction" (input)="onSettingChange()" />
         </div>
         <div class="control-row toggle">
           <label>
             <input type="checkbox" [(ngModel)]="settings.lensCorrection" (change)="onSettingChange()" />
-            Correction objectif
+            {{ i18n.t("raw.settings.lensCorrection") }}
           </label>
         </div>
         <div class="control-row">
-          <label>Profil RAW</label>
+          <label>{{ i18n.t("raw.settings.profile") }}</label>
           <select [(ngModel)]="settings.profile" (change)="onSettingChange()">
-            <option value="standard">Standard</option>
-            <option value="portrait">Portrait</option>
-            <option value="landscape">Paysage</option>
+            <option value="standard">{{ i18n.t("raw.profile.standard") }}</option>
+            <option value="portrait">{{ i18n.t("raw.profile.portrait") }}</option>
+            <option value="landscape">{{ i18n.t("raw.profile.landscape") }}</option>
           </select>
         </div>
       </div>
 
       <div class="control-group presets">
-        <h3>Presets RAW</h3>
+        <h3>{{ i18n.t("raw.presets.title") }}</h3>
         <div class="control-row">
-          <label>Preset</label>
+          <label>{{ i18n.t("raw.presets.label") }}</label>
           <select [(ngModel)]="selectedPresetId">
-            <option value="">Aucun</option>
+            <option value="">{{ i18n.t("raw.presets.none") }}</option>
             <option *ngFor="let preset of presets" [value]="preset.id">{{ preset.name }}</option>
           </select>
           <button class="btn ghost" type="button" [disabled]="!selectedPresetId || applyingPreset" (click)="applyPreset()">
-            {{ applyingPreset ? "Application..." : "Appliquer" }}
+            {{ applyingPreset ? i18n.t("raw.presets.applying") : i18n.t("raw.presets.apply") }}
           </button>
         </div>
         <div class="control-row">
-          <input type="text" placeholder="Nom du preset" [(ngModel)]="presetName" />
-          <button class="btn ghost" type="button" (click)="savePreset()">Enregistrer</button>
-          <button class="btn ghost" type="button" [disabled]="!selectedPresetId" (click)="deletePreset()">Supprimer</button>
+          <input type="text" [placeholder]="i18n.t('raw.presets.namePlaceholder')" [(ngModel)]="presetName" />
+          <button class="btn ghost" type="button" (click)="savePreset()">{{ i18n.t("common.save") }}</button>
+          <button class="btn ghost" type="button" [disabled]="!selectedPresetId" (click)="deletePreset()">
+            {{ i18n.t("common.delete") }}
+          </button>
         </div>
       </div>
 
       <div class="raw-actions">
-        <button class="btn ghost" type="button" (click)="reset()">Réinitialiser</button>
-        <button class="btn ghost" type="button" (click)="cancel()">Annuler</button>
-        <button class="btn" type="button" (click)="apply()">Appliquer</button>
+        <button class="btn ghost" type="button" (click)="reset()">{{ i18n.t("common.reset") }}</button>
+        <button class="btn ghost" type="button" (click)="cancel()">{{ i18n.t("common.cancel") }}</button>
+        <button class="btn" type="button" (click)="apply()">{{ i18n.t("common.apply") }}</button>
       </div>
     </div>
   </div>

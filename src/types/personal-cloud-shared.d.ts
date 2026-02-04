@@ -20,22 +20,29 @@ declare module "personal-cloud-shared" {
     expiresIn?: number;
   }
 
-  export interface AuthSessionDto {
-    token: AuthTokenDto;
-    user: MeDto;
-  }
-
-  export interface MeDto {
+  export interface UserDto {
     id: string;
     email: string;
     displayName?: string;
+    firstName?: string;
+    lastName?: string;
     roles?: string[];
     role?: string;
     username?: string;
     bio?: string;
     avatarAssetId?: string;
-    createdAt?: string;
     lastLoginAt?: string;
+    createdAt?: string;
+    updatedAt?: string;
+  }
+
+  export interface AuthSessionDto {
+    token: AuthTokenDto;
+    user: UserDto;
+  }
+
+  export interface MeDto {
+    user: UserDto;
   }
 
   export interface DriveFileDto {
@@ -102,8 +109,8 @@ declare module "personal-cloud-shared" {
   export interface UpdatePhotoRequestDto {
     description?: string;
     locationName?: string;
-    locationLat?: number;
-    locationLng?: number;
+    locationLat?: number | null;
+    locationLng?: number | null;
     locationPlaceId?: string;
     isFavorite?: boolean;
   }

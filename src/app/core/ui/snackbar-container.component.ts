@@ -7,11 +7,7 @@ import { SnackbarMessage, SnackbarService } from "./snackbar.service";
   selector: "ui-snackbar-container",
   standalone: true,
   imports: [CommonModule],
-  template: `
-    <div class="snackbar" *ngFor="let msg of messages">
-      <span class="text">{{ msg.text }}</span>
-    </div>
-  `,
+  templateUrl: './snackbar-container.component.html',
   styles: [
     `
       :host {

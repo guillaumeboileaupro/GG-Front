@@ -3,6 +3,7 @@ import { Component, OnInit } from "@angular/core";
 import { ActivatedRoute } from "@angular/router";
 import { ApiService } from "../../core/api/api.service";
 import { ResolveShareResponseDto } from "personal-cloud-shared";
+import { I18nService } from "../../core/utils/i18n.service";
 
 @Component({
   selector: "app-share-viewer",
@@ -16,12 +17,12 @@ export class ShareViewerComponent implements OnInit {
   error: string | null = null;
   share?: ResolveShareResponseDto;
 
-  constructor(private route: ActivatedRoute, private api: ApiService) {}
+  constructor(private route: ActivatedRoute, private api: ApiService, public i18n: I18nService) {}
 
   ngOnInit(): void {
     const token = this.route.snapshot.paramMap.get("token");
     if (!token) {
-      this.error = "Lien invalide";
+      this.error = this.i18n.t("shareViewer.error.invalid");
       this.loading = false;
       return;
     }
@@ -32,7 +33,8 @@ export class ShareViewerComponent implements OnInit {
         this.loading = false;
       },
       error: (err) => {
-        this.error = err.status === 404 ? "Contenu introuvable" : "Lien expiré ou invalide";
+        this.error =
+          err.status === 404 ? this.i18n.t("shareViewer.error.notFound") : this.i18n.t("shareViewer.error.expired");
         this.loading = false;
       }
     });

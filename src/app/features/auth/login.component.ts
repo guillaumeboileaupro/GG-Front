@@ -3,6 +3,7 @@ import { Component } from "@angular/core";
 import { ReactiveFormsModule, FormBuilder, Validators } from "@angular/forms";
 import { Router, RouterModule } from "@angular/router";
 import { AuthService } from "../../core/auth/auth.service";
+import { I18nService } from "../../core/utils/i18n.service";
 
 @Component({
   selector: "app-login",
@@ -37,7 +38,8 @@ export class LoginComponent {
   constructor(
     private fb: FormBuilder,
     private auth: AuthService,
-    private router: Router
+    private router: Router,
+    public i18n: I18nService
   ) {}
 
   toggleRegister() {
@@ -55,7 +57,7 @@ export class LoginComponent {
     // IMPORTANT: au lieu de disable le bouton, on affiche les erreurs
     if (this.form.invalid) {
       this.form.markAllAsTouched();
-      this.loginError = "Veuillez renseigner un email valide et un mot de passe.";
+      this.loginError = this.i18n.t("auth.error.loginFields");
       return;
     }
 
@@ -68,7 +70,7 @@ export class LoginComponent {
       },
       error: (err) => {
         this.loginLoading = false;
-        this.loginError = err?.message || "Identifiants invalides";
+        this.loginError = err?.message || this.i18n.t("auth.error.invalidCredentials");
       }
     });
   }
@@ -82,14 +84,14 @@ export class LoginComponent {
 
   if (this.registerForm.invalid) {
     this.registerForm.markAllAsTouched();
-    this.registerError = "Veuillez remplir correctement le formulaire.";
+    this.registerError = this.i18n.t("auth.error.registerFields");
     return;
   }
 
   const v = this.registerForm.getRawValue();
 
   if (v.password !== v.confirmPassword) {
-    this.registerError = "Les mots de passe ne correspondent pas.";
+    this.registerError = this.i18n.t("auth.error.passwordMismatch");
     return;
   }
 
@@ -109,7 +111,7 @@ export class LoginComponent {
     },
     error: (err) => {
       this.registerLoading = false;
-      this.registerError = err?.error?.message ?? "Inscription impossible";
+      this.registerError = err?.error?.message ?? this.i18n.t("auth.error.registerFailed");
     }
   });
 }

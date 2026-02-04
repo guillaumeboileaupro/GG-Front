@@ -3,6 +3,7 @@ import { Component } from "@angular/core";
 import { FormBuilder, ReactiveFormsModule, Validators } from "@angular/forms";
 import { ActivatedRoute, Router, RouterModule } from "@angular/router";
 import { AuthService } from "../../core/auth/auth.service";
+import { I18nService } from "../../core/utils/i18n.service";
 
 @Component({
   selector: "app-reset-password",
@@ -22,7 +23,13 @@ export class ResetPasswordComponent {
     confirmPassword: ["", [Validators.required, Validators.minLength(6)]]
   });
 
-  constructor(private fb: FormBuilder, private route: ActivatedRoute, private auth: AuthService, private router: Router) {
+  constructor(
+    private fb: FormBuilder,
+    private route: ActivatedRoute,
+    private auth: AuthService,
+    private router: Router,
+    public i18n: I18nService
+  ) {
     this.token = this.route.snapshot.queryParamMap.get("token");
   }
 
@@ -30,17 +37,17 @@ export class ResetPasswordComponent {
     this.error = null;
     this.success = false;
     if (!this.token) {
-      this.error = "Lien invalide. Utilise la page Mot de passe oublié.";
+      this.error = this.i18n.t("auth.reset.invalidLink");
       return;
     }
     if (this.form.invalid) {
       this.form.markAllAsTouched();
-      this.error = "Mot de passe invalide.";
+      this.error = this.i18n.t("auth.reset.invalidPassword");
       return;
     }
     const v = this.form.getRawValue();
     if (v.newPassword !== v.confirmPassword) {
-      this.error = "Les mots de passe ne correspondent pas.";
+      this.error = this.i18n.t("auth.error.passwordMismatch");
       return;
     }
     this.loading = true;
@@ -52,7 +59,7 @@ export class ResetPasswordComponent {
       },
       error: (err) => {
         this.loading = false;
-        this.error = err?.error?.message ?? "Lien expiré ou invalide.";
+        this.error = err?.error?.message ?? this.i18n.t("auth.reset.expiredLink");
       }
     });
   }

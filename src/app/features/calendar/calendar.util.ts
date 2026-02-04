@@ -66,20 +66,20 @@ export function sameDay(a: Date, b: Date) {
   return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 }
 
-export function formatDayLabel(date: Date) {
-  return date.toLocaleDateString(undefined, { weekday: "short", day: "2-digit" });
+export function formatDayLabel(date: Date, locale?: string) {
+  return date.toLocaleDateString(locale, { weekday: "short", day: "2-digit" });
 }
 
-export function formatMonthTitle(date: Date) {
-  return date.toLocaleDateString(undefined, { month: "long", year: "numeric" });
+export function formatMonthTitle(date: Date, locale?: string) {
+  return date.toLocaleDateString(locale, { month: "long", year: "numeric" });
 }
 
 export function formatYearTitle(date: Date) {
   return date.getFullYear().toString();
 }
 
-export function formatTime(date: Date) {
-  return date.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+export function formatTime(date: Date, locale?: string) {
+  return date.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
 }
 
 export function buildMonthCells(current: Date): CalendarCell[] {

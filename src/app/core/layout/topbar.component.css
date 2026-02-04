@@ -10,6 +10,7 @@
   background: var(--card);
   border-bottom: 1px solid var(--border);
   box-shadow: var(--shadow);
+  --topbar-control-height: 36px;
 }
 
 .left {
@@ -18,35 +19,47 @@
   gap: 12px;
 }
 
+.center {
+  display: flex;
+  align-items: center;
+}
+
 .brand {
-  border: none;
-  background: transparent;
-  padding: 0;
+  border: 1px solid var(--border);
+  background: var(--card);
+  padding: 0 12px;
+  height: var(--topbar-control-height);
+  border-radius: 12px;
+  box-shadow: none;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 .brand-logo {
-  width: 28px;
-  height: 28px;
+  width: 24px;
+  height: 24px;
   object-fit: contain;
   border-radius: 6px;
 }
 
-.brand-title { font-weight: 700; color: var(--text); }
+.brand-title { font-weight: 700; color: var(--text); font-size: 14px; line-height: 1; }
 .brand-sub { color: var(--muted); }
 
 .center input {
   width: 100%;
   max-width: 480px;
-  padding: 6px 10px;
-  border-radius: 10px;
-  border: 1px solid var(--border);
-  background: var(--card);
+  height: var(--topbar-control-height);
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1px solid var(--input-border);
+  background: var(--input-bg);
+  appearance: none;
+  -webkit-appearance: none;
   font-size: 12px;
   color: var(--text);
+  box-sizing: border-box;
 }
 
 .right {
@@ -54,6 +67,65 @@
   align-items: center;
   gap: 10px;
   position: relative;
+}
+
+.clock-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  position: relative;
+}
+
+.clock {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--topbar-control-height);
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--input-border);
+  background: var(--input-bg);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.clock.secondary {
+  gap: 6px;
+  padding: 0 10px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.clock-zone {
+  font-size: 10px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.clock-time {
+  font-variant-numeric: tabular-nums;
+}
+
+.clock-config {
+  width: var(--topbar-control-height);
+  height: var(--topbar-control-height);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.time-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+}
+
+.time-menu .menu {
+  right: 0;
+  top: 0;
 }
 
 .user-meta {
@@ -86,10 +158,14 @@
   display: inline-flex;
   border: 1px solid var(--border);
   background: var(--card);
-  border-radius: 10px;
-  padding: 6px 8px;
+  border-radius: 12px;
+  padding: 0;
+  width: var(--topbar-control-height);
+  height: var(--topbar-control-height);
   cursor: pointer;
   color: var(--text);
+  align-items: center;
+  justify-content: center;
 }
 
 @media (max-width: 900px) {

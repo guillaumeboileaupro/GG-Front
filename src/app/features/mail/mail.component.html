@@ -1,17 +1,17 @@
 <section class="mail-shell">
   <div class="mail-topbar">
-    <div class="mail-brand">Mail</div>
+    <div class="mail-brand">{{ i18n.t("mail.title") }}</div>
     <input
       class="mail-search"
       type="search"
-      placeholder="Rechercher dans Gmail (ex: from: sujet: has:attachment)"
+      [placeholder]="i18n.t('mail.search.placeholder')"
       [(ngModel)]="searchQuery"
       (keydown.enter)="search()"
     />
     <div class="mail-actions">
-      <button class="btn" (click)="openCompose()">Composer</button>
-      <button class="btn ghost" (click)="loadDrafts()">Brouillons</button>
-      <button class="btn ghost" (click)="loadMessages()">Inbox</button>
+      <button class="btn" (click)="openCompose()">{{ i18n.t("mail.action.compose") }}</button>
+      <button class="btn ghost" (click)="loadDrafts()">{{ i18n.t("mail.action.drafts") }}</button>
+      <button class="btn ghost" (click)="loadMessages()">{{ i18n.t("mail.action.inbox") }}</button>
     </div>
   </div>
   <div class="search-hints">
@@ -23,7 +23,7 @@
   <div class="mail-body">
     <aside class="mail-sidebar">
       <div class="connect" *ngIf="!connected">
-        <p>Connexion Gmail requise.</p>
+        <p>{{ i18n.t("mail.connect.required") }}</p>
         <button class="btn google-btn" (click)="connectGoogle()">
           <span class="google-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" focusable="false">
@@ -45,24 +45,34 @@
               />
             </svg>
           </span>
-          <span>Connecter Google</span>
+          <span>{{ i18n.t("mail.connect.button") }}</span>
         </button>
       </div>
       <div *ngIf="connected">
         <div class="sidebar-section">
-          <div class="sidebar-title">Boites</div>
-          <button class="btn sidebar-item" (click)="selectLabel({ id: 'INBOX', name: 'Inbox' })">Inbox</button>
-          <button class="btn sidebar-item" (click)="selectLabel({ id: 'STARRED', name: 'Starred' })">Starred</button>
-          <button class="btn sidebar-item" (click)="selectLabel({ id: 'SENT', name: 'Sent' })">Envoyés</button>
-          <button class="btn sidebar-item" (click)="selectLabel({ id: 'DRAFT', name: 'Drafts' })">Brouillons</button>
-          <button class="btn sidebar-item" (click)="selectLabel({ id: 'TRASH', name: 'Trash' })">Corbeille</button>
+          <div class="sidebar-title">{{ i18n.t("mail.sidebar.boxes") }}</div>
+          <button class="btn sidebar-item" (click)="selectLabel({ id: 'INBOX', name: 'Inbox' })">
+            {{ i18n.t("mail.sidebar.inbox") }}
+          </button>
+          <button class="btn sidebar-item" (click)="selectLabel({ id: 'STARRED', name: 'Starred' })">
+            {{ i18n.t("mail.sidebar.starred") }}
+          </button>
+          <button class="btn sidebar-item" (click)="selectLabel({ id: 'SENT', name: 'Sent' })">
+            {{ i18n.t("mail.sidebar.sent") }}
+          </button>
+          <button class="btn sidebar-item" (click)="selectLabel({ id: 'DRAFT', name: 'Drafts' })">
+            {{ i18n.t("mail.sidebar.drafts") }}
+          </button>
+          <button class="btn sidebar-item" (click)="selectLabel({ id: 'TRASH', name: 'Trash' })">
+            {{ i18n.t("mail.sidebar.trash") }}
+          </button>
         </div>
 
         <div class="sidebar-section">
-          <div class="sidebar-title">Labels</div>
+          <div class="sidebar-title">{{ i18n.t("mail.sidebar.labels") }}</div>
           <div class="label-create">
-            <input type="text" placeholder="Nouveau label" [(ngModel)]="labelDraft" />
-            <button class="btn ghost small" (click)="createLabel()">Créer</button>
+            <input type="text" [placeholder]="i18n.t('mail.sidebar.newLabel')" [(ngModel)]="labelDraft" />
+            <button class="btn ghost small" (click)="createLabel()">{{ i18n.t("common.create") }}</button>
           </div>
           <button class="btn ghost"
             class="sidebar-item"
@@ -77,7 +87,7 @@
 
     <div class="mail-main">
       <div class="status" *ngIf="error">{{ error }}</div>
-      <div class="status" *ngIf="loading">Chargement...</div>
+      <div class="status" *ngIf="loading">{{ i18n.t("common.loading") }}</div>
 
       <div class="mail-list" *ngIf="view === 'inbox' && !loading">
         <div class="list-item" *ngFor="let msg of messages" (click)="openThread(msg)">
@@ -97,31 +107,37 @@
           <div class="list-meta">
             <span class="date">{{ msg.date }}</span>
             <button class="btn ghost small" (click)="$event.stopPropagation(); toggleRead(msg)">
-              {{ msg.unread ? "Marquer lu" : "Non lu" }}
+              {{ msg.unread ? i18n.t("mail.action.markRead") : i18n.t("mail.action.markUnread") }}
             </button>
           </div>
         </div>
-        <button class="btn ghost next" *ngIf="nextPageToken" (click)="nextPage()">Page suivante</button>
+        <button class="btn ghost next" *ngIf="nextPageToken" (click)="nextPage()">{{ i18n.t("mail.action.nextPage") }}</button>
       </div>
 
       <div class="mail-drafts" *ngIf="view === 'drafts'">
         <div class="draft-item" *ngFor="let draft of drafts" (click)="openDraft(draft)">
-          <div class="draft-subject">{{ draft.message.subject || "Sans sujet" }}</div>
+          <div class="draft-subject">{{ draft.message.subject || i18n.t("mail.draft.noSubject") }}</div>
           <div class="draft-meta">{{ draft.message.date }}</div>
-          <button class="btn ghost small" (click)="$event.stopPropagation(); deleteDraft(draft)">Supprimer</button>
+          <button class="btn ghost small" (click)="$event.stopPropagation(); deleteDraft(draft)">{{ i18n.t("common.delete") }}</button>
         </div>
       </div>
 
       <div class="mail-thread" *ngIf="thread">
         <div class="thread-actions">
-          <button class="btn ghost" (click)="openCompose('reply', thread.messages[thread.messages.length - 1])">Répondre</button>
-          <button class="btn ghost" (click)="openCompose('replyAll', thread.messages[thread.messages.length - 1])">Répondre à tous</button>
-          <button class="btn ghost" (click)="openCompose('forward', thread.messages[thread.messages.length - 1])">Transférer</button>
-          <button class="btn ghost" (click)="applyAction('archive')">Archiver</button>
-          <button class="btn ghost" (click)="applyAction('trash')">Supprimer</button>
+          <button class="btn ghost" (click)="openCompose('reply', thread.messages[thread.messages.length - 1])">
+            {{ i18n.t("mail.action.reply") }}
+          </button>
+          <button class="btn ghost" (click)="openCompose('replyAll', thread.messages[thread.messages.length - 1])">
+            {{ i18n.t("mail.action.replyAll") }}
+          </button>
+          <button class="btn ghost" (click)="openCompose('forward', thread.messages[thread.messages.length - 1])">
+            {{ i18n.t("mail.action.forward") }}
+          </button>
+          <button class="btn ghost" (click)="applyAction('archive')">{{ i18n.t("mail.action.archive") }}</button>
+          <button class="btn ghost" (click)="applyAction('trash')">{{ i18n.t("common.delete") }}</button>
         </div>
         <div class="thread-labels">
-          <span>Labels:</span>
+          <span>{{ i18n.t("mail.labels") }}:</span>
           <button class="btn ghost"
             class="label-pill"
             *ngFor="let label of labels"
@@ -156,13 +172,13 @@
   <div class="compose-modal" *ngIf="composeOpen">
     <div class="compose-card">
       <div class="compose-header">
-        <div>Composer</div>
+        <div>{{ i18n.t("mail.compose.title") }}</div>
         <button class="btn ghost" (click)="closeCompose()">✕</button>
       </div>
-      <input class="compose-input" placeholder="To" [(ngModel)]="composeTo" />
-      <input class="compose-input" placeholder="Cc" [(ngModel)]="composeCc" />
-      <input class="compose-input" placeholder="Bcc" [(ngModel)]="composeBcc" />
-      <input class="compose-input" placeholder="Subject" [(ngModel)]="composeSubject" />
+      <input class="compose-input" [placeholder]="i18n.t('mail.compose.to')" [(ngModel)]="composeTo" />
+      <input class="compose-input" [placeholder]="i18n.t('mail.compose.cc')" [(ngModel)]="composeCc" />
+      <input class="compose-input" [placeholder]="i18n.t('mail.compose.bcc')" [(ngModel)]="composeBcc" />
+      <input class="compose-input" [placeholder]="i18n.t('mail.compose.subject')" [(ngModel)]="composeSubject" />
       <textarea class="compose-body" rows="8" [(ngModel)]="composeBody"></textarea>
       <div class="compose-attachments">
         <input type="file" (change)="onUpload($event)" />
@@ -171,8 +187,8 @@
         </div>
       </div>
       <div class="compose-actions">
-        <button class="btn" (click)="sendCompose()">Envoyer</button>
-        <button class="btn ghost" (click)="saveDraft()">Enregistrer en brouillon</button>
+        <button class="btn" (click)="sendCompose()">{{ i18n.t("mail.compose.send") }}</button>
+        <button class="btn ghost" (click)="saveDraft()">{{ i18n.t("mail.compose.saveDraft") }}</button>
       </div>
     </div>
   </div>

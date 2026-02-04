@@ -1,21 +1,21 @@
 <section class="cv-edit">
-  <h2>Édition CV</h2>
+  <h2>{{ i18n.t("cv.edit.title") }}</h2>
   <form [formGroup]="form" (ngSubmit)="save()">
     <label>
-      Titre
+      {{ i18n.t("cv.edit.field.title") }}
       <input type="text" formControlName="title" />
     </label>
     <label>
-      Contenu
+      {{ i18n.t("cv.edit.field.content") }}
       <textarea rows="12" formControlName="content"></textarea>
     </label>
     <label class="inline">
       <input type="checkbox" formControlName="isPublic" />
-      Rendre public
+      {{ i18n.t("cv.edit.field.public") }}
     </label>
     <div class="actions">
-      <button class="btn ghost" type="submit" [disabled]="form.invalid">Enregistrer</button>
-      <a class="link" routerLink="/cv">Annuler</a>
+      <button class="btn ghost" type="submit" [disabled]="form.invalid">{{ i18n.t("common.save") }}</button>
+      <a class="link" routerLink="/cv">{{ i18n.t("common.cancel") }}</a>
     </div>
   </form>
   <div class="error" *ngIf="error">{{ error }}</div>

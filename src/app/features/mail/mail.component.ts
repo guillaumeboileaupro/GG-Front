@@ -1,7 +1,9 @@
 import { CommonModule } from "@angular/common";
 import { FormsModule } from "@angular/forms";
 import { Component, OnDestroy, OnInit } from "@angular/core";
+import { Subscription } from "rxjs";
 import { ApiService } from "../../core/api/api.service";
+import { I18nService } from "../../core/utils/i18n.service";
 import {
   GmailDraftDto,
   GmailLabelDto,
@@ -45,17 +47,21 @@ export class MailComponent implements OnInit, OnDestroy {
   labelDraft = "";
   activeLabelIds = new Set<string>();
 
-  searchHints = ["from:", "subject:", "has:attachment", "label:"];
+  searchHints: string[] = [];
+  private localeSub?: Subscription;
 
-  constructor(private api: ApiService) {}
+  constructor(private api: ApiService, public i18n: I18nService) {}
 
   ngOnInit(): void {
+    this.refreshSearchHints();
+    this.localeSub = this.i18n.locale$.subscribe(() => this.refreshSearchHints());
     window.addEventListener("message", this.oauthListener);
     this.bootstrapMail();
   }
 
   ngOnDestroy(): void {
     window.removeEventListener("message", this.oauthListener);
+    this.localeSub?.unsubscribe();
   }
 
   bootstrapMail() {
@@ -96,7 +102,7 @@ export class MailComponent implements OnInit, OnDestroy {
           // noop
         }
         this.connected = false;
-        this.error = "Connexion Google requise.";
+        this.error = this.i18n.t("mail.error.googleRequired");
       }
     });
   }
@@ -106,7 +112,7 @@ export class MailComponent implements OnInit, OnDestroy {
       next: (labels) => (this.labels = labels || []),
       error: () => {
         this.connected = false;
-        this.error = "Connexion Google requise.";
+        this.error = this.i18n.t("mail.error.googleRequired");
       }
     });
   }
@@ -123,7 +129,7 @@ export class MailComponent implements OnInit, OnDestroy {
       error: () => {
         this.loading = false;
         this.connected = false;
-        this.error = "Impossible de charger les messages.";
+        this.error = this.i18n.t("mail.error.loadMessages");
       }
     });
   }
@@ -135,7 +141,7 @@ export class MailComponent implements OnInit, OnDestroy {
         const last = thread.messages[thread.messages.length - 1];
         this.activeLabelIds = new Set(last?.labelIds || []);
       },
-      error: () => (this.error = "Impossible de charger la conversation.")
+      error: () => (this.error = this.i18n.t("mail.error.loadThread"))
     });
   }
 
@@ -162,15 +168,15 @@ export class MailComponent implements OnInit, OnDestroy {
     if (message) {
       if (mode === "reply") {
         this.composeTo = message.from || "";
-        this.composeSubject = `Re: ${message.subject || ""}`.trim();
+        this.composeSubject = `${this.i18n.t("mail.prefix.reply")} ${message.subject || ""}`.trim();
       }
       if (mode === "replyAll") {
         this.composeTo = message.from || "";
         this.composeCc = message.cc || "";
-        this.composeSubject = `Re: ${message.subject || ""}`.trim();
+        this.composeSubject = `${this.i18n.t("mail.prefix.reply")} ${message.subject || ""}`.trim();
       }
       if (mode === "forward") {
-        this.composeSubject = `Fwd: ${message.subject || ""}`.trim();
+        this.composeSubject = `${this.i18n.t("mail.prefix.forward")} ${message.subject || ""}`.trim();
         this.composeBody = message.bodyText || "";
       }
     }
@@ -188,7 +194,7 @@ export class MailComponent implements OnInit, OnDestroy {
           this.composeOpen = false;
           this.loadMessages();
         },
-        error: () => (this.error = "Envoi du brouillon impossible.")
+        error: () => (this.error = this.i18n.t("mail.error.sendDraftFailed"))
       });
       return;
     }
@@ -207,7 +213,7 @@ export class MailComponent implements OnInit, OnDestroy {
             this.composeOpen = false;
             this.loadMessages();
           },
-          error: () => (this.error = "Reponse impossible.")
+          error: () => (this.error = this.i18n.t("mail.error.replyFailed"))
         });
       return;
     }
@@ -218,7 +224,7 @@ export class MailComponent implements OnInit, OnDestroy {
           this.composeOpen = false;
           this.loadMessages();
         },
-        error: () => (this.error = "Transfert impossible.")
+        error: () => (this.error = this.i18n.t("mail.error.forwardFailed"))
       });
       return;
     }
@@ -227,7 +233,7 @@ export class MailComponent implements OnInit, OnDestroy {
         this.composeOpen = false;
         this.loadMessages();
       },
-      error: () => (this.error = "Envoi impossible.")
+      error: () => (this.error = this.i18n.t("mail.error.sendFailed"))
     });
   }
 
@@ -236,13 +242,13 @@ export class MailComponent implements OnInit, OnDestroy {
     if (this.composeDraftId) {
       this.api.updateDraft(this.composeDraftId, payload).subscribe({
         next: () => this.loadDrafts(),
-        error: () => (this.error = "Mise a jour du brouillon impossible.")
+        error: () => (this.error = this.i18n.t("mail.error.updateDraftFailed"))
       });
       return;
     }
     this.api.createDraft(payload).subscribe({
       next: () => this.loadDrafts(),
-      error: () => (this.error = "Creation du brouillon impossible.")
+      error: () => (this.error = this.i18n.t("mail.error.createDraftFailed"))
     });
   }
 
@@ -250,7 +256,7 @@ export class MailComponent implements OnInit, OnDestroy {
     this.view = "drafts";
     this.api.listDrafts().subscribe({
       next: (drafts) => (this.drafts = drafts || []),
-      error: () => (this.error = "Impossible de charger les brouillons.")
+      error: () => (this.error = this.i18n.t("mail.error.loadDraftsFailed"))
     });
   }
 
@@ -267,14 +273,14 @@ export class MailComponent implements OnInit, OnDestroy {
         this.composeBcc = full.message.bcc || "";
         this.attachments = [];
       },
-      error: () => (this.error = "Impossible d'ouvrir le brouillon.")
+      error: () => (this.error = this.i18n.t("mail.error.openDraftFailed"))
     });
   }
 
   deleteDraft(draft: GmailDraftDto) {
     this.api.deleteDraft(draft.id).subscribe({
       next: () => this.loadDrafts(),
-      error: () => (this.error = "Suppression du brouillon impossible.")
+      error: () => (this.error = this.i18n.t("mail.error.deleteDraftFailed"))
     });
   }
 
@@ -294,7 +300,7 @@ export class MailComponent implements OnInit, OnDestroy {
         if (has) this.activeLabelIds.delete(label.id);
         else this.activeLabelIds.add(label.id);
       },
-      error: () => (this.error = "Label impossible.")
+      error: () => (this.error = this.i18n.t("mail.error.labelFailed"))
     });
   }
 
@@ -306,7 +312,7 @@ export class MailComponent implements OnInit, OnDestroy {
         this.labels = [...this.labels, label];
         this.labelDraft = "";
       },
-      error: () => (this.error = "Creation label impossible.")
+      error: () => (this.error = this.i18n.t("mail.error.createLabelFailed"))
     });
   }
 
@@ -315,7 +321,7 @@ export class MailComponent implements OnInit, OnDestroy {
     if (!id) return;
     this.api.modifyGmail({ action, messageIds: [id] }).subscribe({
       next: () => this.loadMessages(),
-      error: () => (this.error = "Action impossible.")
+      error: () => (this.error = this.i18n.t("mail.error.actionFailed"))
     });
   }
 
@@ -338,7 +344,7 @@ export class MailComponent implements OnInit, OnDestroy {
         next: (resp) => {
           this.attachments = [...this.attachments, resp];
         },
-        error: () => (this.error = "Upload impossible.")
+        error: () => (this.error = this.i18n.t("mail.error.uploadFailed"))
       });
     });
     input.value = "";
@@ -350,11 +356,11 @@ export class MailComponent implements OnInit, OnDestroy {
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = filename || "attachment";
+        a.download = filename || this.i18n.t("mail.attachment");
         a.click();
         URL.revokeObjectURL(url);
       },
-      error: () => (this.error = "Telechargement impossible.")
+      error: () => (this.error = this.i18n.t("mail.error.downloadFailed"))
     });
   }
 
@@ -392,6 +398,14 @@ export class MailComponent implements OnInit, OnDestroy {
       return;
     }
     this.connected = false;
-    this.error = "Connexion Google requise.";
+    this.error = this.i18n.t("mail.error.googleRequired");
   };
+
+  private refreshSearchHints() {
+    this.searchHints = this.i18n
+      .t("mail.searchHints")
+      .split(",")
+      .map((token) => token.trim())
+      .filter(Boolean);
+  }
 }

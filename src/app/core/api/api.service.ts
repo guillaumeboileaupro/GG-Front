@@ -152,6 +152,12 @@ export class ApiService {
       .pipe(catchError(this.handleError));
   }
 
+  updateFile(id: string, payload: { name?: string; folderId?: string | null }) {
+    return this.http
+      .patch<DriveFileDto>(this.url(endpoints.drive.file(id)), payload)
+      .pipe(catchError(this.handleError));
+  }
+
   moveFile(id: string, folderId: string | null) {
     return this.http
       .patch<DriveFileDto>(this.url(endpoints.drive.file(id)), { folderId })

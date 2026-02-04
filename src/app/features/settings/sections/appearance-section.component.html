@@ -1,0 +1,39 @@
+
+    <div class="section">
+      <h3>{{ i18n.t("settings.appearance.title") }}</h3>
+      <p class="muted">{{ i18n.t("settings.appearance.subtitle") }}</p>
+
+      <div class="theme-segment" role="group" [attr.aria-label]="i18n.t('settings.appearance.theme')">
+        <label class="segment" [class.active]="theme === 'light'">
+          <input type="radio" name="theme" value="light" [(ngModel)]="theme" (change)="applyTheme()" />
+          <span>{{ i18n.t("settings.appearance.theme.light") }}</span>
+        </label>
+        <label class="segment" [class.active]="theme === 'dark'">
+          <input type="radio" name="theme" value="dark" [(ngModel)]="theme" (change)="applyTheme()" />
+          <span>{{ i18n.t("settings.appearance.theme.dark") }}</span>
+        </label>
+        <label class="segment" [class.active]="theme === 'system'">
+          <input type="radio" name="theme" value="system" [(ngModel)]="theme" (change)="applyTheme()" />
+          <span>{{ i18n.t("settings.appearance.theme.system") }}</span>
+        </label>
+      </div>
+
+      <div class="toggle-row">
+        <label class="toggle">
+          <input type="checkbox" [(ngModel)]="reducedMotion" (change)="applyMotion()" />
+          <span class="toggle-ui"></span>
+          <span>{{ i18n.t("settings.appearance.reducedMotion") }}</span>
+        </label>
+      </div>
+
+      <div class="toggle-row">
+        <label class="toggle">
+          <input type="checkbox" [(ngModel)]="denseMode" (change)="applyDensity()" />
+          <span class="toggle-ui"></span>
+          <span>{{ i18n.t("settings.appearance.dense") }}</span>
+        </label>
+      </div>
+
+      <div class="muted" *ngIf="status">{{ status }}</div>
+    </div>
+  

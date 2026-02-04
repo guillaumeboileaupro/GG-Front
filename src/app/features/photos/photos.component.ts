@@ -15,12 +15,14 @@ import { AlbumDto, CreateAlbumRequestDto, CreateShareRequestDto, DriveFileDto, P
 import * as L from "leaflet";
 import { ApiService } from "../../core/api/api.service";
 import { EmptyStateComponent } from "../../core/ui/empty-state.component";
-import { MenuComponent, MenuItemComponent } from "../../core/ui/menu.component";
+import { MenuComponent } from "../../core/ui/menu.component";
+import { MenuItemComponent } from "../../core/ui/menu-item.component";
 import { ProgressBarComponent } from "../../core/ui/progress-bar.component";
 import { SnackbarService } from "../../core/ui/snackbar.service";
 import { copyToClipboard } from "../../core/utils/clipboard.util";
 import { formatDate, formatDateTime } from "../../core/utils/date.util";
 import { assetIdFromPhoto } from "../../core/utils/asset.util";
+import { I18nService } from "../../core/utils/i18n.service";
 import { RawDevelopService } from "./raw-develop/raw-develop.service";
 import { isRawPhoto } from "./raw-develop/raw-develop.util";
 
@@ -80,6 +82,13 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
   viewerPan = { x: 0, y: 0 };
   viewerDragging = false;
   viewerDragStart = { x: 0, y: 0 };
+  editDescription = "";
+  editLocationName = "";
+  editLat = "";
+  editLng = "";
+  editFavorite = false;
+  editSaving = false;
+  editStatus = "";
 
   albumDialogOpen = false;
   albums: AlbumDto[] = [];
@@ -130,7 +139,8 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
     private snack: SnackbarService,
     private raw: RawDevelopService,
     private router: Router,
-    private route: ActivatedRoute
+    private route: ActivatedRoute,
+    public i18n: I18nService
   ) {
     this.configureLeafletIcons();
   }
@@ -205,7 +215,7 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
       },
       error: () => {
         this.loading = false;
-        this.errorFriendly = "Chargement impossible. Reessayez.";
+        this.errorFriendly = this.i18n.t("photos.error.loadFailed");
       }
     });
   }
@@ -238,13 +248,13 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   dateLabel(date: Date | null) {
-    if (!date) return "Sans date";
+    if (!date) return this.i18n.t("photos.date.none");
     const today = new Date();
     const start = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
     const dayStart = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
     const diff = Math.round((start - dayStart) / (1000 * 60 * 60 * 24));
-    if (diff === 0) return "Aujourd’hui";
-    if (diff === 1) return "Hier";
+    if (diff === 0) return this.i18n.t("photos.date.today");
+    if (diff === 1) return this.i18n.t("photos.date.yesterday");
     return formatDate(date);
   }
 
@@ -345,13 +355,13 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
           this.uploading = false;
           this.uploadProgress = 0;
           this.loadPhotos();
-          this.snack.show(`Import termine (${files.length} fichier(s))`, "success");
+          this.snack.show(this.i18n.t("photos.status.importDone", undefined, { count: files.length }), "success");
         }
       },
       error: () => {
         this.uploading = false;
         this.uploadProgress = 0;
-        this.snack.show("Import echoue", "error");
+        this.snack.show(this.i18n.t("photos.error.importFailed"), "error");
       }
     });
   }
@@ -437,10 +447,13 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
     if (index < 0 || index >= this.filtered.length) return;
     this.viewerIndex = index;
     this.viewerOpen = true;
-    this.viewerInfoOpen = false;
+    this.viewerInfoOpen = true;
     this.resetZoom();
     const current = this.activePhoto;
-    if (current) this.ensureFile(current);
+    if (current) {
+      this.ensureFile(current);
+      this.syncEditor(current);
+    }
   }
 
   openViewerFromMap(photo: PhotoDto) {
@@ -468,7 +481,10 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
     this.viewerIndex = (this.viewerIndex - 1 + this.filtered.length) % this.filtered.length;
     this.resetZoom();
     const current = this.activePhoto;
-    if (current) this.ensureFile(current);
+    if (current) {
+      this.ensureFile(current);
+      this.syncEditor(current);
+    }
   }
 
   nextPhoto() {
@@ -476,11 +492,18 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
     this.viewerIndex = (this.viewerIndex + 1) % this.filtered.length;
     this.resetZoom();
     const current = this.activePhoto;
-    if (current) this.ensureFile(current);
+    if (current) {
+      this.ensureFile(current);
+      this.syncEditor(current);
+    }
   }
 
   toggleViewerInfo() {
     this.viewerInfoOpen = !this.viewerInfoOpen;
+    const current = this.activePhoto;
+    if (this.viewerInfoOpen && current) {
+      this.syncEditor(current);
+    }
   }
 
   startPan(event: MouseEvent) {
@@ -614,7 +637,7 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
         a.click();
         URL.revokeObjectURL(url);
       },
-      error: () => this.snack.show("Telechargement echoue", "error")
+      error: () => this.snack.show(this.i18n.t("photos.error.downloadFailed"), "error")
     });
   }
 
@@ -633,7 +656,7 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
       },
       error: () => {
         this.shareDialogOpen = false;
-        this.snack.show("Partage indisponible", "error");
+        this.snack.show(this.i18n.t("photos.error.shareFailed"), "error");
       }
     });
   }
@@ -645,7 +668,7 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
   copyShareLink() {
     if (!this.shareLink) return;
     copyToClipboard(this.shareLink);
-    this.snack.show("Lien copie", "success");
+    this.snack.show(this.i18n.t("photos.status.linkCopied"), "success");
   }
 
   openDeleteDialog(ids: string[]) {
@@ -664,7 +687,7 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
     ids.forEach((id) => {
       this.api.deletePhoto(id).subscribe({
         next: () => this.loadPhotos(),
-        error: () => this.snack.show("Suppression echouee", "error")
+        error: () => this.snack.show(this.i18n.t("photos.error.deleteFailed"), "error")
       });
     });
   }
@@ -686,7 +709,7 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
       },
       error: () => {
         this.moveLoading = false;
-        this.snack.show("Chargement des dossiers impossible", "error");
+        this.snack.show(this.i18n.t("photos.error.foldersLoadFailed"), "error");
       }
     });
   }
@@ -705,7 +728,7 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
       const fileId = assetIdFromPhoto(photo);
       this.api.moveFile(fileId, folderId).subscribe({
         next: () => this.loadPhotos(),
-        error: () => this.snack.show("Deplacement impossible", "error")
+        error: () => this.snack.show(this.i18n.t("photos.error.moveFailed"), "error")
       });
     });
   }
@@ -741,7 +764,7 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
     };
     this.api.createAlbum(payload).subscribe({
       next: () => this.closeAlbumDialog(),
-      error: () => this.snack.show("Creation impossible", "error")
+      error: () => this.snack.show(this.i18n.t("photos.error.albumCreateFailed"), "error")
     });
   }
 
@@ -752,7 +775,7 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
     };
     this.api.updateAlbum(album.id, { itemIds: payload.itemIds }).subscribe({
       next: () => this.closeAlbumDialog(),
-      error: () => this.snack.show("Ajout impossible", "error")
+      error: () => this.snack.show(this.i18n.t("photos.error.albumAddFailed"), "error")
     });
   }
 
@@ -772,12 +795,12 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
   copyRawSettings(photo: PhotoDto) {
     const settings = this.raw.getSettings(photo.id);
     this.raw.setPreset(settings);
-    this.snack.show("Parametres RAW copies", "success");
+    this.snack.show(this.i18n.t("photos.status.rawCopied"), "success");
   }
 
   resetRaw(photo: PhotoDto) {
     this.raw.resetSettings(photo.id);
-    this.snack.show("Parametres RAW reinitialises", "success");
+    this.snack.show(this.i18n.t("photos.status.rawReset"), "success");
   }
 
   // Favorite
@@ -785,8 +808,78 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
     this.api.updatePhoto(photo.id, { isFavorite: !photo.isFavorite }).subscribe({
       next: (updated) => {
         photo.isFavorite = updated.isFavorite;
+        if (this.activePhoto?.id === photo.id) {
+          this.editFavorite = !!updated.isFavorite;
+        }
       },
-      error: () => this.snack.show("Mise a jour impossible", "error")
+      error: () => this.snack.show(this.i18n.t("photos.error.updateFailed"), "error")
+    });
+  }
+
+  useCurrentLocation() {
+    if (!navigator.geolocation) {
+      this.editStatus = this.i18n.t("photos.status.geoUnavailable");
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        this.editLat = pos.coords.latitude.toFixed(6);
+        this.editLng = pos.coords.longitude.toFixed(6);
+        if (!this.editLocationName) {
+          this.editLocationName = this.i18n.t("photos.location.current");
+        }
+      },
+      () => {
+        this.editStatus = this.i18n.t("photos.status.geoDenied");
+      },
+      { enableHighAccuracy: true, timeout: 8000 }
+    );
+  }
+
+  clearLocation() {
+    this.editLocationName = "";
+    this.editLat = "";
+    this.editLng = "";
+  }
+
+  savePhotoEdits(photo: PhotoDto) {
+    const description = this.editDescription.trim();
+    const locationName = this.editLocationName.trim();
+    const latValue = this.editLat.trim();
+    const lngValue = this.editLng.trim();
+    if ((latValue && !lngValue) || (!latValue && lngValue)) {
+      this.editStatus = this.i18n.t("photos.status.coordsRequired");
+      return;
+    }
+    const lat = latValue ? Number(latValue) : null;
+    const lng = lngValue ? Number(lngValue) : null;
+    const hasCoords = Number.isFinite(lat) && Number.isFinite(lng);
+    if ((latValue || lngValue) && !hasCoords) {
+      this.editStatus = this.i18n.t("photos.status.coordsInvalid");
+      return;
+    }
+    const payload = {
+      description,
+      locationName,
+      locationLat: hasCoords ? lat : null,
+      locationLng: hasCoords ? lng : null,
+      isFavorite: this.editFavorite
+    };
+    this.editSaving = true;
+    this.editStatus = "";
+    this.api.updatePhoto(photo.id, payload).subscribe({
+      next: (updated) => {
+        Object.assign(photo, updated);
+        this.editSaving = false;
+        this.editStatus = this.i18n.t("photos.status.saved");
+        this.syncEditor(photo);
+        this.refreshMap();
+        setTimeout(() => (this.editStatus = ""), 2000);
+      },
+      error: () => {
+        this.editSaving = false;
+        this.editStatus = this.i18n.t("photos.error.updateFailed");
+      }
     });
   }
 
@@ -815,6 +908,14 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
     const ext = filename.split(".").pop();
     if (!ext) return false;
     return RAW_EXTENSIONS.includes(ext);
+  }
+
+  private syncEditor(photo: PhotoDto) {
+    this.editDescription = photo.description || "";
+    this.editLocationName = photo.locationName || "";
+    this.editLat = photo.locationLat !== undefined && photo.locationLat !== null ? String(photo.locationLat) : "";
+    this.editLng = photo.locationLng !== undefined && photo.locationLng !== null ? String(photo.locationLng) : "";
+    this.editFavorite = !!photo.isFavorite;
   }
 
   private getExifGps(photo: PhotoDto): { lat?: number; lon?: number } | null {

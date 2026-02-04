@@ -1,45 +1,45 @@
 import { PhotoDto } from "personal-cloud-shared";
 
-export const RAW_EXTENSIONS: Array<{ ext: string; desc: string }> = [
-  { ext: ".dng", desc: "Adobe Digital Negative (format RAW universel)" },
+export const RAW_EXTENSIONS: Array<{ ext: string; key: string }> = [
+  { ext: ".dng", key: "raw.desc.dng" },
 
-  { ext: ".cr2", desc: "Canon RAW (anciens modèles)" },
-  { ext: ".cr3", desc: "Canon RAW moderne (ex: Canon R10)" },
-  { ext: ".crw", desc: "Ancien format RAW Canon" },
+  { ext: ".cr2", key: "raw.desc.cr2" },
+  { ext: ".cr3", key: "raw.desc.cr3" },
+  { ext: ".crw", key: "raw.desc.crw" },
 
-  { ext: ".nef", desc: "Nikon Electronic Format (RAW Nikon)" },
-  { ext: ".nrw", desc: "Nikon RAW compressé" },
+  { ext: ".nef", key: "raw.desc.nef" },
+  { ext: ".nrw", key: "raw.desc.nrw" },
 
-  { ext: ".arw", desc: "Sony Alpha RAW" },
-  { ext: ".sr2", desc: "Ancien RAW Sony" },
-  { ext: ".srf", desc: "Ancien RAW Sony" },
+  { ext: ".arw", key: "raw.desc.arw" },
+  { ext: ".sr2", key: "raw.desc.sr2" },
+  { ext: ".srf", key: "raw.desc.srf" },
 
-  { ext: ".raf", desc: "Fujifilm RAW" },
+  { ext: ".raf", key: "raw.desc.raf" },
 
-  { ext: ".orf", desc: "Olympus / OM System RAW" },
+  { ext: ".orf", key: "raw.desc.orf" },
 
-  { ext: ".rw2", desc: "Panasonic / Leica RAW" },
-  { ext: ".rwl", desc: "Leica RAW" },
+  { ext: ".rw2", key: "raw.desc.rw2" },
+  { ext: ".rwl", key: "raw.desc.rwl" },
 
-  { ext: ".pef", desc: "Pentax RAW" },
-  { ext: ".ptx", desc: "Pentax RAW alternatif" },
+  { ext: ".pef", key: "raw.desc.pef" },
+  { ext: ".ptx", key: "raw.desc.ptx" },
 
-  { ext: ".3fr", desc: "Hasselblad RAW" },
-  { ext: ".fff", desc: "Hasselblad RAW" },
+  { ext: ".3fr", key: "raw.desc.3fr" },
+  { ext: ".fff", key: "raw.desc.fff" },
 
-  { ext: ".iiq", desc: "Phase One / Mamiya RAW" },
+  { ext: ".iiq", key: "raw.desc.iiq" },
 
-  { ext: ".x3f", desc: "Sigma Foveon RAW" },
+  { ext: ".x3f", key: "raw.desc.x3f" },
 
-  { ext: ".bay", desc: "Casio RAW" },
-  { ext: ".kdc", desc: "Kodak RAW" },
-  { ext: ".mdc", desc: "Minolta RAW" },
-  { ext: ".mos", desc: "Leaf RAW" },
-  { ext: ".mef", desc: "Mamiya RAW" },
-  { ext: ".erf", desc: "Epson RAW" }
+  { ext: ".bay", key: "raw.desc.bay" },
+  { ext: ".kdc", key: "raw.desc.kdc" },
+  { ext: ".mdc", key: "raw.desc.mdc" },
+  { ext: ".mos", key: "raw.desc.mos" },
+  { ext: ".mef", key: "raw.desc.mef" },
+  { ext: ".erf", key: "raw.desc.erf" }
 ];
 
-const DEFAULT_RAW_DESCRIPTION = "Format RAW inconnu";
+const DEFAULT_RAW_DESCRIPTION_KEY = "raw.desc.unknown";
 
 function normalizeExt(input: string): string {
   const trimmed = input.trim().toLowerCase();
@@ -55,9 +55,9 @@ export function isRawExtension(ext: string): boolean {
 
 export function getRawExtensionDescription(ext: string): string {
   const normalized = normalizeExt(ext);
-  if (!normalized) return DEFAULT_RAW_DESCRIPTION;
+  if (!normalized) return DEFAULT_RAW_DESCRIPTION_KEY;
   const match = RAW_EXTENSIONS.find((entry) => entry.ext === normalized);
-  return match?.desc ?? DEFAULT_RAW_DESCRIPTION;
+  return match?.key ?? DEFAULT_RAW_DESCRIPTION_KEY;
 }
 
 export function isRawPhoto(photo: PhotoDto | null | undefined): boolean {

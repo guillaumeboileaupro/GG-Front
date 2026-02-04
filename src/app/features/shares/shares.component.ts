@@ -4,6 +4,7 @@ import { ApiService } from "../../core/api/api.service";
 import { ShareDto } from "personal-cloud-shared";
 import { copyToClipboard } from "../../core/utils/clipboard.util";
 import { DialogService } from "../../core/ui/dialog.service";
+import { I18nService } from "../../core/utils/i18n.service";
 
 @Component({
   selector: "app-shares",
@@ -18,7 +19,7 @@ export class SharesComponent implements OnInit {
   message = "";
   origin = typeof window !== "undefined" ? window.location.origin : "";
 
-  constructor(private api: ApiService, private dialog: DialogService) {}
+  constructor(private api: ApiService, private dialog: DialogService, public i18n: I18nService) {}
 
   ngOnInit(): void {
     this.load();
@@ -33,39 +34,50 @@ export class SharesComponent implements OnInit {
 
   async create() {
     const resourceId = await this.dialog.prompt({
-      title: "Partager",
-      message: "ID de la ressource a partager ?",
-      placeholder: "ID"
+      title: this.i18n.t("shares.dialog.create.title"),
+      message: this.i18n.t("shares.dialog.create.message"),
+      placeholder: this.i18n.t("shares.dialog.create.placeholder")
     });
     const resourceType = await this.dialog.prompt({
-      title: "Type",
-      message: "Type (file|photo)",
-      placeholder: "file"
+      title: this.i18n.t("shares.dialog.type.title"),
+      message: this.i18n.t("shares.dialog.type.message"),
+      placeholder: this.i18n.t("shares.dialog.type.placeholder")
     });
     if (!resourceId || !resourceType) return;
     this.api.createShare({ resourceId, resourceType }).subscribe({
       next: (share) => {
-        this.message = "Lien créé";
+        this.message = this.i18n.t("shares.status.created");
         this.shares = [share, ...this.shares];
         const url = `${this.origin}/s/${share.token}`;
         copyToClipboard(url);
       },
-      error: (err) => this.dialog.confirm({ title: "Erreur", message: err.message || "Création impossible" })
+      error: (err) =>
+        this.dialog.confirm({
+          title: this.i18n.t("common.error"),
+          message: err.message || this.i18n.t("shares.error.createFailed")
+        })
     });
   }
 
   async revoke(share: ShareDto) {
-    const ok = await this.dialog.confirm({ title: "Revoquer", message: "Revoquer ce lien ?" });
+    const ok = await this.dialog.confirm({
+      title: this.i18n.t("shares.dialog.revoke.title"),
+      message: this.i18n.t("shares.dialog.revoke.message")
+    });
     if (!ok) return;
     this.api.revokeShare(share.id).subscribe({
       next: () => (this.shares = this.shares.filter((s) => s.id !== share.id)),
-      error: (err) => this.dialog.confirm({ title: "Erreur", message: err.message || "Révocation impossible" })
+      error: (err) =>
+        this.dialog.confirm({
+          title: this.i18n.t("common.error"),
+          message: err.message || this.i18n.t("shares.error.revokeFailed")
+        })
     });
   }
 
   copyUrl(share: ShareDto) {
     const url = `${this.origin}/s/${share.token}`;
     copyToClipboard(url);
-    this.message = "URL copiée";
+    this.message = this.i18n.t("shares.status.copied");
   }
 }

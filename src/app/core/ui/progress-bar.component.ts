@@ -5,11 +5,7 @@ import { Component, Input } from "@angular/core";
   selector: "ui-progress",
   standalone: true,
   imports: [CommonModule],
-  template: `
-    <div class="track">
-      <div class="bar" [style.width.%]="value"></div>
-    </div>
-  `,
+  templateUrl: './progress-bar.component.html',
   styles: [
     `
       .track {

@@ -2,9 +2,12 @@ import { CommonModule } from "@angular/common";
 import { Component, ElementRef, HostListener, OnInit, ViewChild } from "@angular/core";
 import { ApiService } from "../../../core/api/api.service";
 import { DriveFileDto } from "personal-cloud-shared";
-import { MenuComponent, MenuItemComponent } from "../../../core/ui/menu.component";
+import { MenuComponent } from "../../../core/ui/menu.component";
+import { MenuItemComponent } from "../../../core/ui/menu-item.component";
 import { SnackbarService } from "../../../core/ui/snackbar.service";
 import { DialogService } from "../../../core/ui/dialog.service";
+import { normalizeFilenameForDisplay } from "../../../core/utils/filename.util";
+import { I18nService } from "../../../core/utils/i18n.service";
 
 type TreeNode = {
   id: string;
@@ -20,55 +23,7 @@ type TreeNode = {
   selector: "drive-tree",
   standalone: true,
   imports: [CommonModule, MenuComponent, MenuItemComponent],
-  template: `
-      <div class="tree" (click)="closeMenus()">
-        <div class="tree-header">
-          <div class="title">Arborescence</div>
-        <div class="root-actions" (click)="$event.stopPropagation()">
-          <button class="btn ghost" (click)="openMenu('root'); $event.stopPropagation()">+</button>
-          <ui-menu [open]="menuOpenId === 'root'" class="row-menu">
-            <ui-menu-item (select)="createFolder(null)">Nouveau dossier</ui-menu-item>
-            <ui-menu-item (select)="createFile(null)">Creer un fichier</ui-menu-item>
-          </ui-menu>
-        </div>
-      </div>
-
-      <div class="node root" [class.active]="activeId === null" (click)="selectRoot(); $event.stopPropagation()">
-        <span class="chev" (click)="toggleRoot($event)">{{ rootExpanded ? "▾" : "▸" }}</span>
-        <span class="name">Drive</span>
-      </div>
-
-      <div class="children" *ngIf="rootExpanded">
-        <ng-container *ngFor="let node of nodes">
-          <ng-container *ngTemplateOutlet="nodeTpl; context: { node: node, level: 0 }"></ng-container>
-        </ng-container>
-        <div class="empty" *ngIf="!nodes.length">Aucun dossier</div>
-      </div>
-
-      <input #fileInput type="file" class="hidden" (change)="onFilePicked($event)" />
-    </div>
-
-    <ng-template #nodeTpl let-node="node" let-level="level">
-      <div class="node" [style.paddingLeft.px]="8 + level * 16" [class.active]="activeId === node.id" (click)="$event.stopPropagation()">
-        <span class="chev" (click)="toggle(node, $event)">{{ node.expanded ? "▾" : "▸" }}</span>
-        <span class="name" (click)="openNode(node)"><span class="material-symbols-rounded">folder</span> {{ node.name }}</span>
-        <button class="btn menu-btn" (click)="openMenu(node.id); $event.stopPropagation()">⋮</button>
-        <ui-menu [open]="menuOpenId === node.id" class="row-menu">
-          <ui-menu-item (select)="createFile(node.id)">Creer un fichier</ui-menu-item>
-          <ui-menu-item (select)="createFolder(node.id)">Nouveau dossier</ui-menu-item>
-          <ui-menu-item (select)="renameFolder(node)">Renommer</ui-menu-item>
-          <ui-menu-item (select)="deleteFolder(node)">Supprimer</ui-menu-item>
-        </ui-menu>
-      </div>
-      <div class="children" *ngIf="node.expanded">
-        <div class="loading" *ngIf="node.loading">Chargement...</div>
-        <ng-container *ngFor="let child of node.children || []">
-          <ng-container *ngTemplateOutlet="nodeTpl; context: { node: child, level: level + 1 }"></ng-container>
-        </ng-container>
-        <div class="empty" *ngIf="node.loaded && !(node.children?.length)">Aucun dossier</div>
-      </div>
-    </ng-template>
-  `,
+  templateUrl: './drive-tree.component.html',
   styles: [
     `
       .tree {
@@ -120,14 +75,18 @@ type TreeNode = {
       }
       .menu-btn {
         border: none;
-        background: transparent;
+        background: var(--settings-surface, var(--surface-2));
         cursor: pointer;
-        opacity: 0;
+        opacity: 0.6;
         font-size: 14px;
+        color: var(--text);
+        border-radius: 8px;
+        padding: 2px 6px;
       }
       .node:hover .menu-btn,
       .node.active .menu-btn {
         opacity: 1;
+        background: var(--surface-2);
       }
       .children {
         display: flex;
@@ -168,7 +127,12 @@ export class DriveTreeComponent implements OnInit {
 
   @ViewChild("fileInput") fileInput?: ElementRef<HTMLInputElement>;
 
-  constructor(private api: ApiService, private snack: SnackbarService, private dialog: DialogService) {}
+  constructor(
+    private api: ApiService,
+    private snack: SnackbarService,
+    private dialog: DialogService,
+    public i18n: I18nService
+  ) {}
 
   ngOnInit() {
     this.loadRoot();
@@ -262,14 +226,14 @@ export class DriveTreeComponent implements OnInit {
   async createFolder(parentId: string | null) {
     this.menuOpenId = null;
     const name = await this.dialog.prompt({
-      title: "Nouveau dossier",
-      message: "Nom du dossier ?",
-      placeholder: "Nom du dossier"
+      title: this.i18n.t("drive.dialog.newFolder.title"),
+      message: this.i18n.t("drive.dialog.newFolder.message"),
+      placeholder: this.i18n.t("drive.dialog.newFolder.placeholder")
     });
     if (!name) return;
     this.api.createFolder({ name, parentId: parentId || undefined }).subscribe({
       next: () => this.refreshParent(parentId),
-      error: () => this.snack.show("Creation impossible", "error")
+      error: () => this.snack.show(this.i18n.t("drive.error.createFolderFailed"), "error")
     });
   }
 
@@ -286,10 +250,10 @@ export class DriveTreeComponent implements OnInit {
     files.forEach((file) => {
       this.api.uploadFile(this.uploadTargetId, file).subscribe({
         next: () => {
-          this.snack.show(`Upload termine : ${file.name}`, "success");
+          this.snack.show(this.i18n.t("drive.status.uploadDone", undefined, { name: file.name }), "success");
           this.refreshParent(this.uploadTargetId);
         },
-        error: () => this.snack.show("Upload echoue", "error")
+        error: () => this.snack.show(this.i18n.t("drive.error.uploadFailed"), "error")
       });
     });
     input.value = "";
@@ -298,8 +262,8 @@ export class DriveTreeComponent implements OnInit {
   async renameFolder(node: TreeNode) {
     this.menuOpenId = null;
     const name = await this.dialog.prompt({
-      title: "Renommer",
-      message: "Nouveau nom ?",
+      title: this.i18n.t("drive.dialog.rename.title"),
+      message: this.i18n.t("drive.dialog.rename.message"),
       defaultValue: node.name
     });
     if (!name || name === node.name) return;
@@ -307,17 +271,20 @@ export class DriveTreeComponent implements OnInit {
       next: () => {
         node.name = name;
       },
-      error: () => this.snack.show("Renommage impossible", "error")
+      error: () => this.snack.show(this.i18n.t("drive.error.renameFailed"), "error")
     });
   }
 
   async deleteFolder(node: TreeNode) {
     this.menuOpenId = null;
-    const ok = await this.dialog.confirm({ title: "Supprimer", message: `Supprimer ${node.name} ?` });
+    const ok = await this.dialog.confirm({
+      title: this.i18n.t("common.delete"),
+      message: this.i18n.t("drive.dialog.delete.message", undefined, { name: this.displayName(node.name) })
+    });
     if (!ok) return;
     this.api.deleteFile(node.id).subscribe({
       next: () => this.refreshParent(node.parentId || null),
-      error: () => this.snack.show("Suppression echouee", "error")
+      error: () => this.snack.show(this.i18n.t("drive.error.deleteFailed"), "error")
     });
   }
 
@@ -342,5 +309,9 @@ export class DriveTreeComponent implements OnInit {
       }
     }
     return null;
+  }
+
+  displayName(name?: string) {
+    return normalizeFilenameForDisplay(name || "");
   }
 }

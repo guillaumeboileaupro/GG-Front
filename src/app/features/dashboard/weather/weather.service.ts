@@ -118,11 +118,11 @@ export class WeatherService {
 
   constructor(private http: HttpClient) {}
 
-  searchCity(query: string): Observable<WeatherCity[]> {
+  searchCity(query: string, language: "fr" | "en" = "fr"): Observable<WeatherCity[]> {
     const params = new HttpParams()
       .set("name", query)
       .set("count", "6")
-      .set("language", "fr")
+      .set("language", language)
       .set("format", "json");
     return this.http
       .get<OpenMeteoGeocodeResponse>("https://geocoding-api.open-meteo.com/v1/search", { params })
@@ -133,11 +133,11 @@ export class WeatherService {
       );
   }
 
-  reverseGeocode(lat: number, lon: number): Observable<WeatherCity | null> {
+  reverseGeocode(lat: number, lon: number, language: "fr" | "en" = "fr"): Observable<WeatherCity | null> {
     const params = new HttpParams()
       .set("latitude", String(lat))
       .set("longitude", String(lon))
-      .set("language", "fr")
+      .set("language", language)
       .set("format", "json");
     return this.http
       .get<OpenMeteoGeocodeResponse>("https://geocoding-api.open-meteo.com/v1/reverse", { params })

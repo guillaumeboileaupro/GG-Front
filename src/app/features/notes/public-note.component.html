@@ -1,18 +1,18 @@
 <div class="public-note">
   <header>
-    <h1>Note partagée</h1>
-    <a class="btn ghost" routerLink="/login">Se connecter</a>
+    <h1>{{ i18n.t("notes.public.title") }}</h1>
+    <a class="btn ghost" routerLink="/login">{{ i18n.t("notes.public.login") }}</a>
   </header>
 
-  <div *ngIf="loading" class="loading">Chargement…</div>
+  <div *ngIf="loading" class="loading">{{ i18n.t("common.loading") }}</div>
 
   <div *ngIf="!loading && error" class="card">
-    <ui-empty-state title="Note indisponible" [description]="error"></ui-empty-state>
+    <ui-empty-state [title]="i18n.t('notes.public.unavailable')" [description]="error"></ui-empty-state>
   </div>
 
   <div *ngIf="!loading && note" class="card note-card">
-    <h2>{{ note.title || 'Sans titre' }}</h2>
-    <p class="meta">Dernière mise à jour {{ note.updatedAt | date: 'short' }}</p>
+    <h2>{{ note.title || i18n.t('notes.untitled') }}</h2>
+    <p class="meta">{{ i18n.t("notes.public.updatedAt") }} {{ note.updatedAt | date: 'short' }}</p>
     <pre class="content">{{ note.content }}</pre>
   </div>
 </div>

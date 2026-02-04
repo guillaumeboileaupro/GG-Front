@@ -1,22 +1,12 @@
 import { CommonModule } from "@angular/common";
 import { Component, EventEmitter, Output } from "@angular/core";
+import { I18nService } from "../../../core/utils/i18n.service";
 
 @Component({
   selector: "upload-dropzone",
   standalone: true,
   imports: [CommonModule],
-  template: `
-    <div
-      class="dropzone"
-      (dragover)="onDragOver($event)"
-      (dragleave)="onDragLeave($event)"
-      (drop)="onDrop($event)"
-      [class.hover]="hover"
-    >
-      <p>Glissez-déposez vos fichiers ici ou cliquez</p>
-      <input type="file" multiple (change)="onSelect($event)" />
-    </div>
-  `,
+  templateUrl: './upload-dropzone.component.html',
   styles: [
     `
       .dropzone {
@@ -42,6 +32,7 @@ import { Component, EventEmitter, Output } from "@angular/core";
   ]
 })
 export class UploadDropzoneComponent {
+  constructor(public i18n: I18nService) {}
   hover = false;
   @Output() filesSelected = new EventEmitter<FileList | File[]>();
 

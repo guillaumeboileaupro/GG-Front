@@ -1,7 +1,7 @@
-weather-light<section class="weather-card">
+<section class="weather-card">
   <div class="weather-head">
     <div class="weather-title">
-      <div class="weather-name">Météo</div>
+      <div class="weather-name">{{ i18n.t("weather.title") }}</div>
       <div class="weather-location">{{ locationLabel }}</div>
     </div>
     <div class="weather-time">{{ localTimeLabel }}</div>
@@ -13,48 +13,48 @@ weather-light<section class="weather-card">
       <span class="value">{{ current.temperature | number: "1.0-0" }}°</span>
       <span class="label">{{ iconLabel }}</span>
       <span class="feels" *ngIf="current.feelsLike !== undefined">
-        Ressenti {{ current.feelsLike | number: "1.0-0" }}°
+        {{ i18n.t("weather.feelsLike") }} {{ current.feelsLike | number: "1.0-0" }}°
       </span>
     </div>
     <div class="weather-meta">
       <div>
-        <span>Vent</span>
+        <span>{{ i18n.t("weather.wind") }}</span>
         <strong>{{ current.windSpeed | number: "1.0-0" }} km/h</strong>
       </div>
       <div>
-        <span>Humidité</span>
+        <span>{{ i18n.t("weather.humidity") }}</span>
         <strong>{{ current.humidity | number: "1.0-0" }}%</strong>
       </div>
       <div>
-        <span>Pression</span>
+        <span>{{ i18n.t("weather.pressure") }}</span>
         <strong>{{ current.pressure | number: "1.0-0" }} hPa</strong>
       </div>
       <div *ngIf="sunriseLabel">
-        <span>Lever du soleil</span>
+        <span>{{ i18n.t("weather.sunrise") }}</span>
         <strong>{{ sunriseLabel }}</strong>
       </div>
       <div *ngIf="sunsetLabel">
-        <span>Coucher du soleil</span>
+        <span>{{ i18n.t("weather.sunset") }}</span>
         <strong>{{ sunsetLabel }}</strong>
       </div>
     </div>
   </div>
 
   <div class="weather-actions">
-    <button class="btn ghost" type="button" (click)="useCurrentLocation()">Ma position</button>
-    <button class="btn ghost" type="button" (click)="openPicker()">Changer de ville</button>
+    <button class="btn ghost" type="button" (click)="useCurrentLocation()">{{ i18n.t("weather.action.myPosition") }}</button>
+    <button class="btn ghost" type="button" (click)="openPicker()">{{ i18n.t("weather.action.changeCity") }}</button>
     <label class="weather-toggle">
       <input type="checkbox" [(ngModel)]="highAccuracy" />
-      <span>Haute précision</span>
+      <span>{{ i18n.t("weather.action.highAccuracy") }}</span>
     </label>
-    <a class="ghost link" [href]="meteoblueUrl()" target="_blank" rel="noopener">Voir sur Meteoblue</a>
+    <a class="ghost link" [href]="meteoblueUrl()" target="_blank" rel="noopener">{{ i18n.t("weather.action.meteoblue") }}</a>
   </div>
 
-  <div class="weather-status" *ngIf="loading">Chargement météo...</div>
+  <div class="weather-status" *ngIf="loading">{{ i18n.t("weather.loading") }}</div>
   <div class="weather-status error" *ngIf="error">{{ error }}</div>
 
   <div class="forecast" *ngIf="hourly.length">
-    <div class="forecast-title">Prévisions horaires</div>
+    <div class="forecast-title">{{ i18n.t("weather.hourly") }}</div>
     <div class="forecast-hourly">
       <div class="hour-item" *ngFor="let item of hourly">
         <div class="hour">{{ formatHour(item.time) }}</div>
@@ -65,7 +65,7 @@ weather-light<section class="weather-card">
   </div>
 
   <div class="forecast daily" *ngIf="daily.length">
-    <div class="forecast-title">Prévisions 7 jours</div>
+    <div class="forecast-title">{{ i18n.t("weather.daily") }}</div>
     <div class="daily-grid">
       <div class="day-item" *ngFor="let item of daily">
         <div class="day">{{ formatDay(item.time) }}</div>
@@ -76,7 +76,7 @@ weather-light<section class="weather-card">
           <span>{{ item.tempMax | number: "1.0-0" }}°</span>
         </div>
         <div class="day-rain" [ngClass]="rainClass(item.rainChance)">
-          {{ item.rainChance | number: "1.0-0" }}% pluie
+          {{ formatRainChance(item.rainChance) }}
         </div>
       </div>
     </div>
@@ -86,18 +86,23 @@ weather-light<section class="weather-card">
     <div class="picker-backdrop" (click)="closePicker()"></div>
     <div class="picker-panel">
       <div class="picker-header">
-        <span>Changer de ville</span>
-        <button class="btn ghost" (click)="closePicker()">Fermer</button>
+        <span>{{ i18n.t("weather.changeCity.title") }}</span>
+        <button class="btn ghost" (click)="closePicker()">{{ i18n.t("common.close") }}</button>
       </div>
       <div class="picker-input">
-        <input type="text" [(ngModel)]="query" (input)="onQueryChange()" placeholder="Rechercher une ville" />
-        <button class="btn ghost" (click)="searchCity(query)">Rechercher</button>
+        <input
+          type="text"
+          [(ngModel)]="query"
+          (input)="onQueryChange()"
+          [placeholder]="i18n.t('weather.changeCity.searchPlaceholder')"
+        />
+        <button class="btn ghost" (click)="searchCity(query)">{{ i18n.t("common.search") }}</button>
       </div>
-      <div class="picker-status" *ngIf="searchLoading">Recherche...</div>
+      <div class="picker-status" *ngIf="searchLoading">{{ i18n.t("weather.changeCity.searching") }}</div>
       <div class="picker-status error" *ngIf="searchError">{{ searchError }}</div>
 
       <div class="picker-section" *ngIf="suggestions.length">
-        <div class="picker-title">Résultats</div>
+        <div class="picker-title">{{ i18n.t("weather.changeCity.results") }}</div>
         <button class="btn picker-item" *ngFor="let item of suggestions" (click)="selectCity(item)">
           <span>{{ formatCity(item) }}</span>
           <span class="star" (click)="toggleFavorite(item); $event.stopPropagation()">
@@ -107,7 +112,7 @@ weather-light<section class="weather-card">
       </div>
 
       <div class="picker-section" *ngIf="favorites.length">
-        <div class="picker-title">Favoris</div>
+        <div class="picker-title">{{ i18n.t("weather.changeCity.favorites") }}</div>
         <button class="btn picker-item" *ngFor="let item of favorites" (click)="selectCity(item)">
           <span>{{ formatCity(item) }}</span>
           <span class="star">★</span>
@@ -115,7 +120,7 @@ weather-light<section class="weather-card">
       </div>
 
       <div class="picker-section" *ngIf="recent.length">
-        <div class="picker-title">Récents</div>
+        <div class="picker-title">{{ i18n.t("weather.changeCity.recent") }}</div>
         <button class="btn picker-item" *ngFor="let item of recent" (click)="selectRecent(item)">
           <span>{{ formatCity(item) }}</span>
           <span class="star">{{ isFavorite(item) ? "★" : "☆" }}</span>

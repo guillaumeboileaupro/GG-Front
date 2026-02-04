@@ -7,7 +7,7 @@ type ButtonVariant = "primary" | "ghost" | "tonal" | "danger" | "text";
   selector: "ui-button",
   standalone: true,
   imports: [CommonModule],
-  template: `<ng-content></ng-content>`,
+  templateUrl: './button.component.html',
   styles: [
     `
       :host {

@@ -7,6 +7,8 @@ import { AppearanceSectionComponent } from "./sections/appearance-section.compon
 import { NotificationsSectionComponent } from "./sections/notifications-section.component";
 import { PrivacySectionComponent } from "./sections/privacy-section.component";
 import { AdvancedSectionComponent } from "./sections/advanced-section.component";
+import { GoogleSectionComponent } from "./sections/google-section.component";
+import { I18nService } from "../../core/utils/i18n.service";
 
 @Component({
   selector: "app-settings",
@@ -19,23 +21,27 @@ import { AdvancedSectionComponent } from "./sections/advanced-section.component"
     AppearanceSectionComponent,
     NotificationsSectionComponent,
     PrivacySectionComponent,
-    AdvancedSectionComponent
+    AdvancedSectionComponent,
+    GoogleSectionComponent
   ],
   templateUrl: "./settings.component.html",
   styleUrls: ["./settings.component.css"]
 })
 export class SettingsComponent {
   sections = [
-    { id: "account", label: "Compte" },
-    { id: "profile", label: "Profil" },
-    { id: "security", label: "Securite" },
-    { id: "appearance", label: "Apparence" },
-    { id: "notifications", label: "Notifications" },
-    { id: "privacy", label: "Confidentialite" },
-    { id: "advanced", label: "Avance" }
+    { id: "account", labelKey: "settings.menu.account" },
+    { id: "profile", labelKey: "settings.menu.profile" },
+    { id: "security", labelKey: "settings.menu.security" },
+    { id: "appearance", labelKey: "settings.menu.appearance" },
+    { id: "notifications", labelKey: "settings.menu.notifications" },
+    { id: "privacy", labelKey: "settings.menu.privacy" },
+    { id: "google", labelKey: "settings.menu.google" },
+    { id: "advanced", labelKey: "settings.menu.advanced" }
   ];
 
   activeSection = "account";
+
+  constructor(public i18n: I18nService) {}
 
   select(id: string) {
     this.activeSection = id;

@@ -93,14 +93,26 @@
 
 .weather-actions {
   display: flex;
-  gap: 10px;
+  gap: 12px;
+  row-gap: 10px;
   margin-top: 14px;
   flex-wrap: wrap;
   align-items: center;
 }
 
+.weather-actions .btn,
+.weather-actions .ghost,
+.weather-actions .link,
+.weather-toggle {
+  height: 34px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: none;
+}
+
 .weather-actions .ghost {
-  padding: 6px 12px;
   border-radius: 999px;
   border: 1px solid var(--border);
   background: transparent;
@@ -121,7 +133,6 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 12px;
   border-radius: 999px;
   border: 1px solid var(--border);
   color: var(--text);

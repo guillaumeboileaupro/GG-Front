@@ -3,6 +3,7 @@ import { Component } from "@angular/core";
 import { FormBuilder, ReactiveFormsModule, Validators } from "@angular/forms";
 import { Router, RouterModule } from "@angular/router";
 import { AuthService } from "../../core/auth/auth.service";
+import { I18nService } from "../../core/utils/i18n.service";
 
 @Component({
   selector: "app-forgot-password",
@@ -33,7 +34,7 @@ export class ForgotPasswordComponent {
     confirmPassword: ["", [Validators.required, Validators.minLength(6)]]
   });
 
-  constructor(private fb: FormBuilder, private auth: AuthService, private router: Router) {}
+  constructor(private fb: FormBuilder, private auth: AuthService, private router: Router, public i18n: I18nService) {}
 
   requestReset() {
     this.requestError = null;
@@ -42,7 +43,7 @@ export class ForgotPasswordComponent {
     this.devResetUrl = null;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
-      this.requestError = "Veuillez entrer un email valide.";
+      this.requestError = this.i18n.t("auth.error.emailInvalid");
       return;
     }
     const { email } = this.form.getRawValue();
@@ -57,7 +58,7 @@ export class ForgotPasswordComponent {
       },
       error: (err) => {
         this.requestLoading = false;
-        this.requestError = err?.error?.message ?? "Impossible de lancer la réinitialisation.";
+        this.requestError = err?.error?.message ?? this.i18n.t("auth.error.resetRequestFailed");
       }
     });
   }
@@ -67,12 +68,12 @@ export class ForgotPasswordComponent {
     this.resetSuccess = false;
     if (this.codeForm.invalid) {
       this.codeForm.markAllAsTouched();
-      this.resetError = "Formulaire incomplet.";
+      this.resetError = this.i18n.t("auth.error.formIncomplete");
       return;
     }
     const v = this.codeForm.getRawValue();
     if (v.newPassword !== v.confirmPassword) {
-      this.resetError = "Les mots de passe ne correspondent pas.";
+      this.resetError = this.i18n.t("auth.error.passwordMismatch");
       return;
     }
     this.resetLoading = true;
@@ -84,7 +85,7 @@ export class ForgotPasswordComponent {
       },
       error: (err) => {
         this.resetLoading = false;
-        this.resetError = err?.error?.message ?? "Code invalide ou expiré.";
+        this.resetError = err?.error?.message ?? this.i18n.t("auth.error.codeInvalid");
       }
     });
   }

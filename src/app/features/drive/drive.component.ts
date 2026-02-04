@@ -6,13 +6,17 @@ import { ActivatedRoute, Router } from "@angular/router";
 import { ApiService } from "../../core/api/api.service";
 import { CreateShareRequestDto, DriveFileDto, ShareDto } from "personal-cloud-shared";
 import { FileTableComponent } from "./components/file-table.component";
+import { FileGridComponent } from "./components/file-grid.component";
 import { ButtonComponent } from "../../core/ui/button.component";
 import { BreadcrumbsComponent, Crumb } from "../../core/ui/breadcrumbs.component";
 import { ProgressBarComponent } from "../../core/ui/progress-bar.component";
-import { MenuComponent, MenuItemComponent } from "../../core/ui/menu.component";
+import { MenuComponent } from "../../core/ui/menu.component";
+import { MenuItemComponent } from "../../core/ui/menu-item.component";
 import { SnackbarService } from "../../core/ui/snackbar.service";
 import { DialogService } from "../../core/ui/dialog.service";
 import { copyToClipboard } from "../../core/utils/clipboard.util";
+import { normalizeFilenameForDisplay } from "../../core/utils/filename.util";
+import { I18nService } from "../../core/utils/i18n.service";
 
 @Component({
   selector: "app-drive",
@@ -20,6 +24,7 @@ import { copyToClipboard } from "../../core/utils/clipboard.util";
   imports: [
     CommonModule,
     FileTableComponent,
+    FileGridComponent,
     ButtonComponent,
     BreadcrumbsComponent,
     ProgressBarComponent,
@@ -40,7 +45,7 @@ export class DriveComponent implements OnInit {
   showTrash = false;
   uploading = false;
   uploadProgress = 0;
-  crumbs: Crumb[] = [{ label: "Drive", active: true }];
+  crumbs: Crumb[] = [];
   selectedIds = new Set<string>();
   fabOpen = false;
   shareLink: string | null = null;
@@ -50,6 +55,7 @@ export class DriveComponent implements OnInit {
   dragOverFolderId: string | null = null;
   dragOverRoot = false;
   highlightId: string | null = null;
+  viewMode: "list" | "grid" = "list";
 
   @ViewChild("fileInput") fileInput?: ElementRef<HTMLInputElement>;
 
@@ -58,10 +64,13 @@ export class DriveComponent implements OnInit {
     private snack: SnackbarService,
     private dialog: DialogService,
     private route: ActivatedRoute,
-    private router: Router
+    private router: Router,
+    public i18n: I18nService
   ) {}
 
   ngOnInit(): void {
+    this.crumbs = [{ label: this.i18n.t("drive.title"), active: true }];
+    this.loadViewMode();
     this.route.queryParams.subscribe((params) => {
       this.searchTerm = (params["search"] || "").toString();
       this.highlightId = params["select"] ? params["select"].toString() : null;
@@ -76,7 +85,7 @@ export class DriveComponent implements OnInit {
 
     const folders$ = this.api.listFolders({ parentId: this.selectedFolderId || undefined }).pipe(
       catchError(() => {
-        this.errorFriendly = "Chargement impossible. Reessayez.";
+        this.errorFriendly = this.i18n.t("drive.error.loadFailed");
         return of({ items: [] as DriveFileDto[] });
       })
     );
@@ -89,7 +98,7 @@ export class DriveComponent implements OnInit {
       })
       .pipe(
         catchError(() => {
-          this.errorFriendly = "Chargement impossible. Reessayez.";
+          this.errorFriendly = this.i18n.t("drive.error.loadFailed");
           return of({ items: [] as DriveFileDto[] });
         })
       );
@@ -103,21 +112,21 @@ export class DriveComponent implements OnInit {
       },
       error: () => {
         this.loading = false;
-        this.errorFriendly = "Chargement impossible. Reessayez.";
+        this.errorFriendly = this.i18n.t("drive.error.loadFailed");
       }
     });
   }
 
   async createFolder() {
     const name = await this.dialog.prompt({
-      title: "Nouveau dossier",
-      message: "Nom du dossier ?",
-      placeholder: "Nom du dossier"
+      title: this.i18n.t("drive.dialog.newFolder.title"),
+      message: this.i18n.t("drive.dialog.newFolder.message"),
+      placeholder: this.i18n.t("drive.dialog.newFolder.placeholder")
     });
     if (!name) return;
     this.api.createFolder({ name, parentId: this.selectedFolderId || undefined }).subscribe({
       next: () => this.loadFiles(),
-      error: () => this.snack.show("Creation impossible", "error")
+      error: () => this.snack.show(this.i18n.t("drive.error.createFolderFailed"), "error")
     });
   }
 
@@ -140,13 +149,13 @@ export class DriveComponent implements OnInit {
             this.uploadProgress = 0;
             this.uploading = false;
             this.loadFiles();
-            this.snack.show(`Upload termine : ${file.name}`, "success");
+            this.snack.show(this.i18n.t("drive.status.uploadDone", undefined, { name: file.name }), "success");
           }
         },
         error: () => {
           this.uploading = false;
           this.uploadProgress = 0;
-          this.snack.show("Upload echoue", "error");
+          this.snack.show(this.i18n.t("drive.error.uploadFailed"), "error");
         }
       });
     });
@@ -165,27 +174,30 @@ export class DriveComponent implements OnInit {
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = file.name;
+        a.download = this.displayName(file.name);
         a.click();
         URL.revokeObjectURL(url);
       },
-      error: () => this.snack.show("Telechargement echoue", "error")
+      error: () => this.snack.show(this.i18n.t("drive.error.downloadFailed"), "error")
     });
   }
 
   async deleteFile(file: DriveFileDto) {
-    const ok = await this.dialog.confirm({ title: "Supprimer", message: `Supprimer ${file.name} ?` });
+    const ok = await this.dialog.confirm({
+      title: this.i18n.t("common.delete"),
+      message: this.i18n.t("drive.dialog.delete.message", undefined, { name: file.name })
+    });
     if (!ok) return;
     this.api.deleteFile(file.id).subscribe({
       next: () => this.loadFiles(),
-      error: () => this.snack.show("Suppression echouee", "error")
+      error: () => this.snack.show(this.i18n.t("drive.error.deleteFailed"), "error")
     });
   }
 
   restoreFile(file: DriveFileDto) {
     this.api.restoreFile(file.id).subscribe({
       next: () => this.loadFiles(),
-      error: () => this.snack.show("Restauration echouee", "error")
+      error: () => this.snack.show(this.i18n.t("drive.error.restoreFailed"), "error")
     });
   }
 
@@ -268,10 +280,10 @@ export class DriveComponent implements OnInit {
     if (file.parentId === folderId) return;
     this.api.moveFile(file.id, folderId).subscribe({
       next: () => {
-        this.snack.show("Fichier deplace", "success");
+        this.snack.show(this.i18n.t("drive.status.moved"), "success");
         this.loadFiles();
       },
-      error: () => this.snack.show("Deplacement impossible", "error")
+      error: () => this.snack.show(this.i18n.t("drive.error.moveFailed"), "error")
     });
   }
 
@@ -295,12 +307,12 @@ export class DriveComponent implements OnInit {
 
   private updateCrumbs() {
     if (!this.selectedFolderId) {
-      this.crumbs = [{ label: "Drive", active: true }];
+      this.crumbs = [{ label: this.i18n.t("drive.title"), active: true }];
       return;
     }
     this.crumbs = [
-      { label: "Drive", id: null, clickable: true },
-      { label: this.currentFolderLabel || "Dossier", active: true }
+      { label: this.i18n.t("drive.title"), id: null, clickable: true },
+      { label: this.currentFolderLabel || this.i18n.t("drive.folder.default"), active: true }
     ];
   }
 
@@ -325,14 +337,14 @@ export class DriveComponent implements OnInit {
         this.shareLink = `${this.origin}/s/${share?.token || ""}`;
         this.shareTargetName = file.name;
       },
-      error: () => this.snack.show("Partage impossible", "error")
+      error: () => this.snack.show(this.i18n.t("drive.error.shareFailed"), "error")
     });
   }
 
   copyShareLink() {
     if (!this.shareLink) return;
     copyToClipboard(this.shareLink);
-    this.snack.show("Lien copie", "success");
+    this.snack.show(this.i18n.t("drive.status.linkCopied"), "success");
   }
 
   closeShare() {
@@ -341,10 +353,51 @@ export class DriveComponent implements OnInit {
   }
 
   renameFile(file: DriveFileDto) {
-    this.snack.show("Renommage bientot disponible", "info");
+    this.dialog
+      .prompt({
+        title: this.i18n.t("drive.dialog.rename.title"),
+        message: this.i18n.t("drive.dialog.rename.message"),
+        defaultValue: file.name
+      })
+      .then((name) => {
+        if (!name || name === file.name) return;
+        this.api.updateFile(file.id, { name }).subscribe({
+          next: () => {
+            file.name = name;
+            this.snack.show(this.i18n.t("drive.status.renamed"), "success");
+          },
+          error: () => this.snack.show(this.i18n.t("drive.error.renameFailed"), "error")
+        });
+      });
   }
 
   isEmptyState() {
     return !this.loading && this.files.length === 0 && this.folders.length === 0;
+  }
+
+  displayName(name?: string | null) {
+    return normalizeFilenameForDisplay(name || "");
+  }
+
+  setView(mode: "list" | "grid") {
+    this.viewMode = mode;
+    if (typeof window === "undefined") return;
+    try {
+      localStorage.setItem("driveView", mode);
+    } catch {
+      // ignore
+    }
+  }
+
+  private loadViewMode() {
+    if (typeof window === "undefined") return;
+    try {
+      const stored = localStorage.getItem("driveView");
+      if (stored === "list" || stored === "grid") {
+        this.viewMode = stored;
+      }
+    } catch {
+      // ignore
+    }
   }
 }

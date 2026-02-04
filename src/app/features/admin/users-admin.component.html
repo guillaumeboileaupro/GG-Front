@@ -1,0 +1,12 @@
+
+    <div class="panel">
+      <h3>Utilisateurs</h3>
+      <div *ngIf="unavailable" class="empty">Non disponible</div>
+      <ul *ngIf="!unavailable">
+        <li *ngFor="let user of users">
+          {{ formatName(user) }} <span class="meta">{{ user.roles?.join(", ") }}</span>
+        </li>
+        <li *ngIf="!users.length" class="empty">Aucun utilisateur</li>
+      </ul>
+    </div>
+  

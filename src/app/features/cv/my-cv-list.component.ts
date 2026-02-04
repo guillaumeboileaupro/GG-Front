@@ -4,6 +4,7 @@ import { Router } from "@angular/router";
 import { ApiService } from "../../core/api/api.service";
 import { CvDto } from "personal-cloud-shared";
 import { DialogService } from "../../core/ui/dialog.service";
+import { I18nService } from "../../core/utils/i18n.service";
 
 @Component({
   selector: "app-my-cv-list",
@@ -16,7 +17,7 @@ export class MyCvListComponent implements OnInit {
   items: CvDto[] = [];
   unavailable = false;
 
-  constructor(private api: ApiService, private router: Router, private dialog: DialogService) {}
+  constructor(private api: ApiService, private router: Router, private dialog: DialogService, public i18n: I18nService) {}
 
   ngOnInit(): void {
     this.load();
@@ -31,9 +32,9 @@ export class MyCvListComponent implements OnInit {
 
   async create() {
     const title = await this.dialog.prompt({
-      title: "Nouveau CV",
-      message: "Titre du CV ?",
-      placeholder: "Titre du CV"
+      title: this.i18n.t("cv.dialog.create.title"),
+      message: this.i18n.t("cv.dialog.create.message"),
+      placeholder: this.i18n.t("cv.dialog.create.placeholder")
     });
     if (!title) return;
     this.api.createCv({ id: "", title, content: "", isPublic: false }).subscribe({
@@ -41,7 +42,11 @@ export class MyCvListComponent implements OnInit {
         this.items = [cv, ...this.items];
         this.router.navigate(["/cv/edit", cv.id]);
       },
-      error: (err) => this.dialog.confirm({ title: "Erreur", message: err.message || "Création impossible" })
+      error: (err) =>
+        this.dialog.confirm({
+          title: this.i18n.t("common.error"),
+          message: err.message || this.i18n.t("cv.error.createFailed")
+        })
     });
   }
 
@@ -54,7 +59,11 @@ export class MyCvListComponent implements OnInit {
       next: (updated) => {
         this.items = this.items.map((item) => (item.id === cv.id ? updated : item));
       },
-      error: (err) => this.dialog.confirm({ title: "Erreur", message: err.message || "Mise à jour impossible" })
+      error: (err) =>
+        this.dialog.confirm({
+          title: this.i18n.t("common.error"),
+          message: err.message || this.i18n.t("cv.error.updateFailed")
+        })
     });
   }
 }

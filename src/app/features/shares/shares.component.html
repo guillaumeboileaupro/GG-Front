@@ -1,24 +1,24 @@
 <section>
   <div class="header">
-    <h2>Liens de partage</h2>
-    <button class="btn ghost" (click)="create()">Créer un lien</button>
+    <h2>{{ i18n.t("shares.title") }}</h2>
+    <button class="btn ghost" (click)="create()">{{ i18n.t("shares.action.create") }}</button>
   </div>
 
   <div *ngIf="message" class="message">{{ message }}</div>
-  <div *ngIf="unavailable" class="empty">Non disponible</div>
+  <div *ngIf="unavailable" class="empty">{{ i18n.t("shares.unavailable") }}</div>
 
   <div class="list" *ngIf="!unavailable">
     <article class="share" *ngFor="let share of shares">
       <div>
         <div class="title">{{ share.resourceType }} - {{ share.resourceId }}</div>
-        <div class="meta">URL: {{ origin }}/s/{{ share.token }}</div>
-        <div class="meta">Expiration: {{ share.expiresAt || "aucune" }}</div>
+        <div class="meta">{{ i18n.t("shares.url") }}: {{ origin }}/s/{{ share.token }}</div>
+        <div class="meta">{{ i18n.t("shares.expiration") }}: {{ share.expiresAt || i18n.t("shares.expirationNone") }}</div>
       </div>
       <div class="actions">
-        <button class="btn ghost" (click)="copyUrl(share)">Copier</button>
-        <button class="btn ghost" (click)="revoke(share)">Révoquer</button>
+        <button class="btn ghost" (click)="copyUrl(share)">{{ i18n.t("common.copy") }}</button>
+        <button class="btn ghost" (click)="revoke(share)">{{ i18n.t("shares.action.revoke") }}</button>
       </div>
     </article>
-    <div *ngIf="!shares.length" class="empty">Aucun lien</div>
+    <div *ngIf="!shares.length" class="empty">{{ i18n.t("shares.empty") }}</div>
   </div>
 </section>

@@ -10,10 +10,10 @@
     >
       <span class="material-symbols-rounded icon" *ngIf="homeItem.icon; else homeDot">{{ homeItem.icon }}</span>
       <ng-template #homeDot><span class="icon">•</span></ng-template>
-      <span class="label">{{ homeItem.label }}</span>
+      <span class="label">{{ i18n.t(homeItem.labelKey) }}</span>
     </a>
     <div class="section" *ngFor="let section of sections">
-      <div class="section-title">{{ section.title }}</div>
+      <div class="section-title">{{ i18n.t(section.titleKey) }}</div>
       <div class="section-items">
         <a
           *ngFor="let item of section.items"
@@ -25,7 +25,7 @@
         >
           <span class="material-symbols-rounded icon" *ngIf="item.icon; else dot">{{ item.icon }}</span>
           <ng-template #dot><span class="icon">•</span></ng-template>
-          <span class="label">{{ item.label }}</span>
+          <span class="label">{{ i18n.t(item.labelKey) }}</span>
         </a>
       </div>
     </div>

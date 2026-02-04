@@ -4,6 +4,7 @@ import { ActivatedRoute, RouterLink } from "@angular/router";
 import { NoteDto } from "personal-cloud-shared";
 import { NotesApiService } from "./notes-api.service";
 import { EmptyStateComponent } from "../../core/ui/empty-state.component";
+import { I18nService } from "../../core/utils/i18n.service";
 
 @Component({
   selector: "app-public-note",
@@ -17,12 +18,12 @@ export class PublicNoteComponent implements OnInit {
   loading = true;
   error = "";
 
-  constructor(private route: ActivatedRoute, private api: NotesApiService) {}
+  constructor(private route: ActivatedRoute, private api: NotesApiService, public i18n: I18nService) {}
 
   ngOnInit(): void {
     const token = this.route.snapshot.paramMap.get("token");
     if (!token) {
-      this.error = "Lien de partage invalide.";
+      this.error = this.i18n.t("notes.public.error.invalidLink");
       this.loading = false;
       return;
     }
@@ -32,7 +33,7 @@ export class PublicNoteComponent implements OnInit {
         this.loading = false;
       },
       error: () => {
-        this.error = "Impossible d'afficher cette note.";
+        this.error = this.i18n.t("notes.public.error.unavailable");
         this.loading = false;
       }
     });

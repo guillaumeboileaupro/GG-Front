@@ -1,33 +1,37 @@
-import { Component } from "@angular/core";
+import { Component, OnDestroy } from "@angular/core";
 import { RouterOutlet } from "@angular/router";
 import { SidebarComponent } from "./sidebar.component";
 import { TopbarComponent } from "./topbar.component";
 import { LayoutService } from "./layout.service";
 import { SnackbarContainerComponent } from "../ui/snackbar-container.component";
 import { DialogContainerComponent } from "../ui/dialog-container.component";
+import { SettingsService } from "../../features/settings/services/settings.service";
+import { I18nService } from "../utils/i18n.service";
+import { Subscription } from "rxjs";
 
 @Component({
   selector: "app-shell",
   standalone: true,
   imports: [RouterOutlet, SidebarComponent, TopbarComponent, SnackbarContainerComponent, DialogContainerComponent],
-  template: `
-    <div class="app-shell" [class.sidebar-closed]="!sidebarOpen()">
-      <sidebar></sidebar>
-      <div class="app-surface">
-        <topbar></topbar>
-        <main class="app-main">
-          <div class="page-container">
-            <router-outlet></router-outlet>
-          </div>
-        </main>
-      </div>
-      <ui-snackbar-container></ui-snackbar-container>
-      <ui-dialog-container></ui-dialog-container>
-    </div>
-  `,
+  templateUrl: './shell.component.html',
   styleUrls: ["./shell.component.css"]
 })
-export class ShellComponent {
+export class ShellComponent implements OnDestroy {
   sidebarOpen = this.layout.sidebarOpen;
-  constructor(private layout: LayoutService) {}
+  currentLang = this.settings.snapshot.advanced.language === "en" ? "en" : "fr";
+  private sub: Subscription;
+
+  constructor(private layout: LayoutService, private settings: SettingsService, public i18n: I18nService) {
+    this.sub = this.settings.state$.subscribe((state) => {
+      this.currentLang = state.advanced.language === "en" ? "en" : "fr";
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.sub?.unsubscribe();
+  }
+
+  setLang(lang: "fr" | "en") {
+    this.settings.setLanguage(lang);
+  }
 }

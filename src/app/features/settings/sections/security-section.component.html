@@ -1,0 +1,44 @@
+
+    <div class="section">
+      <h3>{{ i18n.t("settings.security.title") }}</h3>
+      <p class="muted">{{ i18n.t("settings.security.subtitle") }}</p>
+
+      <div class="field-grid">
+        <label>
+          <span>{{ i18n.t("settings.security.currentPassword") }}</span>
+          <input type="password" [(ngModel)]="currentPassword" [placeholder]="i18n.t('settings.security.currentPassword')" />
+        </label>
+        <label>
+          <span>{{ i18n.t("settings.security.newPassword") }}</span>
+          <input type="password" [(ngModel)]="newPassword" [placeholder]="i18n.t('settings.security.newPassword')" />
+        </label>
+        <label>
+          <span>{{ i18n.t("settings.security.confirmPassword") }}</span>
+          <input type="password" [(ngModel)]="confirmPassword" [placeholder]="i18n.t('settings.security.confirmPassword')" />
+        </label>
+      </div>
+
+      <div class="hint">
+        {{ i18n.t("settings.security.hint") }}
+      </div>
+
+      <div class="actions">
+        <button class="btn" type="button" (click)="updatePassword()">{{ i18n.t("settings.security.update") }}</button>
+        <span class="muted" *ngIf="status">{{ status }}</span>
+      </div>
+
+      <div class="sessions">
+        <div class="sessions-header">
+          <h4>{{ i18n.t("settings.security.sessionsTitle") }}</h4>
+          <button class="btn ghost" type="button" (click)="logoutAll()">{{ i18n.t("settings.security.logoutAll") }}</button>
+        </div>
+        <div class="empty" *ngIf="sessions.length === 0">{{ i18n.t("settings.security.noSessions") }}</div>
+        <div class="session-item" *ngFor="let session of sessions">
+          <div>
+            <div class="session-device">{{ session.device }}</div>
+            <div class="session-date">{{ session.lastSeen }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  

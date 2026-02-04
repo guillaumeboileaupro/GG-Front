@@ -1,0 +1,39 @@
+
+    <div class="section">
+      <h3>{{ i18n.t("settings.privacy.title") }}</h3>
+      <p class="muted">{{ i18n.t("settings.privacy.subtitle") }}</p>
+
+      <div class="toggle-list">
+        <label class="toggle">
+          <input type="checkbox" [(ngModel)]="state.isPrivate" (change)="save()" />
+          <span class="toggle-ui"></span>
+          <div>
+            <div class="label">{{ i18n.t("settings.privacy.private") }}</div>
+            <div class="desc">{{ i18n.t("settings.privacy.privateDesc") }}</div>
+          </div>
+        </label>
+        <label class="toggle">
+          <input type="checkbox" [(ngModel)]="state.allowLinkShare" (change)="save()" />
+          <span class="toggle-ui"></span>
+          <div>
+            <div class="label">{{ i18n.t("settings.privacy.linkShare") }}</div>
+            <div class="desc">{{ i18n.t("settings.privacy.linkShareDesc") }}</div>
+          </div>
+        </label>
+        <label class="toggle">
+          <input type="checkbox" [(ngModel)]="state.allowIndexing" (change)="save()" />
+          <span class="toggle-ui"></span>
+          <div>
+            <div class="label">{{ i18n.t("settings.privacy.index") }}</div>
+            <div class="desc">{{ i18n.t("settings.privacy.indexDesc") }}</div>
+          </div>
+        </label>
+      </div>
+
+      <div class="actions">
+        <button class="btn ghost" type="button" (click)="downloadData()">{{ i18n.t("settings.privacy.download") }}</button>
+        <button class="btn ghost" type="button" (click)="manageSessions()">{{ i18n.t("settings.privacy.sessions") }}</button>
+      </div>
+      <div class="muted" *ngIf="status">{{ status }}</div>
+    </div>
+  

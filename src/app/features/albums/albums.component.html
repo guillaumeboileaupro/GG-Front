@@ -1,20 +1,20 @@
 <section>
   <div class="header">
-    <h2>Albums</h2>
-    <button class="btn ghost" (click)="create()">Créer un album</button>
+    <h2>{{ i18n.t("albums.title") }}</h2>
+    <button class="btn ghost" (click)="create()">{{ i18n.t("albums.action.create") }}</button>
   </div>
 
-  <div *ngIf="unavailable" class="empty">Non disponible</div>
+  <div *ngIf="unavailable" class="empty">{{ i18n.t("albums.unavailable") }}</div>
 
   <div class="albums" *ngIf="!unavailable">
     <article class="album" *ngFor="let album of albums">
       <div class="title">{{ album.title }}</div>
-      <div class="meta">{{ album.items?.length || 0 }} éléments</div>
+      <div class="meta">{{ i18n.t("albums.count", undefined, { count: album.items?.length || 0 }) }}</div>
       <div class="actions">
-        <button class="btn ghost" (click)="edit(album)">Renommer</button>
-        <button class="btn ghost" (click)="remove(album)">Supprimer</button>
+        <button class="btn ghost" (click)="edit(album)">{{ i18n.t("common.rename") }}</button>
+        <button class="btn ghost" (click)="remove(album)">{{ i18n.t("common.delete") }}</button>
       </div>
     </article>
-    <div *ngIf="!albums.length" class="empty">Aucun album</div>
+    <div *ngIf="!albums.length" class="empty">{{ i18n.t("albums.empty") }}</div>
   </div>
 </section>

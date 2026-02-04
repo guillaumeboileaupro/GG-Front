@@ -1,12 +1,22 @@
 <header class="topbar">
   <div class="left">
-    <button class="btn icon-btn" (click)="toggleSidebar()" aria-label="Ouvrir le menu">☰</button>
-    <button class="btn brand" (click)="goHome()" aria-label="Accueil">
-      <img class="brand-logo brand-logo--dark" src="assets/logo-gg-project.svg" alt="GG Project" width="28" />
-      <img class="brand-logo brand-logo--light" src="assets/logo-gg-project-light.svg" alt="GG Project" width="28" />
+    <button class="btn icon-btn" (click)="toggleSidebar()" [attr.aria-label]="i18n.t('topbar.menu.open')">☰</button>
+    <button class="btn brand" (click)="goHome()" [attr.aria-label]="i18n.t('topbar.home')">
+      <img
+        class="brand-logo brand-logo--dark"
+        src="assets/logo-gg-project.svg"
+        [attr.alt]="i18n.t('brand.name')"
+        width="28"
+      />
+      <img
+        class="brand-logo brand-logo--light"
+        src="assets/logo-gg-project-light.svg"
+        [attr.alt]="i18n.t('brand.name')"
+        width="28"
+      />
 
       <div>
-        <div class="brand-title">GG-Project</div>
+        <div class="brand-title">{{ i18n.t("brand.name") }}</div>
       </div>
     </button>
   </div>
@@ -14,22 +24,44 @@
   <div class="center">
     <input
       type="search"
-      placeholder="Rechercher fichiers et dossiers"
+      [placeholder]="i18n.t('topbar.search')"
       [(ngModel)]="searchTerm"
       (keyup.enter)="submitSearch()"
     />
   </div>
 
-  <div class="right" *ngIf="user() as u">
-    <div class="user-meta">
-      <span class="name">{{ u.displayName || u.email }}</span>
-      <span class="role">{{ (u.roles || []).join(", ") || "Utilisateur" }}</span>
+  <div class="right">
+    <div class="clock-group">
+      <div class="clock" [attr.aria-label]="i18n.t('topbar.time')">{{ timeLabel }}</div>
+      <div class="clock secondary" *ngIf="secondaryTimeZone">
+        <span class="clock-zone">{{ secondaryZoneLabel }}</span>
+        <span class="clock-time">{{ secondaryTimeLabel }}</span>
+      </div>
+      <button
+        class="btn icon-btn clock-config"
+        type="button"
+        (click)="toggleTimeMenu()"
+        [attr.aria-label]="i18n.t('topbar.timezone')"
+      >
+        TZ
+      </button>
+      <ui-menu [open]="timeMenuOpen" class="time-menu">
+        <ui-menu-item *ngFor="let option of timezoneOptions" (select)="setSecondaryZone(option.id)">
+          {{ option.label }}
+        </ui-menu-item>
+      </ui-menu>
     </div>
-    <div class="avatar" (click)="toggleMenu()">{{ (u.displayName || u.email || "?")[0] || "?" }}</div>
-    <ui-menu [open]="menuOpen" class="user-menu">
-      <ui-menu-item (select)="goUser()">Mon compte</ui-menu-item>
-      <ui-menu-item (select)="goSettings()">Paramètres</ui-menu-item>
-      <ui-menu-item (select)="logout()">Déconnexion</ui-menu-item>
-    </ui-menu>
+    <ng-container *ngIf="user() as u">
+      <div class="user-meta">
+        <span class="name">{{ userLabel(u) }}</span>
+        <span class="role">{{ userRoleLabel(u) }}</span>
+      </div>
+      <div class="avatar" (click)="toggleMenu()">{{ userInitial(u) }}</div>
+      <ui-menu [open]="menuOpen" class="user-menu">
+        <ui-menu-item (select)="goUser()">{{ i18n.t("topbar.menu.account") }}</ui-menu-item>
+        <ui-menu-item (select)="goSettings()">{{ i18n.t("topbar.menu.settings") }}</ui-menu-item>
+        <ui-menu-item (select)="logout()">{{ i18n.t("topbar.menu.logout") }}</ui-menu-item>
+      </ui-menu>
+    </ng-container>
   </div>
 </header>

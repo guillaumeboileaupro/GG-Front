@@ -3,6 +3,7 @@ import { Component } from "@angular/core";
 import { ReactiveFormsModule, FormBuilder, Validators } from "@angular/forms";
 import { Router, RouterModule } from "@angular/router";
 import { AuthService } from "../../core/auth/auth.service";
+import { I18nService } from "../../core/utils/i18n.service";
 
 @Component({
   selector: "app-register",
@@ -27,20 +28,20 @@ export class RegisterComponent {
     confirmPassword: ["", [Validators.required]]
   });
 
-  constructor(private fb: FormBuilder, private auth: AuthService, private router: Router) {}
+  constructor(private fb: FormBuilder, private auth: AuthService, private router: Router, public i18n: I18nService) {}
 
   submit() {
     this.error = null;
 
     if (this.form.invalid) {
       this.form.markAllAsTouched();
-      this.error = "Merci de remplir les champs obligatoires.";
+      this.error = this.i18n.t("auth.error.registerFields");
       return;
     }
 
     const v = this.form.getRawValue();
     if (v.password !== v.confirmPassword) {
-      this.error = "Les mots de passe ne correspondent pas.";
+      this.error = this.i18n.t("auth.error.passwordMismatch");
       return;
     }
 
@@ -67,13 +68,13 @@ export class RegisterComponent {
               },
               error: (loginErr) => {
                 this.loading = false;
-                this.error = loginErr?.error?.message ?? "Email déjà utilisé. Essayez de vous connecter.";
+                this.error = loginErr?.error?.message ?? this.i18n.t("auth.error.emailInUse");
               }
             });
             return;
           }
           this.loading = false;
-          this.error = err?.error?.message ?? "Inscription impossible";
+          this.error = err?.error?.message ?? this.i18n.t("auth.error.registerFailed");
         }
       });
   }

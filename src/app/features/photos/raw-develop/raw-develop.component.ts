@@ -1,10 +1,12 @@
 import { CommonModule } from "@angular/common";
 import { Component, OnDestroy, OnInit } from "@angular/core";
+import { Subscription } from "rxjs";
 import { FormsModule } from "@angular/forms";
 import { ActivatedRoute, Router } from "@angular/router";
 import { PhotoDto } from "personal-cloud-shared";
 import { ApiService } from "../../../core/api/api.service";
 import { SnackbarService } from "../../../core/ui/snackbar.service";
+import { I18nService } from "../../../core/utils/i18n.service";
 import { RawDevelopSettings } from "./raw-develop.model";
 import { RawDevelopService, RawPreset } from "./raw-develop.service";
 import { getRawExtensionDescription, isRawExtension, isRawPhoto } from "./raw-develop.util";
@@ -27,7 +29,7 @@ export class RawDevelopComponent implements OnInit, OnDestroy {
   error = "";
   settings!: RawDevelopSettings;
   rawUnavailable = false;
-  notice = "Rendu RAW avancé disponible quand le service est activé.";
+  notice = "";
   presets: RawPreset[] = [];
   presetName = "";
   selectedPresetId = "";
@@ -35,19 +37,26 @@ export class RawDevelopComponent implements OnInit, OnDestroy {
   exporting = false;
   showBefore = false;
   private renderTimer?: number;
+  private localeSub?: Subscription;
 
   constructor(
     private route: ActivatedRoute,
     private router: Router,
     private api: ApiService,
     private raw: RawDevelopService,
-    private snack: SnackbarService
+    private snack: SnackbarService,
+    public i18n: I18nService
   ) {}
 
   ngOnInit(): void {
+    this.notice = this.i18n.t("raw.notice");
+    this.localeSub = this.i18n.locale$.subscribe(() => {
+      this.notice = this.i18n.t("raw.notice");
+      this.refreshRawDescription();
+    });
     const photoId = this.route.snapshot.paramMap.get("id");
     if (!photoId) {
-      this.error = "Photo introuvable.";
+      this.error = this.i18n.t("raw.error.notFound");
       this.loading = false;
       return;
     }
@@ -64,7 +73,7 @@ export class RawDevelopComponent implements OnInit, OnDestroy {
         }
       },
       error: () => {
-        this.error = "Chargement impossible.";
+        this.error = this.i18n.t("raw.error.loadFailed");
         this.loading = false;
       }
     });
@@ -72,9 +81,7 @@ export class RawDevelopComponent implements OnInit, OnDestroy {
 
   onFilenameExampleChange(value: string) {
     this.filenameExample = value;
-    const ext = this.extractExtension(value);
-    this.rawDetected = isRawExtension(ext);
-    this.rawDescription = this.rawDetected ? getRawExtensionDescription(ext) : "";
+    this.refreshRawDescription();
   }
 
   private extractExtension(filename: string): string {
@@ -88,6 +95,7 @@ export class RawDevelopComponent implements OnInit, OnDestroy {
     if (this.fileUrl) URL.revokeObjectURL(this.fileUrl);
     if (this.previewUrl) URL.revokeObjectURL(this.previewUrl);
     if (this.renderTimer) window.clearTimeout(this.renderTimer);
+    this.localeSub?.unsubscribe();
   }
 
   private loadFile(id: string) {
@@ -97,7 +105,7 @@ export class RawDevelopComponent implements OnInit, OnDestroy {
         this.fileUrl = URL.createObjectURL(blob);
       },
       error: () => {
-        this.error = "Apercu indisponible.";
+        this.error = this.i18n.t("raw.error.previewUnavailable");
       }
     });
   }
@@ -130,10 +138,10 @@ export class RawDevelopComponent implements OnInit, OnDestroy {
       next: (saved) => {
         this.settings = saved;
         this.raw.setPreset(saved);
-        this.snack.show("Parametres RAW enregistres", "success");
+        this.snack.show(this.i18n.t("raw.status.settingsSaved"), "success");
         this.scheduleRender(true);
       },
-      error: () => this.snack.show("Enregistrement RAW impossible", "error")
+      error: () => this.snack.show(this.i18n.t("raw.error.saveFailed"), "error")
     });
   }
 
@@ -162,7 +170,7 @@ export class RawDevelopComponent implements OnInit, OnDestroy {
       next: (blob) => {
         this.exporting = false;
         if (!blob || blob.size === 0) {
-          this.snack.show("Export indisponible", "error");
+          this.snack.show(this.i18n.t("raw.error.exportUnavailable"), "error");
           return;
         }
         const url = URL.createObjectURL(blob);
@@ -174,7 +182,7 @@ export class RawDevelopComponent implements OnInit, OnDestroy {
       },
       error: () => {
         this.exporting = false;
-        this.snack.show("Export impossible", "error");
+        this.snack.show(this.i18n.t("raw.error.exportFailed"), "error");
       }
     });
   }
@@ -186,12 +194,12 @@ export class RawDevelopComponent implements OnInit, OnDestroy {
       next: (settings) => {
         this.settings = settings;
         this.applyingPreset = false;
-        this.snack.show("Preset RAW applique", "success");
+        this.snack.show(this.i18n.t("raw.status.presetApplied"), "success");
         this.scheduleRender(true);
       },
       error: () => {
         this.applyingPreset = false;
-        this.snack.show("Preset RAW indisponible", "error");
+        this.snack.show(this.i18n.t("raw.error.presetUnavailable"), "error");
       }
     });
   }
@@ -200,13 +208,13 @@ export class RawDevelopComponent implements OnInit, OnDestroy {
     if (!this.photo) return;
     this.raw.createPreset(this.presetName, this.settings).subscribe((preset) => {
       if (!preset) {
-        this.snack.show("Nom de preset requis", "error");
+        this.snack.show(this.i18n.t("raw.error.presetNameRequired"), "error");
         return;
       }
       this.presets = [preset, ...this.presets];
       this.selectedPresetId = preset.id;
       this.presetName = "";
-      this.snack.show("Preset RAW enregistre", "success");
+      this.snack.show(this.i18n.t("raw.status.presetSaved"), "success");
     });
   }
 
@@ -216,8 +224,14 @@ export class RawDevelopComponent implements OnInit, OnDestroy {
     this.raw.deletePreset(id).subscribe(() => {
       this.presets = this.presets.filter((p) => p.id !== id);
       this.selectedPresetId = this.presets[0]?.id || "";
-      this.snack.show("Preset RAW supprime", "success");
+      this.snack.show(this.i18n.t("raw.status.presetDeleted"), "success");
     });
+  }
+
+  private refreshRawDescription() {
+    const ext = this.extractExtension(this.filenameExample || "");
+    this.rawDetected = isRawExtension(ext);
+    this.rawDescription = this.rawDetected ? this.i18n.t(getRawExtensionDescription(ext)) : "";
   }
 
   sliderLabel(value: number) {

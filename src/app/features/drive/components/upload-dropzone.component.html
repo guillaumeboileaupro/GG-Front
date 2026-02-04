@@ -1,0 +1,12 @@
+
+    <div
+      class="dropzone"
+      (dragover)="onDragOver($event)"
+      (dragleave)="onDragLeave($event)"
+      (drop)="onDrop($event)"
+      [class.hover]="hover"
+    >
+      <p>{{ i18n.t("drive.dropzone.hint") }}</p>
+      <input type="file" multiple (change)="onSelect($event)" />
+    </div>
+  

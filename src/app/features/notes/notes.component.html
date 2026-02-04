@@ -1,15 +1,21 @@
 <div class="notes-page">
   <header class="notes-header">
     <div class="notes-title">
-      <h2>Notes</h2>
-      <p>Créez, organisez et retrouvez vos notes rapidement.</p>
+      <h2>{{ i18n.t("notes.title") }}</h2>
+      <p>{{ i18n.t("notes.subtitle") }}</p>
     </div>
     <div class="notes-actions">
-      <button class="btn" type="button" (click)="createNote()">Nouvelle note</button>
+      <button class="btn" type="button" (click)="createNote()">{{ i18n.t("notes.action.new") }}</button>
       <div class="notes-filters">
-        <button class="btn ghost" type="button" [class.active]="state === 'active'" (click)="setState('active')">Actives</button>
-        <button class="btn ghost" type="button" [class.active]="state === 'archived'" (click)="setState('archived')">Archivées</button>
-        <button class="btn ghost" type="button" [class.active]="state === 'trash'" (click)="setState('trash')">Corbeille</button>
+        <button class="btn ghost" type="button" [class.active]="state === 'active'" (click)="setState('active')">
+          {{ i18n.t("notes.filter.active") }}
+        </button>
+        <button class="btn ghost" type="button" [class.active]="state === 'archived'" (click)="setState('archived')">
+          {{ i18n.t("notes.filter.archived") }}
+        </button>
+        <button class="btn ghost" type="button" [class.active]="state === 'trash'" (click)="setState('trash')">
+          {{ i18n.t("notes.filter.trash") }}
+        </button>
       </div>
     </div>
   </header>
@@ -18,13 +24,13 @@
     <aside class="notes-sidebar">
       <div class="card panel">
         <div class="panel-header">
-          <span>Recherche</span>
-          <button class="btn ghost" type="button" (click)="clearFilters()">Réinitialiser</button>
+          <span>{{ i18n.t("notes.search.title") }}</span>
+          <button class="btn ghost" type="button" (click)="clearFilters()">{{ i18n.t("common.reset") }}</button>
         </div>
         <input
           class="input"
           type="search"
-          placeholder="Rechercher une note"
+          [placeholder]="i18n.t('notes.search.placeholder')"
           [(ngModel)]="searchQuery"
           (input)="onSearchChange()"
         />
@@ -32,10 +38,12 @@
 
       <div class="card panel">
         <div class="panel-header">
-          <span>Dossiers</span>
+          <span>{{ i18n.t("notes.folders.title") }}</span>
         </div>
         <div class="folder-list">
-          <button class="btn ghost" type="button" [class.active]="!folderFilter" (click)="setFolderFilter(null)">Tous</button>
+          <button class="btn ghost" type="button" [class.active]="!folderFilter" (click)="setFolderFilter(null)">
+            {{ i18n.t("notes.folders.all") }}
+          </button>
           <button
             class="btn ghost"
             type="button"
@@ -51,16 +59,16 @@
           <input
             class="input"
             type="text"
-            placeholder="Nouveau dossier"
+            [placeholder]="i18n.t('notes.folders.newPlaceholder')"
             [(ngModel)]="newFolderName"
           />
-          <button class="btn secondary" type="button" (click)="createFolder()">Ajouter</button>
+          <button class="btn secondary" type="button" (click)="createFolder()">{{ i18n.t("common.add") }}</button>
         </div>
       </div>
 
       <div class="card panel">
         <div class="panel-header">
-          <span>Tags populaires</span>
+          <span>{{ i18n.t("notes.tags.title") }}</span>
         </div>
         <div class="tag-list">
           <button
@@ -80,14 +88,14 @@
     <section class="notes-list">
       <div class="card panel">
         <div class="panel-header">
-          <span>Liste</span>
-          <span class="muted">{{ notes.length }} note(s)</span>
+          <span>{{ i18n.t("notes.list.title") }}</span>
+          <span class="muted">{{ i18n.t("notes.list.count", undefined, { count: notes.length }) }}</span>
         </div>
-        <div *ngIf="loadingList" class="loading">Chargement…</div>
+        <div *ngIf="loadingList" class="loading">{{ i18n.t("common.loading") }}</div>
         <div *ngIf="!loadingList && !notes.length" class="empty">
           <ui-empty-state
-            title="Aucune note"
-            description="Créez votre première note pour démarrer."
+            [title]="i18n.t('notes.empty.title')"
+            [description]="i18n.t('notes.empty.subtitle')"
           ></ui-empty-state>
         </div>
         <div class="note-items" *ngIf="!loadingList && notes.length">
@@ -99,13 +107,13 @@
             (click)="selectNote(note)"
           >
             <div class="note-title">
-              <span *ngIf="note.isPinned" class="pin">Épinglée</span>
-              {{ note.title || "Sans titre" }}
+              <span *ngIf="note.isPinned" class="pin">{{ i18n.t("notes.pinned") }}</span>
+              {{ note.title || i18n.t("notes.untitled") }}
             </div>
             <div class="note-excerpt">{{ noteExcerpt(note) }}</div>
             <div class="note-meta">
               <span>{{ note.updatedAt ? (note.updatedAt | date: 'short') : '' }}</span>
-              <span *ngIf="note.tags?.length">{{ note.tags.length }} tag(s)</span>
+              <span *ngIf="note.tags?.length">{{ i18n.t("notes.tags.count", undefined, { count: note.tags.length }) }}</span>
             </div>
           </button>
         </div>
@@ -115,18 +123,18 @@
     <section class="notes-editor">
       <div class="card panel" *ngIf="selectedNote; else emptyEditor">
         <div class="panel-header">
-          <span>Éditeur</span>
+          <span>{{ i18n.t("notes.editor.title") }}</span>
           <div class="editor-actions">
             <button class="btn ghost" type="button" (click)="togglePinned()">
-              {{ selectedNote?.isPinned ? "Désépingler" : "Épingler" }}
+              {{ selectedNote?.isPinned ? i18n.t("notes.editor.unpin") : i18n.t("notes.editor.pin") }}
             </button>
             <button class="btn ghost" type="button" (click)="toggleFavorite()">
-              {{ selectedNote?.isFavorite ? "Retirer favori" : "Favori" }}
+              {{ selectedNote?.isFavorite ? i18n.t("notes.editor.unfavorite") : i18n.t("notes.editor.favorite") }}
             </button>
             <button class="btn ghost" type="button" (click)="toggleArchive()">
-              {{ selectedNote?.isArchived ? "Désarchiver" : "Archiver" }}
+              {{ selectedNote?.isArchived ? i18n.t("notes.editor.unarchive") : i18n.t("notes.editor.archive") }}
             </button>
-            <button class="btn ghost" type="button" (click)="toggleHistory()">Historique</button>
+            <button class="btn ghost" type="button" (click)="toggleHistory()">{{ i18n.t("notes.history.title") }}</button>
           </div>
         </div>
 
@@ -134,7 +142,7 @@
           <input
             class="input title"
             type="text"
-            placeholder="Titre de la note"
+            [placeholder]="i18n.t('notes.editor.titlePlaceholder')"
             [(ngModel)]="selectedNote.title"
             (input)="updateNoteDraft()"
           />
@@ -142,35 +150,35 @@
           <textarea
             class="input content"
             rows="10"
-            placeholder="Écrivez votre note..."
+            [placeholder]="i18n.t('notes.editor.contentPlaceholder')"
             [(ngModel)]="selectedNote.content"
             (input)="updateNoteDraft()"
           ></textarea>
 
           <div class="editor-meta">
             <label>
-              <span>Dossier</span>
+              <span>{{ i18n.t("notes.editor.folder") }}</span>
               <select
                 class="input"
                 [ngModel]="selectedNote.folderId"
                 (ngModelChange)="changeFolder($event)"
               >
-                <option [ngValue]="null">Aucun dossier</option>
+                <option [ngValue]="null">{{ i18n.t("notes.editor.folderNone") }}</option>
                 <option *ngFor="let folder of folders" [ngValue]="folder.id">{{ folder.name }}</option>
               </select>
             </label>
 
             <label class="tag-field">
-              <span>Tags</span>
+              <span>{{ i18n.t("notes.tags.title") }}</span>
               <div class="tag-input">
                 <input
                   class="input"
                   type="text"
-                  placeholder="Ajouter un tag"
+                  [placeholder]="i18n.t('notes.tags.placeholder')"
                   [(ngModel)]="newTagName"
                   (keydown.enter)="addTag()"
                 />
-                <button class="btn secondary" type="button" (click)="addTag()">Ajouter</button>
+                <button class="btn secondary" type="button" (click)="addTag()">{{ i18n.t("common.add") }}</button>
               </div>
             </label>
 
@@ -185,40 +193,46 @@
 
         <div class="editor-footer">
           <div class="editor-left">
-            <button class="btn ghost" type="button" (click)="createRevision()">Enregistrer version</button>
-            <button class="btn ghost" type="button" (click)="openShare()">Partager</button>
+            <button class="btn ghost" type="button" (click)="createRevision()">{{ i18n.t("notes.history.save") }}</button>
+            <button class="btn ghost" type="button" (click)="openShare()">{{ i18n.t("common.share") }}</button>
           </div>
           <div class="editor-right">
-            <button class="btn secondary" type="button" (click)="moveToTrash()" *ngIf="state !== 'trash'">Corbeille</button>
-            <button class="btn ghost" type="button" (click)="restoreNote()" *ngIf="state === 'trash'">Restaurer</button>
-            <button class="btn danger" type="button" (click)="hardDeleteNote()" *ngIf="state === 'trash'">Supprimer définitivement</button>
+            <button class="btn secondary" type="button" (click)="moveToTrash()" *ngIf="state !== 'trash'">
+              {{ i18n.t("notes.editor.trash") }}
+            </button>
+            <button class="btn ghost" type="button" (click)="restoreNote()" *ngIf="state === 'trash'">
+              {{ i18n.t("notes.editor.restore") }}
+            </button>
+            <button class="btn danger" type="button" (click)="hardDeleteNote()" *ngIf="state === 'trash'">
+              {{ i18n.t("notes.editor.deletePermanent") }}
+            </button>
           </div>
         </div>
 
         <div class="share-panel" *ngIf="showShare">
           <div class="panel-header">
-            <span>Partager la note</span>
-            <button class="btn ghost" type="button" (click)="showShare = false">Fermer</button>
+            <span>{{ i18n.t("notes.share.title") }}</span>
+            <button class="btn ghost" type="button" (click)="showShare = false">{{ i18n.t("common.close") }}</button>
           </div>
           <div class="share-controls">
             <label>
-              <span>Visibilité</span>
+              <span>{{ i18n.t("notes.share.visibility") }}</span>
               <select class="input" [(ngModel)]="shareVisibility">
-                <option value="link">Lien privé</option>
-                <option value="public">Public</option>
-                <option value="private">Privé</option>
+                <option value="link">{{ i18n.t("notes.share.visibilityLink") }}</option>
+                <option value="public">{{ i18n.t("notes.share.visibilityPublic") }}</option>
+                <option value="private">{{ i18n.t("notes.share.visibilityPrivate") }}</option>
               </select>
             </label>
             <div class="share-link" *ngIf="shareLink">
               <input class="input" type="text" [value]="shareLink" readonly />
-              <button class="btn" type="button" (click)="copyShare()">Copier</button>
+              <button class="btn" type="button" (click)="copyShare()">{{ i18n.t("common.copy") }}</button>
             </div>
           </div>
         </div>
 
         <div class="history-panel" *ngIf="showHistory">
           <div class="panel-header">
-            <span>Historique</span>
+            <span>{{ i18n.t("notes.history.title") }}</span>
           </div>
           <div class="history-list" *ngIf="revisions.length; else emptyHistory">
             <button
@@ -227,12 +241,12 @@
               *ngFor="let rev of revisions"
               (click)="restoreRevision(rev.id)"
             >
-              <strong>{{ rev.title || 'Sans titre' }}</strong>
+              <strong>{{ rev.title || i18n.t('notes.untitled') }}</strong>
               <span>{{ rev.createdAt ? (rev.createdAt | date: 'short') : '' }}</span>
             </button>
           </div>
           <ng-template #emptyHistory>
-            <div class="empty">Aucune version enregistrée.</div>
+            <div class="empty">{{ i18n.t("notes.history.empty") }}</div>
           </ng-template>
         </div>
       </div>
@@ -240,8 +254,8 @@
       <ng-template #emptyEditor>
         <div class="card panel empty">
           <ui-empty-state
-            title="Sélectionnez une note"
-            description="Choisissez une note dans la liste ou créez-en une nouvelle."
+            [title]="i18n.t('notes.emptyEditor.title')"
+            [description]="i18n.t('notes.emptyEditor.subtitle')"
           ></ui-empty-state>
         </div>
       </ng-template>

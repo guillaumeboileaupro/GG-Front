@@ -2,52 +2,13 @@ import { Component } from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { FormsModule } from "@angular/forms";
 import { SettingsService } from "../services/settings.service";
+import { I18nService } from "../../../core/utils/i18n.service";
 
 @Component({
   selector: "app-settings-notifications",
   standalone: true,
   imports: [CommonModule, FormsModule],
-  template: `
-    <div class="section">
-      <h3>Notifications</h3>
-      <p class="muted">Gerez les alertes et rappels.</p>
-
-      <div class="toggle-list">
-        <label class="toggle">
-          <input type="checkbox" [(ngModel)]="state.email" (change)="save()" />
-          <span class="toggle-ui"></span>
-          <div>
-            <div class="label">Notifications email</div>
-            <div class="desc">Recevoir les notifications par email.</div>
-          </div>
-        </label>
-        <label class="toggle">
-          <input type="checkbox" [(ngModel)]="state.system" (change)="save()" />
-          <span class="toggle-ui"></span>
-          <div>
-            <div class="label">Notifications systeme</div>
-            <div class="desc">Alertes locales et systeme.</div>
-          </div>
-        </label>
-        <label class="toggle">
-          <input type="checkbox" [(ngModel)]="state.calendar" (change)="save()" />
-          <span class="toggle-ui"></span>
-          <div>
-            <div class="label">Rappels calendrier</div>
-            <div class="desc">Rappels pour vos rendez-vous.</div>
-          </div>
-        </label>
-        <label class="toggle">
-          <input type="checkbox" [(ngModel)]="state.shares" (change)="save()" />
-          <span class="toggle-ui"></span>
-          <div>
-            <div class="label">Partages</div>
-            <div class="desc">Notifications pour Drive, Notes et Photos.</div>
-          </div>
-        </label>
-      </div>
-    </div>
-  `,
+  templateUrl: './notifications-section.component.html',
   styles: [
     `
       .section {
@@ -116,10 +77,13 @@ import { SettingsService } from "../services/settings.service";
 })
 export class NotificationsSectionComponent {
   state = { ...this.settings.snapshot.notifications };
+  status = "";
 
-  constructor(private settings: SettingsService) {}
+  constructor(private settings: SettingsService, public i18n: I18nService) {}
 
   save() {
     this.settings.update({ notifications: { ...this.state } });
+    this.status = this.i18n.t("settings.status.updated");
+    setTimeout(() => (this.status = ""), 2000);
   }
 }

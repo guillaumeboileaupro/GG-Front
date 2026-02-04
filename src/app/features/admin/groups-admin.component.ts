@@ -6,18 +6,7 @@ import { ApiService } from "../../core/api/api.service";
   selector: "groups-admin",
   standalone: true,
   imports: [CommonModule],
-  template: `
-    <div class="panel">
-      <h3>Groupes</h3>
-      <div *ngIf="unavailable" class="empty">Non disponible</div>
-      <ul *ngIf="!unavailable">
-        <li *ngFor="let group of groups">
-          {{ group.name || group.id }}
-        </li>
-        <li *ngIf="!groups.length" class="empty">Aucun groupe</li>
-      </ul>
-    </div>
-  `,
+  templateUrl: './groups-admin.component.html',
   styles: [
     `
       .panel {

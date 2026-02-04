@@ -1,0 +1,62 @@
+
+    <div class="section">
+      <h3>{{ i18n.t("settings.google.title") }}</h3>
+      <p class="muted">{{ i18n.t("settings.google.subtitle") }}</p>
+
+      <div class="status-row">
+        <div>
+          <div class="label">{{ i18n.t("settings.google.statusLabel") }}</div>
+          <div class="status" [class.ok]="googleConnected" [class.error]="!googleConnected && !googleLoading">
+            {{
+              googleLoading
+                ? i18n.t("settings.google.status.checking")
+                : googleConnected
+                  ? i18n.t("settings.google.status.connected")
+                  : i18n.t("settings.google.status.disconnected")
+            }}
+          </div>
+        </div>
+        <div class="actions">
+          <button class="btn ghost" type="button" (click)="connectGoogle()">{{ i18n.t("settings.google.connect") }}</button>
+          <button class="btn ghost" type="button" (click)="checkGoogleStatus()">{{ i18n.t("settings.google.check") }}</button>
+        </div>
+      </div>
+
+      <div class="toggle-list">
+        <label class="toggle">
+          <input type="checkbox" [(ngModel)]="googlePrefs.drive" (change)="saveGooglePrefs()" />
+          <span class="toggle-ui"></span>
+          <div>
+            <div class="label">{{ i18n.t("settings.google.drive") }}</div>
+            <div class="desc">{{ i18n.t("settings.google.driveDesc") }}</div>
+          </div>
+        </label>
+        <label class="toggle">
+          <input type="checkbox" [(ngModel)]="googlePrefs.contacts" (change)="saveGooglePrefs()" />
+          <span class="toggle-ui"></span>
+          <div>
+            <div class="label">{{ i18n.t("settings.google.contacts") }}</div>
+            <div class="desc">{{ i18n.t("settings.google.contactsDesc") }}</div>
+          </div>
+        </label>
+        <label class="toggle">
+          <input type="checkbox" [(ngModel)]="googlePrefs.mail" (change)="saveGooglePrefs()" />
+          <span class="toggle-ui"></span>
+          <div>
+            <div class="label">{{ i18n.t("settings.google.mail") }}</div>
+            <div class="desc">{{ i18n.t("settings.google.mailDesc") }}</div>
+          </div>
+        </label>
+        <label class="toggle">
+          <input type="checkbox" [(ngModel)]="googlePrefs.calendar" (change)="saveGooglePrefs()" />
+          <span class="toggle-ui"></span>
+          <div>
+            <div class="label">{{ i18n.t("settings.google.calendar") }}</div>
+            <div class="desc">{{ i18n.t("settings.google.calendarDesc") }}</div>
+          </div>
+        </label>
+      </div>
+
+      <div class="muted" *ngIf="message">{{ message }}</div>
+    </div>
+  

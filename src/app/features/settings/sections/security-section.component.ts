@@ -2,55 +2,13 @@ import { Component } from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { FormsModule } from "@angular/forms";
 import { UserProfileService } from "../services/user-profile.service";
+import { I18nService } from "../../../core/utils/i18n.service";
 
 @Component({
   selector: "app-settings-security",
   standalone: true,
   imports: [CommonModule, FormsModule],
-  template: `
-    <div class="section">
-      <h3>Securite</h3>
-      <p class="muted">Gerrez votre mot de passe et vos sessions.</p>
-
-      <div class="field-grid">
-        <label>
-          <span>Mot de passe actuel</span>
-          <input type="password" [(ngModel)]="currentPassword" placeholder="Mot de passe actuel" />
-        </label>
-        <label>
-          <span>Nouveau mot de passe</span>
-          <input type="password" [(ngModel)]="newPassword" placeholder="Nouveau mot de passe" />
-        </label>
-        <label>
-          <span>Confirmation</span>
-          <input type="password" [(ngModel)]="confirmPassword" placeholder="Confirmer" />
-        </label>
-      </div>
-
-      <div class="hint">
-        Utilisez au moins 8 caracteres, une majuscule, un chiffre.
-      </div>
-
-      <div class="actions">
-        <button class="btn" type="button" (click)="updatePassword()">Mettre a jour le mot de passe</button>
-        <span class="muted" *ngIf="status">{{ status }}</span>
-      </div>
-
-      <div class="sessions">
-        <div class="sessions-header">
-          <h4>Dernieres connexions</h4>
-          <button class="btn ghost" type="button" (click)="logoutAll()">Deconnecter toutes les sessions</button>
-        </div>
-        <div class="empty" *ngIf="sessions.length === 0">Aucune session recente.</div>
-        <div class="session-item" *ngFor="let session of sessions">
-          <div>
-            <div class="session-device">{{ session.device }}</div>
-            <div class="session-date">{{ session.lastSeen }}</div>
-          </div>
-        </div>
-      </div>
-    </div>
-  `,
+  templateUrl: './security-section.component.html',
   styles: [
     `
       .section {
@@ -129,21 +87,21 @@ export class SecuritySectionComponent {
   status = "";
   sessions: { id: string; device: string; lastSeen: string }[] = [];
 
-  constructor(private profile: UserProfileService) {
+  constructor(private profile: UserProfileService, public i18n: I18nService) {
     this.profile.listSessions().subscribe((sessions) => (this.sessions = sessions));
   }
 
   updatePassword() {
     if (!this.currentPassword || !this.newPassword) {
-      this.status = "Renseignez les champs.";
+      this.status = this.i18n.t("settings.security.error.fields");
       return;
     }
     if (this.newPassword !== this.confirmPassword) {
-      this.status = "Les mots de passe ne correspondent pas.";
+      this.status = this.i18n.t("settings.security.error.mismatch");
       return;
     }
     this.profile.changePassword({ currentPassword: this.currentPassword, newPassword: this.newPassword }).subscribe(() => {
-      this.status = "Demande envoyee.";
+      this.status = this.i18n.t("settings.security.status.sent");
       this.currentPassword = "";
       this.newPassword = "";
       this.confirmPassword = "";
@@ -153,7 +111,7 @@ export class SecuritySectionComponent {
 
   logoutAll() {
     this.profile.logoutAllSessions().subscribe(() => {
-      this.status = "Sessions mises a jour.";
+      this.status = this.i18n.t("settings.security.status.sessions");
       setTimeout(() => (this.status = ""), 2000);
     });
   }

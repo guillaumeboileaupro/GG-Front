@@ -2,93 +2,16 @@ import { CommonModule } from "@angular/common";
 import { Component, EventEmitter, Input, Output } from "@angular/core";
 import { DriveFileDto } from "personal-cloud-shared";
 import { formatDateTime } from "../../../core/utils/date.util";
-import { MenuComponent, MenuItemComponent } from "../../../core/ui/menu.component";
+import { normalizeFilenameForDisplay } from "../../../core/utils/filename.util";
+import { MenuComponent } from "../../../core/ui/menu.component";
+import { MenuItemComponent } from "../../../core/ui/menu-item.component";
+import { I18nService } from "../../../core/utils/i18n.service";
 
 @Component({
   selector: "file-table",
   standalone: true,
   imports: [CommonModule, MenuComponent, MenuItemComponent],
-  template: `
-    <table class="file-table">
-      <thead>
-        <tr>
-          <th class="checkbox-col">
-            <span class="sr-only">Selection</span>
-          </th>
-          <th>Nom</th>
-          <th>Type</th>
-          <th>Taille</th>
-          <th>Modifie</th>
-          <th class="menu-col"></th>
-        </tr>
-      </thead>
-      <tbody *ngIf="files?.length">
-        <tr
-          *ngFor="let file of files"
-          class="file-row"
-          [class.selected]="isSelected(file)"
-          [class.highlight]="highlightId === file.id"
-          [attr.draggable]="file.isFolder ? null : true"
-          (dragstart)="onDragStart($event, file)"
-          (dragend)="onDragEnd()"
-          (dblclick)="open.emit(file)"
-          (click)="toggleSelect.emit(file)"
-        >
-          <td class="checkbox-col">
-            <input
-              type="checkbox"
-              [checked]="isSelected(file)"
-              (click)="$event.stopPropagation()"
-              (change)="toggleSelect.emit(file)"
-            />
-          </td>
-          <td class="name-cell">
-            <span class="file-icon material-symbols-rounded" [attr.aria-label]="file.isFolder ? 'Dossier' : 'Fichier'">
-              {{ file.isFolder ? "folder" : "description" }}
-            </span>
-            <span class="file-name">{{ file.name }}</span>
-          </td>
-          <td class="type-cell">{{ file.isFolder ? "Dossier" : fileType(file) }}</td>
-          <td class="size-cell">{{ file.isFolder ? "—" : formatSize(file.size) }}</td>
-          <td class="date-cell">{{ formatDate(file.updatedAt || file.createdAt) }}</td>
-          <td class="menu-col">
-            <ui-menu [open]="openMenu === file.id" class="row-menu">
-              <ui-menu-item (select)="download.emit(file); openMenu = null">Telecharger</ui-menu-item>
-              <ui-menu-item (select)="share.emit(file); openMenu = null">Partager</ui-menu-item>
-              <ui-menu-item *ngIf="isImage(file)" (select)="openInPhotos.emit(file); openMenu = null">
-                Ouvrir dans Photos
-              </ui-menu-item>
-              <ui-menu-item (select)="rename.emit(file); openMenu = null">Renommer</ui-menu-item>
-              <ui-menu-item (select)="delete.emit(file); openMenu = null">Supprimer</ui-menu-item>
-              <ui-menu-item *ngIf="showTrash" (select)="restore.emit(file); openMenu = null">Restaurer</ui-menu-item>
-            </ui-menu>
-            <button
-              class="btn row-menu-trigger"
-              (click)="openMenu = openMenu === file.id ? null : file.id; $event.stopPropagation()"
-              aria-label="Menu"
-            >
-              ⋮
-            </button>
-          </td>
-        </tr>
-      </tbody>
-      <tbody *ngIf="!files?.length">
-        <tr class="empty-row">
-          <td colspan="6">
-            <div class="loading-state" *ngIf="loading">Chargement...</div>
-            <div class="empty-state" *ngIf="!loading">
-              <div class="empty-title">Ce dossier est vide</div>
-              <div class="empty-sub" *ngIf="!showEmptyCta">Aucun fichier a afficher.</div>
-              <div class="empty-actions" *ngIf="showEmptyCta">
-                <button class="btn ghost" (click)="emptyUpload.emit()">Importer un fichier</button>
-                <button class="btn ghost" (click)="emptyCreateFolder.emit()">Nouveau dossier</button>
-              </div>
-            </div>
-          </td>
-        </tr>
-      </tbody>
-    </table>
-  `,
+  templateUrl: './file-table.component.html',
   styles: [
     `
       .file-table {
@@ -232,6 +155,7 @@ import { MenuComponent, MenuItemComponent } from "../../../core/ui/menu.componen
   ]
 })
 export class FileTableComponent {
+  constructor(public i18n: I18nService) {}
   @Input() files: DriveFileDto[] = [];
   @Input() selectedIds = new Set<string>();
   @Input() showTrash = false;
@@ -254,6 +178,10 @@ export class FileTableComponent {
 
   formatDate(date?: string | Date | null) {
     return date ? formatDateTime(date) : "—";
+  }
+
+  displayName(name?: string) {
+    return normalizeFilenameForDisplay(name || "");
   }
 
   isSelected(file: DriveFileDto) {

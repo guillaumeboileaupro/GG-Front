@@ -12,6 +12,7 @@ import {
 } from "personal-cloud-shared";
 import { EmptyStateComponent } from "../../core/ui/empty-state.component";
 import { SnackbarService } from "../../core/ui/snackbar.service";
+import { I18nService } from "../../core/utils/i18n.service";
 import { NotesApiService } from "./notes-api.service";
 import { NotesStateService } from "./notes-state.service";
 
@@ -53,7 +54,8 @@ export class NotesComponent implements OnInit, OnDestroy {
     private stateService: NotesStateService,
     private route: ActivatedRoute,
     private router: Router,
-    private snack: SnackbarService
+    private snack: SnackbarService,
+    public i18n: I18nService
   ) {}
 
   ngOnInit(): void {
@@ -165,7 +167,7 @@ export class NotesComponent implements OnInit, OnDestroy {
         },
         error: () => {
           this.loadingList = false;
-          this.errorMessage = "Impossible de charger les notes.";
+          this.errorMessage = this.i18n.t("notes.error.loadFailed");
         }
       });
   }
@@ -181,14 +183,14 @@ export class NotesComponent implements OnInit, OnDestroy {
   loadFolders() {
     this.api.listFolders().subscribe({
       next: (items) => (this.folders = items || []),
-      error: () => this.snack.show("Erreur chargement dossiers", "error")
+      error: () => this.snack.show(this.i18n.t("notes.error.loadFoldersFailed"), "error")
     });
   }
 
   loadTags() {
     this.api.listTags(this.state).subscribe({
       next: (items) => (this.tags = items || []),
-      error: () => this.snack.show("Erreur chargement tags", "error")
+      error: () => this.snack.show(this.i18n.t("notes.error.loadTagsFailed"), "error")
     });
   }
 
@@ -224,9 +226,9 @@ export class NotesComponent implements OnInit, OnDestroy {
       next: (note) => {
         this.notes = [note, ...this.notes];
         this.selectNote(note);
-        this.snack.show("Note créée", "success");
+        this.snack.show(this.i18n.t("notes.status.created"), "success");
       },
-      error: () => this.snack.show("Impossible de créer la note", "error")
+      error: () => this.snack.show(this.i18n.t("notes.error.createFailed"), "error")
     });
   }
 
@@ -258,7 +260,7 @@ export class NotesComponent implements OnInit, OnDestroy {
             this.selectedNote = { ...updated };
           }
         },
-        error: () => this.snack.show("Erreur sauvegarde", "error")
+        error: () => this.snack.show(this.i18n.t("notes.error.saveFailed"), "error")
       });
   }
 
@@ -296,11 +298,11 @@ export class NotesComponent implements OnInit, OnDestroy {
     if (!this.selectedNote) return;
     this.api.softDelete(this.selectedNote.id).subscribe({
       next: () => {
-        this.snack.show("Note placée dans la corbeille", "success");
+        this.snack.show(this.i18n.t("notes.status.movedToTrash"), "success");
         this.selectedNote = null;
         this.loadNotes();
       },
-      error: () => this.snack.show("Erreur suppression", "error")
+      error: () => this.snack.show(this.i18n.t("notes.error.deleteFailed"), "error")
     });
   }
 
@@ -308,11 +310,11 @@ export class NotesComponent implements OnInit, OnDestroy {
     if (!this.selectedNote) return;
     this.api.restore(this.selectedNote.id).subscribe({
       next: (note) => {
-        this.snack.show("Note restaurée", "success");
+        this.snack.show(this.i18n.t("notes.status.restored"), "success");
         this.selectedNote = note;
         this.loadNotes();
       },
-      error: () => this.snack.show("Erreur restauration", "error")
+      error: () => this.snack.show(this.i18n.t("notes.error.restoreFailed"), "error")
     });
   }
 
@@ -320,11 +322,11 @@ export class NotesComponent implements OnInit, OnDestroy {
     if (!this.selectedNote) return;
     this.api.hardDelete(this.selectedNote.id).subscribe({
       next: () => {
-        this.snack.show("Note supprimée", "success");
+        this.snack.show(this.i18n.t("notes.status.deleted"), "success");
         this.selectedNote = null;
         this.loadNotes();
       },
-      error: () => this.snack.show("Erreur suppression définitive", "error")
+      error: () => this.snack.show(this.i18n.t("notes.error.hardDeleteFailed"), "error")
     });
   }
 
@@ -360,9 +362,9 @@ export class NotesComponent implements OnInit, OnDestroy {
       next: (folder) => {
         this.folders = [...this.folders, folder].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
         this.newFolderName = "";
-        this.snack.show("Dossier créé", "success");
+        this.snack.show(this.i18n.t("notes.status.folderCreated"), "success");
       },
-      error: () => this.snack.show("Erreur création dossier", "error")
+      error: () => this.snack.show(this.i18n.t("notes.error.folderCreateFailed"), "error")
     });
   }
 
@@ -372,9 +374,9 @@ export class NotesComponent implements OnInit, OnDestroy {
         this.folders = this.folders.filter((folder) => folder.id !== folderId);
         if (this.folderFilter === folderId) this.folderFilter = null;
         this.loadNotes();
-        this.snack.show("Dossier supprimé", "success");
+        this.snack.show(this.i18n.t("notes.status.folderDeleted"), "success");
       },
-      error: () => this.snack.show("Erreur suppression dossier", "error")
+      error: () => this.snack.show(this.i18n.t("notes.error.folderDeleteFailed"), "error")
     });
   }
 
@@ -384,16 +386,16 @@ export class NotesComponent implements OnInit, OnDestroy {
       next: (share) => {
         this.shareLink = share.url || "";
         this.showShare = true;
-        this.snack.show("Lien de partage généré", "success");
+        this.snack.show(this.i18n.t("notes.status.shareCreated"), "success");
       },
-      error: () => this.snack.show("Erreur partage", "error")
+      error: () => this.snack.show(this.i18n.t("notes.error.shareFailed"), "error")
     });
   }
 
   copyShare() {
     if (!this.shareLink) return;
     navigator.clipboard?.writeText(this.shareLink);
-    this.snack.show("Lien copié", "success");
+    this.snack.show(this.i18n.t("notes.status.linkCopied"), "success");
   }
 
   toggleHistory() {
@@ -402,7 +404,7 @@ export class NotesComponent implements OnInit, OnDestroy {
     if (this.showHistory) {
       this.api.listRevisions(this.selectedNote.id).subscribe({
         next: (items) => (this.revisions = items),
-        error: () => this.snack.show("Erreur chargement historique", "error")
+        error: () => this.snack.show(this.i18n.t("notes.error.historyLoadFailed"), "error")
       });
     }
   }
@@ -412,9 +414,9 @@ export class NotesComponent implements OnInit, OnDestroy {
     this.api.createRevision(this.selectedNote.id, { title: this.selectedNote.title, content: this.selectedNote.content }).subscribe({
       next: (rev) => {
         this.revisions = [rev, ...this.revisions];
-        this.snack.show("Version enregistrée", "success");
+        this.snack.show(this.i18n.t("notes.status.revisionSaved"), "success");
       },
-      error: () => this.snack.show("Erreur version", "error")
+      error: () => this.snack.show(this.i18n.t("notes.error.revisionFailed"), "error")
     });
   }
 
@@ -424,9 +426,9 @@ export class NotesComponent implements OnInit, OnDestroy {
       next: (note) => {
         this.selectedNote = note;
         this.replaceInList(note);
-        this.snack.show("Version restaurée", "success");
+        this.snack.show(this.i18n.t("notes.status.revisionRestored"), "success");
       },
-      error: () => this.snack.show("Erreur restauration", "error")
+      error: () => this.snack.show(this.i18n.t("notes.error.restoreFailed"), "error")
     });
   }
 

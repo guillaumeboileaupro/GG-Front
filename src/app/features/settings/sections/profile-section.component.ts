@@ -2,50 +2,13 @@ import { Component } from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { FormsModule } from "@angular/forms";
 import { UserProfileService } from "../services/user-profile.service";
+import { I18nService } from "../../../core/utils/i18n.service";
 
 @Component({
   selector: "app-settings-profile",
   standalone: true,
   imports: [CommonModule, FormsModule],
-  template: `
-    <div class="section">
-      <h3>Profil</h3>
-      <p class="muted">Mettez a jour votre profil public.</p>
-
-      <div class="avatar-row">
-        <div class="avatar">
-          <img *ngIf="avatarUrl; else avatarPlaceholder" [src]="avatarUrl" alt="Avatar" />
-          <ng-template #avatarPlaceholder>
-            <span>{{ initials }}</span>
-          </ng-template>
-        </div>
-        <div class="avatar-actions">
-          <input type="file" accept="image/*" (change)="onAvatarChange($event)" />
-          <span class="muted">Formats image courants acceptes.</span>
-        </div>
-      </div>
-
-      <div class="field-grid">
-        <label>
-          <span>Nom d'affichage</span>
-          <input type="text" [(ngModel)]="displayName" placeholder="Votre nom" />
-        </label>
-        <label>
-          <span>Pseudo</span>
-          <input type="text" [(ngModel)]="username" placeholder="@pseudo" />
-        </label>
-        <label class="full">
-          <span>Bio courte</span>
-          <textarea rows="3" [(ngModel)]="bio" placeholder="Quelques mots sur vous"></textarea>
-        </label>
-      </div>
-
-      <div class="actions">
-        <button class="btn" type="button" (click)="save()">Enregistrer</button>
-        <span class="muted" *ngIf="status">{{ status }}</span>
-      </div>
-    </div>
-  `,
+  templateUrl: './profile-section.component.html',
   styles: [
     `
       .section {
@@ -119,14 +82,18 @@ import { UserProfileService } from "../services/user-profile.service";
 })
 export class ProfileSectionComponent {
   displayName = "";
+  firstName = "";
+  lastName = "";
   username = "";
   bio = "";
   avatarUrl = "";
   status = "";
 
-  constructor(private profile: UserProfileService) {
+  constructor(private profile: UserProfileService, public i18n: I18nService) {
     this.profile.profile$.subscribe((state) => {
       this.displayName = state.displayName;
+      this.firstName = state.firstName;
+      this.lastName = state.lastName;
       this.username = state.username;
       this.bio = state.bio;
       this.avatarUrl = state.avatarUrl;
@@ -134,7 +101,7 @@ export class ProfileSectionComponent {
   }
 
   get initials() {
-    const name = this.displayName || this.username || "?";
+    const name = this.displayName || this.firstName || this.username || "?";
     return name.slice(0, 1).toUpperCase();
   }
 
@@ -154,12 +121,14 @@ export class ProfileSectionComponent {
     this.profile
       .updateProfile({
         displayName: this.displayName,
+        firstName: this.firstName,
+        lastName: this.lastName,
         username: this.username,
         bio: this.bio,
         avatarUrl: this.avatarUrl
       })
       .subscribe(() => {
-        this.status = "Modifications enregistrees";
+        this.status = this.i18n.t("settings.profile.saved");
         setTimeout(() => (this.status = ""), 2000);
       });
   }

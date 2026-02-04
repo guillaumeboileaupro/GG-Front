@@ -4,8 +4,7 @@ import { ActivatedRoute, Router } from "@angular/router";
 @Component({
   selector: "app-google-callback",
   standalone: true,
-  template: "",
-  styles: [""]
+  templateUrl: "./google-callback.component.html"
 })
 export class GoogleCallbackComponent implements OnInit {
   constructor(private route: ActivatedRoute, private router: Router) {}

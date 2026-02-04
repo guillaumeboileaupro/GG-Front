@@ -7,8 +7,7 @@ import { SettingsService } from "./features/settings/services/settings.service";
   selector: "app-root",
   standalone: true,
   imports: [RouterOutlet],
-  template: `<router-outlet></router-outlet>`
-})
+  templateUrl: './app.component.html',})
 export class AppComponent {
   constructor(private auth: AuthService, private settings: SettingsService) {
     this.auth.initFromStorage();

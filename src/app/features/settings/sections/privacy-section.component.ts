@@ -3,50 +3,13 @@ import { CommonModule } from "@angular/common";
 import { FormsModule } from "@angular/forms";
 import { SettingsService } from "../services/settings.service";
 import { UserProfileService } from "../services/user-profile.service";
+import { I18nService } from "../../../core/utils/i18n.service";
 
 @Component({
   selector: "app-settings-privacy",
   standalone: true,
   imports: [CommonModule, FormsModule],
-  template: `
-    <div class="section">
-      <h3>Confidentialite</h3>
-      <p class="muted">Controlez la visibilite de votre compte.</p>
-
-      <div class="toggle-list">
-        <label class="toggle">
-          <input type="checkbox" [(ngModel)]="state.isPrivate" (change)="save()" />
-          <span class="toggle-ui"></span>
-          <div>
-            <div class="label">Compte prive</div>
-            <div class="desc">Seules les personnes invitees peuvent voir vos contenus.</div>
-          </div>
-        </label>
-        <label class="toggle">
-          <input type="checkbox" [(ngModel)]="state.allowLinkShare" (change)="save()" />
-          <span class="toggle-ui"></span>
-          <div>
-            <div class="label">Autoriser le partage par lien</div>
-            <div class="desc">Permettre de partager via un lien public.</div>
-          </div>
-        </label>
-        <label class="toggle">
-          <input type="checkbox" [(ngModel)]="state.allowIndexing" (change)="save()" />
-          <span class="toggle-ui"></span>
-          <div>
-            <div class="label">Autoriser l'indexation</div>
-            <div class="desc">Autoriser les pages publiques a etre indexees.</div>
-          </div>
-        </label>
-      </div>
-
-      <div class="actions">
-        <button class="btn ghost" type="button" (click)="downloadData()">Telecharger mes donnees</button>
-        <button class="btn ghost" type="button" (click)="manageSessions()">Gerer les sessions</button>
-      </div>
-      <div class="muted" *ngIf="status">{{ status }}</div>
-    </div>
-  `,
+  templateUrl: './privacy-section.component.html',
   styles: [
     `
       .section {
@@ -122,10 +85,12 @@ export class PrivacySectionComponent {
   state = { ...this.settings.snapshot.privacy };
   status = "";
 
-  constructor(private settings: SettingsService, private profile: UserProfileService) {}
+  constructor(private settings: SettingsService, private profile: UserProfileService, public i18n: I18nService) {}
 
   save() {
     this.settings.update({ privacy: { ...this.state } });
+    this.status = this.i18n.t("settings.status.updated");
+    setTimeout(() => (this.status = ""), 2000);
   }
 
   downloadData() {
@@ -133,15 +98,24 @@ export class PrivacySectionComponent {
     const url = URL.createObjectURL(payload);
     const link = document.createElement("a");
     link.href = url;
-    link.download = "mes-donnees.json";
+    link.download = this.buildExportFilename();
     link.click();
     URL.revokeObjectURL(url);
-    this.status = "Export telecharge.";
+    this.status = this.i18n.t("settings.privacy.exported");
     setTimeout(() => (this.status = ""), 2000);
   }
 
   manageSessions() {
-    this.status = "Ouverture des sessions a venir.";
+    this.status = this.i18n.t("settings.privacy.sessionsSoon");
     setTimeout(() => (this.status = ""), 2000);
+  }
+
+  private buildExportFilename() {
+    const now = new Date();
+    const pad = (value: number) => value.toString().padStart(2, "0");
+    const stamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_${pad(
+      now.getHours()
+    )}-${pad(now.getMinutes())}-${pad(now.getSeconds())}`;
+    return `mes-donnees-${stamp}.json`;
   }
 }

@@ -2,11 +2,11 @@ import { Injectable, computed, signal } from "@angular/core";
 import { tap, throwError } from "rxjs";
 import { ApiService } from "../api/api.service";
 import { TokenStorageService } from "./token-storage.service";
-import { AuthSessionDto, AuthTokenDto, LoginRequestDto, MeDto, RegisterRequestDto } from "personal-cloud-shared";
+import { AuthSessionDto, AuthTokenDto, LoginRequestDto, MeDto, RegisterRequestDto, UserDto } from "personal-cloud-shared";
 
 @Injectable({ providedIn: "root" })
 export class AuthService {
-  private userSignal = signal<MeDto | null>(null);
+  private userSignal = signal<UserDto | null>(null);
   user = computed(() => this.userSignal());
 
   constructor(private api: ApiService, private tokens: TokenStorageService) {}
@@ -22,7 +22,7 @@ export class AuthService {
       tap((session: AuthSessionDto) => this.persistSession(session)),
       tap((session: AuthSessionDto) => this.userSignal.set(session.user)),
       tap((session: AuthSessionDto) => {
-        if (!this.userSignal() && session.token) {
+        if (session.token) {
           this.fetchMe().subscribe();
         }
       })
@@ -34,7 +34,7 @@ export class AuthService {
       tap((session: AuthSessionDto) => this.persistSession(session)),
       tap((session: AuthSessionDto) => this.userSignal.set(session.user)),
       tap((session: AuthSessionDto) => {
-        if (!this.userSignal() && session.token) {
+        if (session.token) {
           this.fetchMe().subscribe();
         }
       })
@@ -54,7 +54,12 @@ export class AuthService {
   }
 
   fetchMe() {
-    return this.api.me().pipe(tap((user) => this.userSignal.set(user)));
+    return this.api.me().pipe(
+      tap((payload) => {
+        const resolved = (payload as MeDto)?.user ?? (payload as unknown as UserDto);
+        this.userSignal.set(resolved);
+      })
+    );
   }
 
   requestPasswordReset(email: string) {
@@ -75,7 +80,9 @@ export class AuthService {
 
   hasAdminRole(): boolean {
     const u = this.userSignal();
-    return (u?.roles || []).includes("admin") || u?.role === "admin";
+    const roles = ((u as unknown as { roles?: string[] })?.roles || []).map((r) => r.toLowerCase());
+    const role = (u?.role || "").toLowerCase();
+    return roles.includes("admin") || role.includes("admin");
   }
 
   private persistSession(session: AuthSessionDto) {

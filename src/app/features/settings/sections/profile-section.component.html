@@ -1,0 +1,47 @@
+
+    <div class="section">
+      <h3>{{ i18n.t("settings.profile.title") }}</h3>
+      <p class="muted">{{ i18n.t("settings.profile.subtitle") }}</p>
+
+      <div class="avatar-row">
+        <div class="avatar">
+          <img *ngIf="avatarUrl; else avatarPlaceholder" [src]="avatarUrl" alt="Avatar" />
+          <ng-template #avatarPlaceholder>
+            <span>{{ initials }}</span>
+          </ng-template>
+        </div>
+        <div class="avatar-actions">
+          <input type="file" accept="image/*" (change)="onAvatarChange($event)" />
+          <span class="muted">{{ i18n.t("settings.profile.avatarHint") }}</span>
+        </div>
+      </div>
+
+      <div class="field-grid">
+        <label>
+          <span>{{ i18n.t("settings.profile.firstName") }}</span>
+          <input type="text" [(ngModel)]="firstName" [placeholder]="i18n.t('settings.profile.firstNamePlaceholder')" />
+        </label>
+        <label>
+          <span>{{ i18n.t("settings.profile.lastName") }}</span>
+          <input type="text" [(ngModel)]="lastName" [placeholder]="i18n.t('settings.profile.lastNamePlaceholder')" />
+        </label>
+        <label>
+          <span>{{ i18n.t("settings.profile.displayName") }}</span>
+          <input type="text" [(ngModel)]="displayName" [placeholder]="i18n.t('settings.profile.displayNamePlaceholder')" />
+        </label>
+        <label>
+          <span>{{ i18n.t("settings.profile.username") }}</span>
+          <input type="text" [(ngModel)]="username" [placeholder]="i18n.t('settings.profile.usernamePlaceholder')" />
+        </label>
+        <label class="full">
+          <span>{{ i18n.t("settings.profile.bio") }}</span>
+          <textarea rows="3" [(ngModel)]="bio" [placeholder]="i18n.t('settings.profile.bioPlaceholder')"></textarea>
+        </label>
+      </div>
+
+      <div class="actions">
+        <button class="btn" type="button" (click)="save()">{{ i18n.t("common.save") }}</button>
+        <span class="muted" *ngIf="status">{{ status }}</span>
+      </div>
+    </div>
+  

@@ -1,16 +1,18 @@
 <section class="viewer">
-  <div *ngIf="loading" class="status">Chargement...</div>
+  <div *ngIf="loading" class="status">{{ i18n.t("common.loading") }}</div>
   <div *ngIf="error" class="error">{{ error }}</div>
 
   <div *ngIf="!loading && !error && share">
-    <h2>Partage public</h2>
-    <p class="meta">Type: {{ share.type }}</p>
+    <h2>{{ i18n.t("shareViewer.title") }}</h2>
+    <p class="meta">{{ i18n.t("shareViewer.type") }}: {{ share.type }}</p>
 
     <ng-container [ngSwitch]="share.type">
       <div *ngSwitchCase="'file'" class="panel">
         <h3>{{ share.file?.name }}</h3>
-        <p>{{ share.file?.size || 0 }} octets</p>
-        <a [href]="share.file?.downloadUrl" target="_blank" class="btn" *ngIf="share.file?.downloadUrl">Télécharger</a>
+        <p>{{ share.file?.size || 0 }} {{ i18n.t("shareViewer.bytes") }}</p>
+        <a [href]="share.file?.downloadUrl" target="_blank" class="btn" *ngIf="share.file?.downloadUrl">
+          {{ i18n.t("common.download") }}
+        </a>
       </div>
 
       <div *ngSwitchCase="'album'" class="panel">
@@ -25,7 +27,7 @@
         <pre>{{ share.cv?.content }}</pre>
       </div>
 
-      <div *ngSwitchDefault class="panel">Type non géré</div>
+      <div *ngSwitchDefault class="panel">{{ i18n.t("shareViewer.typeUnsupported") }}</div>
     </ng-container>
   </div>
 </section>

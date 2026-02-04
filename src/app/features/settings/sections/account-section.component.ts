@@ -2,56 +2,13 @@ import { Component } from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { AuthService } from "../../../core/auth/auth.service";
 import { UserProfileService } from "../services/user-profile.service";
+import { I18nService } from "../../../core/utils/i18n.service";
 
 @Component({
   selector: "app-settings-account",
   standalone: true,
   imports: [CommonModule],
-  template: `
-    <div class="section">
-      <h3>Compte</h3>
-      <p class="muted">Informations generales liees a votre compte.</p>
-
-      <div class="field-grid">
-        <div class="field">
-          <label>Email</label>
-          <div class="value">{{ email || "-" }}</div>
-        </div>
-        <div class="field">
-          <label>ID utilisateur</label>
-          <div class="value copy-row">
-            <span>{{ userId || "-" }}</span>
-            <button class="btn ghost" type="button" (click)="copyId()">Copier</button>
-          </div>
-        </div>
-        <div class="field">
-          <label>Date de creation</label>
-          <div class="value">{{ createdAt || "-" }}</div>
-        </div>
-      </div>
-
-      <div class="actions">
-        <button class="btn ghost" type="button" (click)="logout()">Se deconnecter</button>
-        <button class="btn danger" type="button" (click)="openDelete()">Supprimer le compte</button>
-      </div>
-
-      <div class="banner" *ngIf="message">{{ message }}</div>
-
-      <div class="modal" *ngIf="deleteOpen">
-        <div class="modal-backdrop" (click)="closeDelete()"></div>
-        <div class="modal-card" (click)="$event.stopPropagation()">
-          <h4>Confirmer la suppression</h4>
-          <p class="muted">
-            Cette action supprime votre compte. Vous devrez vous reconnecter pour revenir.
-          </p>
-          <div class="modal-actions">
-            <button class="btn ghost" type="button" (click)="closeDelete()">Annuler</button>
-            <button class="btn danger" type="button" (click)="confirmDelete()">Confirmer</button>
-          </div>
-        </div>
-      </div>
-    </div>
-  `,
+  templateUrl: './account-section.component.html',
   styles: [
     `
       .section {
@@ -67,7 +24,7 @@ import { UserProfileService } from "../services/user-profile.service";
       .field-grid {
         display: grid;
         gap: 12px;
-        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
       }
       .field label {
         display: block;
@@ -83,11 +40,27 @@ import { UserProfileService } from "../services/user-profile.service";
         color: var(--settings-text);
         font-size: 14px;
       }
+      .value.admin {
+        color: var(--danger);
+        font-weight: 600;
+      }
       .copy-row {
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 8px;
+      }
+      .copy-row span {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+        font-size: 12px;
+      }
+      .copy-row .btn {
+        flex-shrink: 0;
       }
       .actions {
         display: flex;
@@ -137,9 +110,9 @@ export class AccountSectionComponent {
   deleteOpen = false;
   message = "";
 
-  constructor(private auth: AuthService, private profile: UserProfileService) {}
+  constructor(private auth: AuthService, private profile: UserProfileService, public i18n: I18nService) {}
 
-  private get userSnapshot(): { id?: string; email?: string; createdAt?: string } | null {
+  private get userSnapshot(): { id?: string; email?: string; createdAt?: string; role?: string; roles?: string[] } | null {
     return this.auth.user();
   }
 
@@ -155,15 +128,33 @@ export class AccountSectionComponent {
     return this.userSnapshot?.createdAt || "";
   }
 
+  get roleLabel() {
+    const u = this.userSnapshot;
+    if (!u) return "-";
+    const roles = (u.roles || []).map((r) => r.toLowerCase());
+    const role = (u.role || "").toLowerCase();
+    if (roles.includes("admin") || role.includes("admin")) return this.i18n.t("roles.admin");
+    if (role.includes("user")) return this.i18n.t("roles.user");
+    return this.i18n.t("roles.user");
+  }
+
+  get isAdmin() {
+    const u = this.userSnapshot;
+    if (!u) return false;
+    const roles = (u.roles || []).map((r) => r.toLowerCase());
+    const role = (u.role || "").toLowerCase();
+    return roles.includes("admin") || role.includes("admin");
+  }
+
   logout() {
     this.auth.logout();
-    this.message = "Vous etes deconnecte.";
+    this.message = this.i18n.t("settings.account.message.loggedOut");
   }
 
   copyId() {
     if (!this.userId) return;
     navigator.clipboard?.writeText(this.userId);
-    this.message = "ID copie.";
+    this.message = this.i18n.t("settings.account.message.idCopied");
     setTimeout(() => (this.message = ""), 2000);
   }
 
@@ -177,7 +168,7 @@ export class AccountSectionComponent {
 
   confirmDelete() {
     this.profile.requestAccountDeletion().subscribe(() => {
-      this.message = "Demande envoyee.";
+      this.message = this.i18n.t("settings.account.message.deleteRequested");
     });
     this.deleteOpen = false;
   }

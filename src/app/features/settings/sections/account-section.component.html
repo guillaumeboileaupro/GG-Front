@@ -1,0 +1,47 @@
+
+    <div class="section">
+      <h3>{{ i18n.t("settings.account.title") }}</h3>
+      <p class="muted">{{ i18n.t("settings.account.subtitle") }}</p>
+
+      <div class="field-grid">
+        <div class="field">
+          <label>{{ i18n.t("settings.account.email") }}</label>
+          <div class="value">{{ email || "-" }}</div>
+        </div>
+        <div class="field">
+          <label>{{ i18n.t("settings.account.role") }}</label>
+          <div class="value" [class.admin]="isAdmin">{{ roleLabel }}</div>
+        </div>
+        <div class="field">
+          <label>{{ i18n.t("settings.account.userId") }}</label>
+          <div class="value copy-row">
+            <span>{{ userId || "-" }}</span>
+            <button class="btn ghost" type="button" (click)="copyId()">{{ i18n.t("settings.account.copyId") }}</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>{{ i18n.t("settings.account.createdAt") }}</label>
+          <div class="value">{{ createdAt || "-" }}</div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn ghost" type="button" (click)="logout()">{{ i18n.t("settings.account.logout") }}</button>
+        <button class="btn danger" type="button" (click)="openDelete()">{{ i18n.t("settings.account.delete") }}</button>
+      </div>
+
+      <div class="banner" *ngIf="message">{{ message }}</div>
+
+      <div class="modal" *ngIf="deleteOpen">
+        <div class="modal-backdrop" (click)="closeDelete()"></div>
+        <div class="modal-card" (click)="$event.stopPropagation()">
+          <h4>{{ i18n.t("settings.account.deleteTitle") }}</h4>
+          <p class="muted">{{ i18n.t("settings.account.deleteBody") }}</p>
+          <div class="modal-actions">
+            <button class="btn ghost" type="button" (click)="closeDelete()">{{ i18n.t("common.cancel") }}</button>
+            <button class="btn danger" type="button" (click)="confirmDelete()">{{ i18n.t("common.confirm") }}</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  
