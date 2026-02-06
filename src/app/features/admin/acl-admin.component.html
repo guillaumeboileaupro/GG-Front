@@ -1,10 +1,7 @@
-
-    <div class="panel">
-      <h3>{{ i18n.t("admin.acl.title") }}</h3>
-      <div *ngIf="unavailable" class="empty">{{ i18n.t("admin.acl.unavailable") }}</div>
-      <ul *ngIf="!unavailable">
-        <li *ngFor="let rule of acl">{{ rule.name || rule.id || rule }}</li>
-        <li *ngIf="!acl.length" class="empty">{{ i18n.t("admin.acl.empty") }}</li>
-      </ul>
-    </div>
-  
+<div class="admin-card">
+  <h3>{{ i18n.t("admin.acl.title") }}</h3>
+  <div class="admin-count">
+    {{ loading ? i18n.t("common.loading") : count }} {{ i18n.t("admin.acl.total") }}
+  </div>
+  <a class="btn" [routerLink]="['/admin/acl']">{{ i18n.t("admin.manage") }}</a>
+</div>

@@ -51,6 +51,7 @@
           <div class="tile-meta">
             <span>{{ file.isFolder ? i18n.t("drive.file.folder") : fileType(file) }}</span>
             <span *ngIf="!file.isFolder">- {{ formatSize(file.size) }}</span>
+            <span class="volume-chip" *ngIf="volumeLabel(file)">{{ volumeLabel(file) }}</span>
           </div>
           <div class="tile-date">{{ formatDate(file.updatedAt || file.createdAt) }}</div>
         </div>

@@ -55,6 +55,8 @@ declare module "personal-cloud-shared" {
     updatedAt?: string;
     downloadUrl?: string;
     type?: string;
+    volumeId?: string;
+    volumeLabel?: string;
   }
 
   export interface CreateFolderRequestDto {
@@ -86,6 +88,9 @@ declare module "personal-cloud-shared" {
     locationLng?: number;
     locationPlaceId?: string;
     isFavorite?: boolean;
+    diskId?: string;
+    diskLabel?: string;
+    storageType?: "nas" | "ftp" | "local";
     thumbnailUrl?: string;
     fileUrl?: string;
     createdAt?: string;
@@ -115,42 +120,135 @@ declare module "personal-cloud-shared" {
     isFavorite?: boolean;
   }
 
+  export interface PhotoScanResultDto {
+    scanned: number;
+    added: number;
+    skipped: number;
+    volumeCount: number;
+    durationMs: number;
+  }
+
   export interface AlbumDto {
     id: string;
-    title: string;
-    items?: DriveFileDto[];
+    name: string;
+    description?: string;
+    coverImageId?: string | null;
+    photoCount: number;
+    createdAt?: string;
+  }
+
+  export interface AlbumImageDto {
+    id: string;
+    imageId: string;
+    name?: string;
+    mimeType?: string;
+    size?: number;
+  }
+
+  export interface AlbumDetailDto {
+    album: AlbumDto;
+    images: AlbumImageDto[];
   }
 
   export interface CreateAlbumRequestDto {
-    title: string;
-    itemIds: string[];
+    name: string;
+    description?: string;
   }
 
   export interface UpdateAlbumRequestDto {
-    title?: string;
-    itemIds?: string[];
+    name?: string;
+    description?: string;
+    coverImageId?: string | null;
   }
+
+  export interface AddAlbumImagesRequestDto {
+    imageIds: string[];
+  }
+
+  export type ShareTargetType = "note" | "file" | "folder" | "image" | "calendar" | "album";
 
   export interface ShareDto {
     id: string;
     token: string;
-    resourceId: string;
-    resourceType: string;
-    expiresAt?: string;
+    targetType: ShareTargetType;
+    targetId: string;
+    expiresAt?: string | null;
+    revokedAt?: string | null;
+    createdAt?: string;
+  }
+
+  export interface ShareListItemDto {
+    id: string;
+    token: string;
+    targetType: ShareTargetType;
+    targetId: string;
+    targetName?: string;
+    expiresAt?: string | null;
+    revokedAt?: string | null;
     createdAt?: string;
   }
 
   export interface CreateShareRequestDto {
-    resourceId: string;
-    resourceType: string;
-    expiresAt?: string;
+    targetType: ShareTargetType;
+    targetId: string;
+    expiresAt?: string | null;
   }
 
-  export type ResolveShareResponseDto =
-    | { type: "file"; file?: DriveFileDto & { downloadUrl?: string } }
-    | { type: "album"; album?: AlbumDto }
-    | { type: "cv"; cv?: CvDto }
-    | { type: string; [key: string]: unknown };
+  export interface PatchShareRequestDto {
+    expiresAt?: string | null;
+  }
+
+  export interface ShareFilePayloadDto {
+    name: string;
+    mimeType: string;
+    size: number;
+    downloadUrl: string;
+  }
+
+  export interface ShareFolderPayloadDto {
+    name: string;
+    items: { id: string; name: string; isFolder: boolean; size?: number }[];
+  }
+
+  export interface ShareImagePayloadDto {
+    name: string;
+    mimeType: string;
+    size: number;
+    imageUrl: string;
+  }
+
+  export interface ShareNotePayloadDto {
+    title: string;
+    content: string;
+    contentType?: string;
+    updatedAt?: string;
+  }
+
+  export interface ShareCalendarPayloadDto {
+    title: string;
+    description?: string;
+    startAt: string;
+    endAt: string;
+    allDay?: boolean;
+    location?: string;
+  }
+
+  export interface ShareAlbumPayloadDto {
+    name: string;
+    description?: string;
+    images: { id: string; name: string; thumbnailUrl: string; imageUrl: string }[];
+  }
+
+  export interface ResolveShareResponseDto {
+    targetType: ShareTargetType;
+    target:
+      | ShareFilePayloadDto
+      | ShareFolderPayloadDto
+      | ShareImagePayloadDto
+      | ShareNotePayloadDto
+      | ShareCalendarPayloadDto
+      | ShareAlbumPayloadDto;
+  }
 
   export type CalendarVisibility = "private" | "shared";
   export type RecurrenceFreq = "none" | "daily" | "weekly" | "monthly" | "yearly";
@@ -302,6 +400,31 @@ declare module "personal-cloud-shared" {
     filename: string;
     mimeType: string;
     size: number;
+  }
+
+  export type MailProvider = "gmail" | "imap";
+
+  export interface MailAccountDto {
+    id: string;
+    provider: MailProvider;
+    label: string;
+    email: string;
+    isDefault?: boolean;
+  }
+
+  export interface CreateImapAccountDto {
+    label?: string;
+    email: string;
+    username: string;
+    password: string;
+    imapHost: string;
+    imapPort?: number;
+    imapSecure?: boolean;
+    smtpHost: string;
+    smtpPort?: number;
+    smtpSecure?: boolean;
+    smtpUsername?: string;
+    smtpPassword?: string;
   }
 
   export interface CvDto {

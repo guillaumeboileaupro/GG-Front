@@ -139,13 +139,16 @@
         </div>
 
         <div class="editor-fields">
-          <input
-            class="input title"
-            type="text"
-            [placeholder]="i18n.t('notes.editor.titlePlaceholder')"
-            [(ngModel)]="selectedNote.title"
-            (input)="updateNoteDraft()"
-          />
+          <div class="title-row">
+            <input
+              class="input title"
+              type="text"
+              [placeholder]="i18n.t('notes.editor.titlePlaceholder')"
+              [(ngModel)]="selectedNote.title"
+              (input)="updateNoteDraft()"
+            />
+            <button class="btn ghost" type="button" (click)="openShare()">{{ i18n.t("common.share") }}</button>
+          </div>
 
           <textarea
             class="input content"
@@ -194,7 +197,6 @@
         <div class="editor-footer">
           <div class="editor-left">
             <button class="btn ghost" type="button" (click)="createRevision()">{{ i18n.t("notes.history.save") }}</button>
-            <button class="btn ghost" type="button" (click)="openShare()">{{ i18n.t("common.share") }}</button>
           </div>
           <div class="editor-right">
             <button class="btn secondary" type="button" (click)="moveToTrash()" *ngIf="state !== 'trash'">
@@ -206,27 +208,6 @@
             <button class="btn danger" type="button" (click)="hardDeleteNote()" *ngIf="state === 'trash'">
               {{ i18n.t("notes.editor.deletePermanent") }}
             </button>
-          </div>
-        </div>
-
-        <div class="share-panel" *ngIf="showShare">
-          <div class="panel-header">
-            <span>{{ i18n.t("notes.share.title") }}</span>
-            <button class="btn ghost" type="button" (click)="showShare = false">{{ i18n.t("common.close") }}</button>
-          </div>
-          <div class="share-controls">
-            <label>
-              <span>{{ i18n.t("notes.share.visibility") }}</span>
-              <select class="input" [(ngModel)]="shareVisibility">
-                <option value="link">{{ i18n.t("notes.share.visibilityLink") }}</option>
-                <option value="public">{{ i18n.t("notes.share.visibilityPublic") }}</option>
-                <option value="private">{{ i18n.t("notes.share.visibilityPrivate") }}</option>
-              </select>
-            </label>
-            <div class="share-link" *ngIf="shareLink">
-              <input class="input" type="text" [value]="shareLink" readonly />
-              <button class="btn" type="button" (click)="copyShare()">{{ i18n.t("common.copy") }}</button>
-            </div>
           </div>
         </div>
 
@@ -261,4 +242,12 @@
       </ng-template>
     </section>
   </div>
+
+  <app-share-panel
+    [open]="sharePanelOpen"
+    [targetType]="shareTargetType"
+    [targetId]="shareTargetId"
+    [targetName]="shareTargetName"
+    (close)="closeSharePanel()"
+  ></app-share-panel>
 </div>

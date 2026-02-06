@@ -10,9 +10,12 @@ import {
   GmailMessageDto,
   GmailMessageListItemDto,
   GmailThreadDto,
-  MailUploadDto
+  MailUploadDto,
+  MailAccountDto,
+  CreateImapAccountDto
 } from "personal-cloud-shared";
- 
+
+type ImapTestStatus = "idle" | "testing" | "ok" | "error";
 
 @Component({
   selector: "app-mail",
@@ -32,6 +35,27 @@ export class MailComponent implements OnInit, OnDestroy {
   error = "";
   connected = false;
   view: "inbox" | "drafts" = "inbox";
+  accounts: MailAccountDto[] = [];
+  selectedAccountId = "";
+  selectedAccount?: MailAccountDto;
+  showImapForm = false;
+  imapForm: CreateImapAccountDto = {
+    label: "",
+    email: "",
+    username: "",
+    password: "",
+    imapHost: "",
+    imapPort: 993,
+    imapSecure: true,
+    smtpHost: "",
+    smtpPort: 587,
+    smtpSecure: false,
+    smtpUsername: "",
+    smtpPassword: ""
+  };
+  imapTestStatus: ImapTestStatus = "idle";
+  imapTestMessage = "";
+  sending = false;
 
   searchQuery = "";
 
@@ -46,6 +70,7 @@ export class MailComponent implements OnInit, OnDestroy {
   attachments: MailUploadDto[] = [];
   labelDraft = "";
   activeLabelIds = new Set<string>();
+  composeStatus = "";
 
   searchHints: string[] = [];
   private localeSub?: Subscription;
@@ -68,9 +93,7 @@ export class MailComponent implements OnInit, OnDestroy {
     this.api.issueMailCsrfToken().subscribe({
       next: (resp) => {
         this.api.setMailCsrfToken(resp.token);
-        this.connected = true;
-        this.loadLabels();
-        this.loadMessages();
+        this.loadAccounts();
       },
       error: () => {
         this.connected = false;
@@ -91,7 +114,7 @@ export class MailComponent implements OnInit, OnDestroy {
         const timer = window.setInterval(() => {
           if (popup.closed) {
             window.clearInterval(timer);
-            this.bootstrapMail();
+            this.loadAccounts();
           }
         }, 500);
       },
@@ -107,12 +130,204 @@ export class MailComponent implements OnInit, OnDestroy {
     });
   }
 
-  loadLabels() {
-    this.api.listGmailLabels().subscribe({
-      next: (labels) => (this.labels = labels || []),
+  loadAccounts() {
+    this.api.listMailAccounts().subscribe({
+      next: (accounts) => {
+        this.accounts = accounts || [];
+        this.connected = this.accounts.length > 0;
+        const stored = this.restoreSelectedAccountId();
+        const defaultAccount = this.accounts.find((acc) => acc.isDefault) ?? this.accounts[0];
+        const target = this.accounts.find((acc) => acc.id === stored) ?? defaultAccount;
+        if (target) {
+          this.selectAccount(target);
+        } else {
+          this.selectedAccount = undefined;
+          this.selectedAccountId = "";
+          this.labels = [];
+          this.messages = [];
+          this.thread = undefined;
+        }
+      },
       error: () => {
         this.connected = false;
-        this.error = this.i18n.t("mail.error.googleRequired");
+      }
+    });
+  }
+
+  selectAccount(account: MailAccountDto) {
+    this.selectedAccount = account;
+    this.selectedAccountId = account.id;
+    this.persistSelectedAccountId(account.id);
+    this.error = "";
+    this.selectedLabel = "INBOX";
+    this.view = "inbox";
+    this.thread = undefined;
+    this.drafts = [];
+    this.loadLabels();
+    this.loadMessages();
+  }
+
+  toggleImapForm() {
+    if (this.showImapForm) {
+      this.closeImapForm();
+    } else {
+      this.openImapForm();
+    }
+  }
+
+  openImapForm() {
+    this.showImapForm = true;
+    this.resetImapTest();
+  }
+
+  closeImapForm() {
+    this.showImapForm = false;
+    this.resetImapTest();
+  }
+
+  resetImapTest() {
+    this.imapTestStatus = "idle";
+    this.imapTestMessage = "";
+  }
+
+  imapFormValid() {
+    const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.imapForm.email || "");
+    const imapHostOk = Boolean(this.imapForm.imapHost?.trim());
+    const smtpHostOk = Boolean(this.imapForm.smtpHost?.trim());
+    const imapPortOk = Number.isFinite(Number(this.imapForm.imapPort)) && Number(this.imapForm.imapPort) > 0;
+    const smtpPortOk = Number.isFinite(Number(this.imapForm.smtpPort)) && Number(this.imapForm.smtpPort) > 0;
+    return emailOk && imapHostOk && smtpHostOk && imapPortOk && smtpPortOk;
+  }
+
+  testImapSmtp() {
+    this.error = "";
+    if (!this.imapFormValid()) {
+      this.imapTestStatus = "error";
+      this.imapTestMessage = this.i18n.t("mail.imap.invalid");
+      return;
+    }
+    this.imapTestStatus = "testing";
+    this.imapTestMessage = this.i18n.t("mail.imap.testing");
+    const payload = {
+      imap: {
+        host: this.imapForm.imapHost,
+        port: Number(this.imapForm.imapPort || 0),
+        secure: Boolean(this.imapForm.imapSecure),
+        username: this.imapForm.username,
+        password: this.imapForm.password
+      },
+      smtp: {
+        host: this.imapForm.smtpHost,
+        port: Number(this.imapForm.smtpPort || 0),
+        secure: Boolean(this.imapForm.smtpSecure),
+        username: this.imapForm.smtpUsername || this.imapForm.username,
+        password: this.imapForm.smtpPassword || this.imapForm.password
+      }
+    };
+    this.api.testImapSmtpAccount(payload).subscribe({
+      next: (resp) => {
+        if (resp.ok) {
+          this.imapTestStatus = "ok";
+          this.imapTestMessage = this.i18n.t("mail.imap.testOk");
+        } else {
+          this.imapTestStatus = "error";
+          this.imapTestMessage = this.i18n.t("mail.imap.testFailed");
+        }
+      },
+      error: () => {
+        this.imapTestStatus = "error";
+        this.imapTestMessage = this.i18n.t("mail.imap.testFailed");
+      }
+    });
+  }
+
+  createImapAccount() {
+    this.error = "";
+    if (!this.imapFormValid()) {
+      this.error = this.i18n.t("mail.imap.invalid");
+      return;
+    }
+    if (this.imapTestStatus !== "ok") {
+      this.error = this.i18n.t("mail.imap.testRequired");
+      return;
+    }
+    const payload = {
+      label: this.imapForm.label,
+      email: this.imapForm.email,
+      imap: {
+        host: this.imapForm.imapHost,
+        port: Number(this.imapForm.imapPort || 0),
+        secure: Boolean(this.imapForm.imapSecure),
+        username: this.imapForm.username,
+        password: this.imapForm.password
+      },
+      smtp: {
+        host: this.imapForm.smtpHost,
+        port: Number(this.imapForm.smtpPort || 0),
+        secure: Boolean(this.imapForm.smtpSecure),
+        username: this.imapForm.smtpUsername || this.imapForm.username,
+        password: this.imapForm.smtpPassword || this.imapForm.password
+      }
+    };
+    this.api.createImapSmtpAccount(payload).subscribe({
+      next: (account) => {
+        this.closeImapForm();
+        this.imapForm = {
+          label: "",
+          email: "",
+          username: "",
+          password: "",
+          imapHost: "",
+          imapPort: 993,
+          imapSecure: true,
+          smtpHost: "",
+          smtpPort: 587,
+          smtpSecure: false,
+          smtpUsername: "",
+          smtpPassword: ""
+        };
+        this.resetImapTest();
+        this.accounts = [account, ...this.accounts];
+        this.selectAccount(account);
+      },
+      error: () => {
+        this.error = this.i18n.t("mail.error.accountCreateFailed");
+      }
+    });
+  }
+
+  setDefaultAccount(account: MailAccountDto) {
+    this.api.setDefaultMailAccount(account.id).subscribe({
+      next: () => this.loadAccounts(),
+      error: () => (this.error = this.i18n.t("mail.error.accountDefaultFailed"))
+    });
+  }
+
+  private persistSelectedAccountId(id: string) {
+    try {
+      localStorage.setItem("mailAccount", id);
+    } catch {
+      // ignore
+    }
+  }
+
+  private restoreSelectedAccountId() {
+    try {
+      return localStorage.getItem("mailAccount") || "";
+    } catch {
+      return "";
+    }
+  }
+
+  loadLabels() {
+    if (!this.selectedAccountId) {
+      this.labels = [];
+      return;
+    }
+    this.api.listMailLabels(this.selectedAccountId).subscribe({
+      next: (labels) => (this.labels = labels || []),
+      error: () => {
+        this.error = this.i18n.t("mail.error.loadLabels");
       }
     });
   }
@@ -120,7 +335,11 @@ export class MailComponent implements OnInit, OnDestroy {
   loadMessages(pageToken = "") {
     this.loading = true;
     this.error = "";
-    this.api.listGmailMessages({ label: this.selectedLabel, pageToken, q: this.searchQuery }).subscribe({
+    if (!this.selectedAccountId) {
+      this.loading = false;
+      return;
+    }
+    this.api.listMailMessages({ accountId: this.selectedAccountId, label: this.selectedLabel, pageToken, q: this.searchQuery }).subscribe({
       next: (resp) => {
         this.messages = resp.items || [];
         this.nextPageToken = resp.nextPageToken || "";
@@ -128,14 +347,14 @@ export class MailComponent implements OnInit, OnDestroy {
       },
       error: () => {
         this.loading = false;
-        this.connected = false;
         this.error = this.i18n.t("mail.error.loadMessages");
       }
     });
   }
 
   openThread(item: GmailMessageListItemDto) {
-    this.api.getGmailThread(item.threadId).subscribe({
+    if (!this.selectedAccountId) return;
+    this.api.getMailThread(item.threadId, this.selectedAccountId).subscribe({
       next: (thread) => {
         this.thread = thread;
         const last = thread.messages[thread.messages.length - 1];
@@ -157,6 +376,8 @@ export class MailComponent implements OnInit, OnDestroy {
   openCompose(mode: "new" | "reply" | "replyAll" | "forward" | "draft" = "new", message?: GmailMessageDto) {
     this.composeOpen = true;
     this.composeMode = mode;
+    this.composeStatus = "";
+    this.sending = false;
     this.composeDraftId = null;
     this.attachments = [];
     this.composeBody = "";
@@ -184,17 +405,31 @@ export class MailComponent implements OnInit, OnDestroy {
 
   closeCompose() {
     this.composeOpen = false;
+    this.composeStatus = "";
+    this.sending = false;
   }
 
   sendCompose() {
     const payload = this.composePayload();
+    if (!this.selectedAccountId) {
+      this.error = this.i18n.t("mail.error.accountRequired");
+      return;
+    }
+    this.sending = true;
+    this.composeStatus = this.i18n.t("mail.status.sending");
     if (this.composeMode === "draft" && this.composeDraftId) {
-      this.api.sendDraft(this.composeDraftId).subscribe({
+      this.api.sendMailDraft(this.composeDraftId, this.selectedAccountId).subscribe({
         next: () => {
+          this.sending = false;
+          this.composeStatus = this.i18n.t("mail.status.sent");
           this.composeOpen = false;
           this.loadMessages();
         },
-        error: () => (this.error = this.i18n.t("mail.error.sendDraftFailed"))
+        error: () => {
+          this.sending = false;
+          this.composeStatus = "";
+          this.error = this.i18n.t("mail.error.sendDraftFailed");
+        }
       });
       return;
     }
@@ -202,66 +437,104 @@ export class MailComponent implements OnInit, OnDestroy {
       const threadId = this.thread?.id;
       const messageId = this.thread?.messages?.[this.thread.messages.length - 1]?.id;
       this.api
-        .replyGmail({
+        .replyMail(
+          {
           threadId,
           messageId,
           replyAll: this.composeMode === "replyAll",
           ...payload
-        })
+          },
+          this.selectedAccountId
+        )
         .subscribe({
           next: () => {
+            this.sending = false;
+            this.composeStatus = this.i18n.t("mail.status.sent");
             this.composeOpen = false;
             this.loadMessages();
           },
-          error: () => (this.error = this.i18n.t("mail.error.replyFailed"))
+          error: () => {
+            this.sending = false;
+            this.composeStatus = "";
+            this.error = this.i18n.t("mail.error.replyFailed");
+          }
         });
       return;
     }
     if (this.composeMode === "forward") {
       const messageId = this.thread?.messages?.[this.thread.messages.length - 1]?.id;
-      this.api.forwardGmail({ messageId, ...payload }).subscribe({
+      this.api.forwardMail({ messageId, ...payload }, this.selectedAccountId).subscribe({
         next: () => {
+          this.sending = false;
+          this.composeStatus = this.i18n.t("mail.status.sent");
           this.composeOpen = false;
           this.loadMessages();
         },
-        error: () => (this.error = this.i18n.t("mail.error.forwardFailed"))
+        error: () => {
+          this.sending = false;
+          this.composeStatus = "";
+          this.error = this.i18n.t("mail.error.forwardFailed");
+        }
       });
       return;
     }
-    this.api.sendGmail(payload).subscribe({
+    this.api.sendMail(payload, this.selectedAccountId).subscribe({
       next: () => {
+        this.sending = false;
+        this.composeStatus = this.i18n.t("mail.status.sent");
         this.composeOpen = false;
         this.loadMessages();
       },
-      error: () => (this.error = this.i18n.t("mail.error.sendFailed"))
+      error: () => {
+        this.sending = false;
+        this.composeStatus = "";
+        this.error = this.i18n.t("mail.error.sendFailed");
+      }
     });
   }
 
   saveDraft() {
     const payload = this.composePayload();
+    if (!this.selectedAccountId) {
+      this.error = this.i18n.t("mail.error.accountRequired");
+      return;
+    }
+    if (this.selectedAccount?.provider !== "gmail") {
+      this.error = this.i18n.t("mail.error.draftsUnsupported");
+      return;
+    }
     if (this.composeDraftId) {
-      this.api.updateDraft(this.composeDraftId, payload).subscribe({
+      this.api.updateMailDraft(this.composeDraftId, payload, this.selectedAccountId).subscribe({
         next: () => this.loadDrafts(),
         error: () => (this.error = this.i18n.t("mail.error.updateDraftFailed"))
       });
       return;
     }
-    this.api.createDraft(payload).subscribe({
+    this.api.createMailDraft(payload, this.selectedAccountId).subscribe({
       next: () => this.loadDrafts(),
       error: () => (this.error = this.i18n.t("mail.error.createDraftFailed"))
     });
   }
 
   loadDrafts() {
+    if (!this.selectedAccountId) {
+      this.error = this.i18n.t("mail.error.accountRequired");
+      return;
+    }
+    if (this.selectedAccount?.provider !== "gmail") {
+      this.error = this.i18n.t("mail.error.draftsUnsupported");
+      return;
+    }
     this.view = "drafts";
-    this.api.listDrafts().subscribe({
+    this.api.listMailDrafts(this.selectedAccountId).subscribe({
       next: (drafts) => (this.drafts = drafts || []),
       error: () => (this.error = this.i18n.t("mail.error.loadDraftsFailed"))
     });
   }
 
   openDraft(draft: GmailDraftDto) {
-    this.api.getDraft(draft.id).subscribe({
+    if (!this.selectedAccountId) return;
+    this.api.getMailDraft(draft.id, this.selectedAccountId).subscribe({
       next: (full) => {
         this.composeOpen = true;
         this.composeMode = "draft";
@@ -278,7 +551,8 @@ export class MailComponent implements OnInit, OnDestroy {
   }
 
   deleteDraft(draft: GmailDraftDto) {
-    this.api.deleteDraft(draft.id).subscribe({
+    if (!this.selectedAccountId) return;
+    this.api.deleteMailDraft(draft.id, this.selectedAccountId).subscribe({
       next: () => this.loadDrafts(),
       error: () => (this.error = this.i18n.t("mail.error.deleteDraftFailed"))
     });
@@ -293,9 +567,17 @@ export class MailComponent implements OnInit, OnDestroy {
   toggleLabelOnThread(label: GmailLabelDto) {
     const messageId = this.thread?.messages?.[this.thread.messages.length - 1]?.id;
     if (!messageId) return;
+    if (!this.selectedAccountId) {
+      this.error = this.i18n.t("mail.error.accountRequired");
+      return;
+    }
+    if (this.selectedAccount?.provider !== "gmail") {
+      this.error = this.i18n.t("mail.error.labelsUnsupported");
+      return;
+    }
     const has = this.activeLabelIds.has(label.id);
     const action = has ? "removeLabels" : "applyLabels";
-    this.api.modifyGmail({ action, messageIds: [messageId], labelIds: [label.id] }).subscribe({
+    this.api.modifyMail({ action, messageIds: [messageId], labelIds: [label.id] }, this.selectedAccountId).subscribe({
       next: () => {
         if (has) this.activeLabelIds.delete(label.id);
         else this.activeLabelIds.add(label.id);
@@ -307,7 +589,15 @@ export class MailComponent implements OnInit, OnDestroy {
   createLabel() {
     const name = this.labelDraft.trim();
     if (!name) return;
-    this.api.createGmailLabel({ name }).subscribe({
+    if (!this.selectedAccountId) {
+      this.error = this.i18n.t("mail.error.accountRequired");
+      return;
+    }
+    if (this.selectedAccount?.provider !== "gmail") {
+      this.error = this.i18n.t("mail.error.labelsUnsupported");
+      return;
+    }
+    this.api.createMailLabel({ name }, this.selectedAccountId).subscribe({
       next: (label) => {
         this.labels = [...this.labels, label];
         this.labelDraft = "";
@@ -319,7 +609,11 @@ export class MailComponent implements OnInit, OnDestroy {
   applyAction(action: string, messageId?: string) {
     const id = messageId || this.thread?.messages?.[this.thread.messages.length - 1]?.id;
     if (!id) return;
-    this.api.modifyGmail({ action, messageIds: [id] }).subscribe({
+    if (!this.selectedAccountId) {
+      this.error = this.i18n.t("mail.error.accountRequired");
+      return;
+    }
+    this.api.modifyMail({ action, messageIds: [id] }, this.selectedAccountId).subscribe({
       next: () => this.loadMessages(),
       error: () => (this.error = this.i18n.t("mail.error.actionFailed"))
     });
@@ -351,7 +645,11 @@ export class MailComponent implements OnInit, OnDestroy {
   }
 
   downloadAttachment(messageId: string, attachmentId: string, filename: string) {
-    this.api.downloadMailAttachment(messageId, attachmentId).subscribe({
+    if (this.selectedAccount?.provider !== "gmail") {
+      this.error = this.i18n.t("mail.error.attachmentsUnsupported");
+      return;
+    }
+    this.api.downloadMailAttachmentUnified(messageId, attachmentId, this.selectedAccountId).subscribe({
       next: (blob) => {
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
@@ -388,13 +686,52 @@ export class MailComponent implements OnInit, OnDestroy {
     }
   }
 
+  providerLabel(provider?: string) {
+    if (provider === "gmail") return this.i18n.t("mail.provider.gmail");
+    if (provider === "imap") return this.i18n.t("mail.provider.imap");
+    return provider || "";
+  }
+
+  accountOptionLabel(account: MailAccountDto) {
+    const provider = this.providerLabel(account.provider);
+    const email = account.email || account.label || "";
+    return `${provider} - ${email}`.trim();
+  }
+
+  onAccountSelectorChange(event: Event) {
+    const value = (event.target as HTMLSelectElement | null)?.value || "";
+    if (!value) return;
+    if (value === "__add_imap__") {
+      this.openImapForm();
+      const select = event.target as HTMLSelectElement | null;
+      if (select) select.value = this.selectedAccountId;
+      return;
+    }
+    if (value === "__disconnect__") {
+      if (!this.selectedAccountId) return;
+      this.api.deleteMailAccount(this.selectedAccountId).subscribe({
+        next: () => this.loadAccounts(),
+        error: () => {
+          this.error = this.i18n.t("mail.error.accountDeleteFailed");
+        }
+      });
+      const select = event.target as HTMLSelectElement | null;
+      if (select) select.value = this.selectedAccountId;
+      return;
+    }
+    const account = this.accounts.find((acc) => acc.id === value);
+    if (account) {
+      this.selectAccount(account);
+    }
+  }
+
   private oauthListener = (event: MessageEvent) => {
     if (event.origin !== window.location.origin) return;
     const data = event.data as { type?: string; status?: string };
     if (data?.type !== "google-oauth") return;
     if (data.status === "ok") {
       this.connected = true;
-      this.bootstrapMail();
+      this.loadAccounts();
       return;
     }
     this.connected = false;

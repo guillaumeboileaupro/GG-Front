@@ -1,6 +1,6 @@
 import { CommonModule } from "@angular/common";
 import { Component, ElementRef, HostListener, OnInit, ViewChild } from "@angular/core";
-import { ApiService } from "../../../core/api/api.service";
+import { ApiService, type StorageVolumeDto } from "../../../core/api/api.service";
 import { DriveFileDto } from "personal-cloud-shared";
 import { MenuComponent } from "../../../core/ui/menu.component";
 import { MenuItemComponent } from "../../../core/ui/menu-item.component";
@@ -38,6 +38,29 @@ type TreeNode = {
         display: flex;
         align-items: center;
         justify-content: space-between;
+      }
+      .tree-controls {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+      }
+      .volume-picker {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 11px;
+        color: var(--muted);
+        white-space: nowrap;
+      }
+      .volume-picker select {
+        border: 1px solid var(--border);
+        background: var(--card);
+        color: var(--text);
+        border-radius: 8px;
+        padding: 2px 6px;
+        font-size: 11px;
       }
       .title {
         font-weight: 600;
@@ -124,6 +147,8 @@ export class DriveTreeComponent implements OnInit {
   rootExpanded = true;
   menuOpenId: string | null = null;
   uploadTargetId: string | null = null;
+  volumes: StorageVolumeDto[] = [];
+  selectedVolumeId: string | null = null;
 
   @ViewChild("fileInput") fileInput?: ElementRef<HTMLInputElement>;
 
@@ -135,6 +160,7 @@ export class DriveTreeComponent implements OnInit {
   ) {}
 
   ngOnInit() {
+    this.loadVolumes();
     this.loadRoot();
   }
 
@@ -248,7 +274,7 @@ export class DriveTreeComponent implements OnInit {
     const files = input.files ? Array.from(input.files) : [];
     if (!files.length) return;
     files.forEach((file) => {
-      this.api.uploadFile(this.uploadTargetId, file).subscribe({
+      this.api.uploadFile(this.uploadTargetId, file, this.selectedVolumeId).subscribe({
         next: () => {
           this.snack.show(this.i18n.t("drive.status.uploadDone", undefined, { name: file.name }), "success");
           this.refreshParent(this.uploadTargetId);
@@ -313,5 +339,50 @@ export class DriveTreeComponent implements OnInit {
 
   displayName(name?: string) {
     return normalizeFilenameForDisplay(name || "");
+  }
+
+  private loadVolumes() {
+    this.api.listDriveVolumes().subscribe({
+      next: (resp) => {
+        this.volumes = resp.items || [];
+        const defaultVolume = this.volumes.find((volume) => volume.isDefault) ?? this.volumes[0];
+        this.selectedVolumeId = defaultVolume?.id ?? null;
+        this.restoreVolumeSelection();
+      },
+      error: () => {
+        this.volumes = [];
+        this.selectedVolumeId = null;
+      }
+    });
+  }
+
+  onVolumeChange(event: Event) {
+    const value = (event.target as HTMLSelectElement | null)?.value || "";
+    this.selectedVolumeId = value || null;
+    if (typeof window === "undefined") return;
+    try {
+      if (this.selectedVolumeId) {
+        localStorage.setItem("driveVolume", this.selectedVolumeId);
+      } else {
+        localStorage.removeItem("driveVolume");
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  private restoreVolumeSelection() {
+    if (typeof window === "undefined") return;
+    if (!this.volumes.length) return;
+    try {
+      const stored = localStorage.getItem("driveVolume");
+      if (!stored) return;
+      const exists = this.volumes.some((volume) => volume.id === stored);
+      if (exists) {
+        this.selectedVolumeId = stored;
+      }
+    } catch {
+      // ignore
+    }
   }
 }

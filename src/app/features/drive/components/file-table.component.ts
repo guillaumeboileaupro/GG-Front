@@ -98,6 +98,11 @@ import { I18nService } from "../../../core/utils/i18n.service";
         opacity: 1;
         pointer-events: auto;
       }
+      .volume-cell {
+        color: var(--muted);
+        font-size: 11px;
+        white-space: nowrap;
+      }
       .empty-row td {
         padding: 18px 10px;
         text-align: center;
@@ -216,6 +221,12 @@ export class FileTableComponent {
     }
     return file.type || "Fichier";
   }
+
+  volumeLabel(file: DriveFileDto) {
+    if (file.isFolder) return "—";
+    return file.volumeLabel || file.volumeId || "—";
+  }
+
 
   onDragStart(event: DragEvent, file: DriveFileDto) {
     if (file.isFolder) return;

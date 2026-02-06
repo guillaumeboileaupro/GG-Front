@@ -1,12 +1,7 @@
-
-    <div class="panel">
-      <h3>Groupes</h3>
-      <div *ngIf="unavailable" class="empty">Non disponible</div>
-      <ul *ngIf="!unavailable">
-        <li *ngFor="let group of groups">
-          {{ group.name || group.id }}
-        </li>
-        <li *ngIf="!groups.length" class="empty">Aucun groupe</li>
-      </ul>
-    </div>
-  
+<div class="admin-card">
+  <h3>{{ i18n.t("admin.groups.title") }}</h3>
+  <div class="admin-count">
+    {{ loading ? i18n.t("common.loading") : count }} {{ i18n.t("admin.groups.total") }}
+  </div>
+  <a class="btn" [routerLink]="['/admin/groups']">{{ i18n.t("admin.manage") }}</a>
+</div>

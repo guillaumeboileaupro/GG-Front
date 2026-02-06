@@ -3,3 +3,9 @@
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
   gap: 12px;
 }
+
+.admin .status {
+  color: var(--muted);
+  font-size: 12px;
+  margin-bottom: 8px;
+}

@@ -1,0 +1,75 @@
+<section class="admin-page">
+  <div class="page-header">
+    <h2>{{ i18n.t("admin.groups.title") }}</h2>
+    <div class="header-actions">
+      <button class="btn" (click)="openCreate()">{{ i18n.t("admin.groups.new") }}</button>
+      <input
+        class="search-input"
+        type="search"
+        [placeholder]="i18n.t('admin.groups.search')"
+        [(ngModel)]="search"
+      />
+    </div>
+  </div>
+
+  <div class="status" *ngIf="error">{{ error }}</div>
+
+  <div class="table">
+    <div class="row header">
+      <div>{{ i18n.t("admin.groups.name") }}</div>
+      <div>{{ i18n.t("admin.groups.members") }}</div>
+      <div>{{ i18n.t("admin.groups.description") }}</div>
+      <div class="actions">{{ i18n.t("admin.groups.actions") }}</div>
+    </div>
+    <div class="row" *ngFor="let group of filteredGroups()">
+      <div class="cell primary">{{ group.name }}</div>
+      <div class="cell">{{ group.memberUserIds?.length || 0 }}</div>
+      <div class="cell">{{ group.description || i18n.t("admin.groups.descriptionEmpty") }}</div>
+      <div class="cell actions">
+        <button class="btn ghost small" (click)="openMenu(group.id)">⋮</button>
+        <div class="menu" *ngIf="openMenuId === group.id">
+          <button class="menu-item" (click)="openEdit(group)">{{ i18n.t("admin.groups.edit") }}</button>
+          <button class="menu-item" (click)="openMembers(group)">{{ i18n.t("admin.groups.manageMembers") }}</button>
+          <button class="menu-item danger" (click)="deleteGroup(group)">{{ i18n.t("admin.groups.delete") }}</button>
+        </div>
+      </div>
+    </div>
+    <div class="empty" *ngIf="!loading && !filteredGroups().length">{{ i18n.t("admin.groups.empty") }}</div>
+  </div>
+</section>
+
+<div class="modal-backdrop" *ngIf="showForm" (click)="closeForm()"></div>
+<div class="modal" *ngIf="showForm">
+  <div class="modal-title">{{ i18n.t("admin.groups.form.title") }}</div>
+  <label>{{ i18n.t("admin.groups.form.name") }}</label>
+  <input class="input" type="text" [(ngModel)]="form.name" />
+  <label>{{ i18n.t("admin.groups.form.description") }}</label>
+  <textarea class="input" rows="3" [(ngModel)]="form.description"></textarea>
+  <div class="modal-actions">
+    <button class="btn ghost" (click)="closeForm()">{{ i18n.t("common.cancel") }}</button>
+    <button class="btn" [disabled]="!form.name.trim()" (click)="saveForm()">{{ i18n.t("common.save") }}</button>
+  </div>
+</div>
+
+<div class="drawer-backdrop" *ngIf="showMembers" (click)="closeMembers()"></div>
+<div class="drawer" *ngIf="showMembers && membersGroup">
+  <div class="drawer-title">
+    {{ i18n.t("admin.groups.members.title", undefined, { name: membersGroup.name }) }}
+  </div>
+  <div class="drawer-actions">
+    <select class="input" [(ngModel)]="memberToAdd">
+      <option value="">{{ i18n.t("admin.groups.members.addPlaceholder") }}</option>
+      <option *ngFor="let user of availableUsers()" [value]="user.id">{{ user.name }} ({{ user.email }})</option>
+    </select>
+    <button class="btn" (click)="addMember()" [disabled]="!memberToAdd">{{ i18n.t("admin.groups.members.add") }}</button>
+  </div>
+  <div class="member-list">
+    <div class="member-row" *ngFor="let memberId of membersGroup.memberUserIds">
+      <div>{{ memberLabel(memberId) }}</div>
+      <button class="btn ghost small" (click)="removeMember(memberId)">{{ i18n.t("admin.groups.members.remove") }}</button>
+    </div>
+    <div class="empty" *ngIf="!membersGroup.memberUserIds?.length">
+      {{ i18n.t("admin.groups.members.empty") }}
+    </div>
+  </div>
+</div>

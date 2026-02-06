@@ -14,7 +14,7 @@
     </a>
     <div class="section" *ngFor="let section of sections">
       <div class="section-title">{{ i18n.t(section.titleKey) }}</div>
-      <div class="section-items">
+      <div class="section-items" *ngIf="section.items?.length">
         <a
           *ngFor="let item of section.items"
           [routerLink]="item.path"
@@ -27,6 +27,46 @@
           <ng-template #dot><span class="icon">•</span></ng-template>
           <span class="label">{{ i18n.t(item.labelKey) }}</span>
         </a>
+      </div>
+
+      <div class="section-items storage-tree" *ngIf="section.type === 'storage'">
+        <div class="storage-status" *ngIf="storageLoading && !storageVolumes.length">{{ i18n.t("common.loading") }}</div>
+        <div class="storage-status error" *ngIf="storageError">{{ storageError }}</div>
+
+        <ng-container *ngFor="let root of storageRoots">
+          <ng-container *ngTemplateOutlet="storageNode; context: { $implicit: root, depth: 0 }"></ng-container>
+        </ng-container>
+
+        <ng-template #storageNode let-node let-depth="depth">
+          <div class="storage-row" [style.padding-left.px]="depth * 12">
+            <button
+              class="toggle"
+              type="button"
+              (click)="node.type === 'root' ? toggleStorageRoot(node) : toggleStorageNode(node); $event.stopPropagation()"
+            >
+              <span class="material-symbols-rounded">
+                {{ node.expanded ? "expand_more" : "chevron_right" }}
+              </span>
+            </button>
+            <a
+              class="storage-link"
+              [routerLink]="storageLink(node)"
+              [queryParams]="storageQueryParams(node)"
+              routerLinkActive="active"
+              (click)="closeSidebar()"
+            >
+              <span class="material-symbols-rounded icon">{{ storageIcon(node) }}</span>
+              <span class="label">{{ node.labelKey ? i18n.t(node.labelKey) : node.label }}</span>
+            </a>
+          </div>
+
+          <div class="storage-children" *ngIf="node.expanded">
+            <div class="storage-status" *ngIf="node.loading">{{ i18n.t("common.loading") }}</div>
+            <ng-container *ngFor="let child of node.children">
+              <ng-container *ngTemplateOutlet="storageNode; context: { $implicit: child, depth: depth + 1 }"></ng-container>
+            </ng-container>
+          </div>
+        </ng-template>
       </div>
     </div>
   </nav>

@@ -1,0 +1,80 @@
+<div class="share-backdrop" *ngIf="open" (click)="onClose()">
+  <div class="share-panel" (click)="$event.stopPropagation()">
+    <div class="share-header">
+      <div class="share-title">{{ i18n.t("share.panel.title") }}</div>
+      <button class="btn ghost" type="button" (click)="onClose()">{{ i18n.t("common.close") }}</button>
+    </div>
+
+    <div class="share-body">
+      <div class="share-status" *ngIf="loading">{{ i18n.t("common.loading") }}</div>
+      <div class="share-status error" *ngIf="error">{{ error }}</div>
+
+      <ng-container *ngIf="!loading && share">
+        <div class="share-row">
+          <span class="label">{{ i18n.t("share.panel.type") }}</span>
+          <span class="value">{{ typeLabel(targetType) }}</span>
+        </div>
+        <div class="share-row">
+          <span class="label">{{ i18n.t("share.panel.name") }}</span>
+          <span class="value">{{ targetName || i18n.t("common.na") }}</span>
+        </div>
+
+        <div class="share-section">
+          <div class="section-title">{{ i18n.t("share.panel.link") }}</div>
+          <div class="link-field" [class.inactive]="isInactive">
+            <input type="text" [value]="shareUrl" readonly />
+          </div>
+          <button class="btn ghost" type="button" (click)="copyLink()">{{ i18n.t("share.panel.copy") }}</button>
+        </div>
+
+        <div class="share-section">
+          <div class="section-title">{{ i18n.t("share.panel.expires") }}</div>
+          <label class="radio">
+            <input type="radio" name="expires" [checked]="expirationMode === 'never'" (change)="setExpirationMode('never')" />
+            <span>{{ i18n.t("share.panel.never") }}</span>
+          </label>
+          <label class="radio">
+            <input type="radio" name="expires" [checked]="expirationMode === '1d'" (change)="setExpirationMode('1d')" />
+            <span>{{ i18n.t("share.panel.oneDay") }}</span>
+          </label>
+          <label class="radio">
+            <input type="radio" name="expires" [checked]="expirationMode === '7d'" (change)="setExpirationMode('7d')" />
+            <span>{{ i18n.t("share.panel.sevenDays") }}</span>
+          </label>
+          <label class="radio">
+            <input type="radio" name="expires" [checked]="expirationMode === 'custom'" (change)="setExpirationMode('custom')" />
+            <span>{{ i18n.t("share.panel.customDate") }}</span>
+          </label>
+          <input
+            class="date-input"
+            type="date"
+            *ngIf="expirationMode === 'custom'"
+            [value]="customDate"
+            (change)="onCustomDateChange($event.target?.value || '')"
+          />
+        </div>
+
+        <div class="share-actions">
+          <button
+            class="btn danger"
+            type="button"
+            *ngIf="!isInactive"
+            [disabled]="updating"
+            (click)="revoke()"
+          >
+            {{ i18n.t("share.panel.deactivate") }}
+          </button>
+          <button
+            class="btn primary"
+            type="button"
+            *ngIf="isInactive"
+            [disabled]="updating"
+            (click)="reactivate()"
+          >
+            {{ i18n.t("share.panel.reactivate") }}
+          </button>
+        </div>
+      </ng-container>
+    </div>
+  </div>
+</div>

@@ -1,12 +1,7 @@
-
-    <div class="panel">
-      <h3>Utilisateurs</h3>
-      <div *ngIf="unavailable" class="empty">Non disponible</div>
-      <ul *ngIf="!unavailable">
-        <li *ngFor="let user of users">
-          {{ formatName(user) }} <span class="meta">{{ user.roles?.join(", ") }}</span>
-        </li>
-        <li *ngIf="!users.length" class="empty">Aucun utilisateur</li>
-      </ul>
-    </div>
-  
+<div class="admin-card">
+  <h3>{{ i18n.t("admin.users.title") }}</h3>
+  <div class="admin-count">
+    {{ loading ? i18n.t("common.loading") : count }} {{ i18n.t("admin.users.total") }}
+  </div>
+  <a class="btn" [routerLink]="['/admin/users']">{{ i18n.t("admin.manage") }}</a>
+</div>

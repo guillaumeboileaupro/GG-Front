@@ -29,6 +29,12 @@
     "changeOrigin": true,
     "logLevel": "debug"
   },
+  "/s": {
+    "target": "http://localhost:6000",
+    "secure": false,
+    "changeOrigin": true,
+    "logLevel": "debug"
+  },
   "/welcome": {
     "target": "http://localhost:6000",
     "secure": false,

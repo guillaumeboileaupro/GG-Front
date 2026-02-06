@@ -1,20 +1,152 @@
-<section>
-  <div class="header">
-    <h2>{{ i18n.t("albums.title") }}</h2>
-    <button class="btn ghost" (click)="create()">{{ i18n.t("albums.action.create") }}</button>
-  </div>
+<section class="albums">
+  <ng-container *ngIf="view === 'list'">
+    <div class="albums-header">
+      <h2>{{ i18n.t("album.list.title") }}</h2>
+      <button class="btn ghost" type="button" (click)="openCreatePanel()">
+        + {{ i18n.t("album.action.new") }}
+      </button>
+    </div>
 
-  <div *ngIf="unavailable" class="empty">{{ i18n.t("albums.unavailable") }}</div>
+    <div class="albums-status" *ngIf="listLoading">{{ i18n.t("common.loading") }}</div>
+    <div class="albums-status error" *ngIf="listError">{{ listError }}</div>
 
-  <div class="albums" *ngIf="!unavailable">
-    <article class="album" *ngFor="let album of albums">
-      <div class="title">{{ album.title }}</div>
-      <div class="meta">{{ i18n.t("albums.count", undefined, { count: album.items?.length || 0 }) }}</div>
-      <div class="actions">
-        <button class="btn ghost" (click)="edit(album)">{{ i18n.t("common.rename") }}</button>
-        <button class="btn ghost" (click)="remove(album)">{{ i18n.t("common.delete") }}</button>
+    <div class="albums-grid" *ngIf="!listLoading">
+      <button class="album-card" type="button" *ngFor="let album of albums" (click)="openAlbum(album)">
+        <div class="cover">
+          <img
+            *ngIf="album.coverImageId && thumbUrlForId(album.coverImageId) as coverUrl"
+            [src]="coverUrl"
+            [alt]="album.name"
+          />
+          <div class="cover-placeholder" *ngIf="!album.coverImageId"></div>
+        </div>
+        <div class="album-name">{{ album.name }}</div>
+        <div class="album-count">{{ i18n.t("album.count", undefined, { count: album.photoCount }) }}</div>
+      </button>
+      <div class="albums-empty" *ngIf="!albums.length">{{ i18n.t("album.empty") }}</div>
+    </div>
+  </ng-container>
+
+  <ng-container *ngIf="view === 'detail' && activeAlbum">
+    <div class="album-detail-header">
+      <button class="btn ghost" type="button" (click)="backToList()">← {{ i18n.t("album.back") }}</button>
+      <div class="album-detail-title">
+        <div class="title">{{ activeAlbum.name }}</div>
+        <div class="count">{{ i18n.t("album.count", undefined, { count: albumImages.length }) }}</div>
       </div>
-    </article>
-    <div *ngIf="!albums.length" class="empty">{{ i18n.t("albums.empty") }}</div>
+      <div class="menu">
+        <button class="btn ghost" type="button" (click)="toggleMenu()">⋮</button>
+        <div class="menu-panel" *ngIf="menuOpen">
+          <button class="btn ghost" type="button" (click)="openEditPanel()">{{ i18n.t("common.edit") }}</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="album-detail-actions">
+      <button class="btn ghost" type="button" (click)="openAddPhotos()">{{ i18n.t("album.action.addPhotos") }}</button>
+      <button class="btn ghost" type="button" (click)="openShare()">{{ i18n.t("common.share") }}</button>
+    </div>
+
+    <div class="albums-status" *ngIf="detailLoading">{{ i18n.t("common.loading") }}</div>
+    <div class="albums-status error" *ngIf="panelError && !createPanelOpen && !editPanelOpen">{{ panelError }}</div>
+
+    <div class="album-grid" *ngIf="!detailLoading">
+      <div class="album-image" *ngFor="let image of albumImages; let i = index">
+        <button class="image-tile" type="button" (click)="openViewer(i)">
+          <img
+            *ngIf="thumbUrlForId(image.imageId) as thumbUrl"
+            [src]="thumbUrl"
+            [alt]="image.name || activeAlbum.name"
+          />
+          <div class="thumb-placeholder" *ngIf="!thumbUrlForId(image.imageId)"></div>
+        </button>
+        <button class="btn ghost remove" type="button" (click)="removeImage(image.imageId)">
+          {{ i18n.t("common.remove") }}
+        </button>
+      </div>
+      <div class="albums-empty" *ngIf="!albumImages.length">{{ i18n.t("album.emptyImages") }}</div>
+    </div>
+  </ng-container>
+
+  <div class="modal-backdrop" *ngIf="createPanelOpen || editPanelOpen" (click)="closePanel()">
+    <div class="panel" (click)="$event.stopPropagation()">
+      <h3>{{ editPanelOpen ? i18n.t("album.edit.title") : i18n.t("album.create.title") }}</h3>
+      <label class="field">
+        <span>{{ i18n.t("album.form.name") }}</span>
+        <input class="input" type="text" [(ngModel)]="formName" />
+      </label>
+      <label class="field">
+        <span>{{ i18n.t("album.form.description") }}</span>
+        <textarea class="input" rows="3" [(ngModel)]="formDescription"></textarea>
+      </label>
+      <div class="panel-error" *ngIf="panelError">{{ panelError }}</div>
+      <div class="panel-actions">
+        <button class="btn" type="button" [disabled]="saving" (click)="savePanel()">
+          {{ editPanelOpen ? i18n.t("common.save") : i18n.t("common.create") }}
+        </button>
+        <button class="btn ghost" type="button" (click)="closePanel()">{{ i18n.t("common.cancel") }}</button>
+      </div>
+    </div>
   </div>
+
+  <div class="modal-backdrop" *ngIf="addPhotosOpen" (click)="closeAddPhotos()">
+    <div class="dialog" (click)="$event.stopPropagation()">
+      <h3>{{ i18n.t("album.add.title") }}</h3>
+      <div class="albums-status" *ngIf="availableLoading">{{ i18n.t("common.loading") }}</div>
+      <div class="albums-status error" *ngIf="availableError">{{ availableError }}</div>
+
+      <div class="photos-grid" *ngIf="!availableLoading">
+        <button
+          class="photo-tile"
+          type="button"
+          *ngFor="let photo of availablePhotos; let i = index"
+          [class.selected]="selectedPhotoIds.has(photo.id)"
+          (click)="togglePhotoSelection(photo.id)"
+        >
+          <img
+            *ngIf="thumbUrlForId(photo.id) as thumbUrl"
+            [src]="thumbUrl"
+            [alt]="photoLabel(photo, i)"
+          />
+          <div class="thumb-placeholder" *ngIf="!thumbUrlForId(photo.id)"></div>
+          <span class="check">✓</span>
+        </button>
+      </div>
+
+      <div class="albums-empty" *ngIf="!availableLoading && !availablePhotos.length">
+        {{ i18n.t("album.emptyPhotos") }}
+      </div>
+
+      <div class="dialog-actions">
+        <button class="btn" type="button" [disabled]="!selectedPhotoIds.size" (click)="addSelectedPhotos()">
+          {{ i18n.t("common.add") }}
+        </button>
+        <button class="btn ghost" type="button" (click)="closeAddPhotos()">{{ i18n.t("common.cancel") }}</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" *ngIf="viewerOpen" (click)="closeViewer()">
+    <div class="album-viewer" (click)="$event.stopPropagation()">
+      <div class="viewer-header">
+        <button class="btn ghost" type="button" (click)="closeViewer()">← {{ i18n.t("album.viewer.back") }}</button>
+        <span class="viewer-menu">⋮</span>
+      </div>
+      <div class="viewer-canvas">
+        <img *ngIf="viewerImageUrl() as imgUrl" [src]="imgUrl" [alt]="activeAlbum?.name || ''" />
+      </div>
+      <div class="viewer-nav">
+        <button class="btn ghost" type="button" (click)="prevViewer()">{{ i18n.t("album.viewer.prev") }}</button>
+        <button class="btn ghost" type="button" (click)="nextViewer()">{{ i18n.t("album.viewer.next") }}</button>
+      </div>
+    </div>
+  </div>
+
+  <app-share-panel
+    [open]="sharePanelOpen"
+    [targetType]="shareTargetType"
+    [targetId]="shareTargetId"
+    [targetName]="shareTargetName"
+    (close)="closeSharePanel()"
+  ></app-share-panel>
 </section>

@@ -1,9 +1,11 @@
 import { CommonModule } from "@angular/common";
-import { Component } from "@angular/core";
+import { Component, OnDestroy } from "@angular/core";
 import { ReactiveFormsModule, FormBuilder, Validators } from "@angular/forms";
 import { Router, RouterModule } from "@angular/router";
 import { AuthService } from "../../core/auth/auth.service";
 import { I18nService } from "../../core/utils/i18n.service";
+import { SettingsService } from "../settings/services/settings.service";
+import { Subscription } from "rxjs";
 
 @Component({
   selector: "app-login",
@@ -12,13 +14,15 @@ import { I18nService } from "../../core/utils/i18n.service";
   templateUrl: "./login.component.html",
   styleUrls: ["./login.component.css"]
 })
-export class LoginComponent {
+export class LoginComponent implements OnDestroy {
   loginError: string | null = null;
   registerError: string | null = null;
   loginLoading = false;
   registerLoading = false;
   registerOpen = false;
   showLoginPassword = false;
+  currentLang = "fr";
+  private langSub?: Subscription;
 
   form = this.fb.nonNullable.group({
     email: ["", [Validators.required, Validators.email]],
@@ -39,8 +43,22 @@ export class LoginComponent {
     private fb: FormBuilder,
     private auth: AuthService,
     private router: Router,
-    public i18n: I18nService
-  ) {}
+    public i18n: I18nService,
+    private settings: SettingsService
+  ) {
+    this.currentLang = this.settings.snapshot.advanced.language === "en" ? "en" : "fr";
+    this.langSub = this.settings.state$.subscribe((state) => {
+      this.currentLang = state.advanced.language === "en" ? "en" : "fr";
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.langSub?.unsubscribe();
+  }
+
+  setLang(lang: "fr" | "en") {
+    this.settings.setLanguage(lang);
+  }
 
   toggleRegister() {
     this.registerError = null;

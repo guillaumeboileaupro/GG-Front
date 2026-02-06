@@ -7,6 +7,7 @@
           </th>
           <th>{{ i18n.t("drive.table.name") }}</th>
           <th>{{ i18n.t("drive.table.type") }}</th>
+          <th>{{ i18n.t("drive.table.volume") }}</th>
           <th>{{ i18n.t("drive.table.size") }}</th>
           <th>{{ i18n.t("drive.table.modified") }}</th>
           <th class="menu-col"></th>
@@ -42,6 +43,7 @@
             <span class="file-name" [title]="displayName(file.name)">{{ displayName(file.name) }}</span>
           </td>
           <td class="type-cell">{{ file.isFolder ? i18n.t("drive.file.folder") : fileType(file) }}</td>
+          <td class="volume-cell">{{ volumeLabel(file) }}</td>
           <td class="size-cell">{{ file.isFolder ? "—" : formatSize(file.size) }}</td>
           <td class="date-cell">{{ formatDate(file.updatedAt || file.createdAt) }}</td>
           <td class="menu-col">
@@ -69,7 +71,7 @@
       </tbody>
       <tbody *ngIf="!files?.length">
         <tr class="empty-row">
-          <td colspan="6">
+          <td colspan="7">
             <div class="loading-state" *ngIf="loading">{{ i18n.t("common.loading") }}</div>
             <div class="empty-state" *ngIf="!loading">
               <div class="empty-title">{{ i18n.t("drive.empty.title") }}</div>

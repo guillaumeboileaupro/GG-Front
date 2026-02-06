@@ -1,58 +1,100 @@
+.shares {
+  display: block;
+}
+
 .header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 10px;
+  margin-bottom: 16px;
 }
 
-button {
-  background: var(--border);
-  color: var(--text);
-  border: 1px solid var(--border-strong);
-  padding: 8px 10px;
-  border-radius: 10px;
-  cursor: pointer;
+.status {
+  color: var(--muted);
+  padding: 8px 0;
 }
 
-.list {
+.status.error {
+  color: var(--danger);
+}
+
+.table {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
-.share {
-  display: flex;
+.row {
+  display: grid;
+  grid-template-columns: 140px 1.2fr 2fr 140px 140px 200px;
+  gap: 12px;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+  padding: 10px 12px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 12px;
-  padding: 12px;
 }
 
-.title {
-  font-weight: 700;
-}
-
-.meta {
+.row.header {
+  background: transparent;
+  border: none;
+  padding: 0 4px 8px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.link-cell {
+  gap: 6px;
+}
+
+.link {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 8px;
+  background: var(--card);
+  color: var(--text);
+}
+
+.status-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(46, 204, 113, 0.12);
+  color: #1f8a4c;
+  font-size: 12px;
+}
+
+.status-pill.inactive {
+  background: rgba(231, 76, 60, 0.12);
+  color: #b14133;
 }
 
 .actions {
   display: flex;
-  gap: 8px;
+  gap: 6px;
+  flex-wrap: wrap;
 }
 
 .empty {
-  padding: 12px;
+  padding: 16px;
   border: 1px dashed var(--border);
-  border-radius: 10px;
+  border-radius: 12px;
   color: var(--muted);
 }
 
-.message {
-  margin-bottom: 8px;
-  color: var(--accent-green);
+@media (max-width: 1200px) {
+  .row {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+
+  .row.header {
+    display: none;
+  }
 }

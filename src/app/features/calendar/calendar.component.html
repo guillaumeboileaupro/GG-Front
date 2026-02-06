@@ -262,7 +262,10 @@
         <h3>{{ eventEditing ? i18n.t("calendar.event.editTitle") : i18n.t("calendar.event.createTitle") }}</h3>
         <p>{{ i18n.t("calendar.event.subtitle") }}</p>
       </div>
-      <button class="btn ghost" (click)="closeEventModal()">{{ i18n.t("common.close") }}</button>
+      <div class="dialog-actions">
+        <button class="btn ghost" *ngIf="eventEditing" (click)="openEventShare()">{{ i18n.t("common.share") }}</button>
+        <button class="btn ghost" (click)="closeEventModal()">{{ i18n.t("common.close") }}</button>
+      </div>
     </div>
     <div class="dialog-grid">
       <label>
@@ -346,6 +349,14 @@
     </div>
   </div>
 </div>
+
+<app-share-panel
+  [open]="sharePanelOpen"
+  [targetType]="shareTargetType"
+  [targetId]="shareTargetId"
+  [targetName]="shareTargetName"
+  (close)="closeSharePanel()"
+></app-share-panel>
 
 <div class="modal-backdrop" *ngIf="noteModalOpen" (click)="closeNoteModal()">
   <div class="dialog" (click)="$event.stopPropagation()">

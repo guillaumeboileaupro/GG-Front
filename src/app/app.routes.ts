@@ -6,14 +6,17 @@ import { DriveComponent } from "./features/drive/drive.component";
 import { PhotosComponent } from "./features/photos/photos.component";
 import { RawDevelopComponent } from "./features/photos/raw-develop/raw-develop.component";
 import { AlbumsComponent } from "./features/albums/albums.component";
-import { SharesComponent } from "./features/shares/shares.component";
 import { ShareViewerComponent } from "./features/share-viewer/share-viewer.component";
+import { SharesComponent } from "./features/shares/shares.component";
 import { CalendarComponent } from "./features/calendar/calendar.component";
 import { MailComponent } from "./features/mail/mail.component";
 import { MyCvListComponent } from "./features/cv/my-cv-list.component";
 import { CvEditComponent } from "./features/cv/cv-edit.component";
 import { PublicCvComponent } from "./features/public/public-cv.component";
 import { AdminComponent } from "./features/admin/admin.component";
+import { AdminUsersPageComponent } from "./features/admin/admin-users-page.component";
+import { AdminGroupsPageComponent } from "./features/admin/admin-groups-page.component";
+import { AdminAclPageComponent } from "./features/admin/admin-acl-page.component";
 import { AuthGuard } from "./core/auth/auth.guard";
 import { AdminGuard } from "./core/auth/admin.guard";
 import { RegisterComponent } from "./features/auth/register.component";
@@ -23,7 +26,8 @@ import { GoogleCallbackComponent } from "./features/auth/google-callback.compone
 import { SettingsComponent } from "./features/settings/settings.component";
 import { UserComponent } from "./features/user/user.component";
 import { NotesComponent } from "./features/notes/notes.component";
-import { PublicNoteComponent } from "./features/notes/public-note.component";
+import { MonitoringComponent } from "./features/monitoring/monitoring.component";
+import { StorageExplorerComponent } from "./features/storage/storage-explorer.component";
 
 
 export const routes: Routes = [
@@ -32,7 +36,6 @@ export const routes: Routes = [
   { path: "forgot-password", component: ForgotPasswordComponent },
   { path: "reset-password", component: ResetPasswordComponent },
   { path: "auth/google/callback", component: GoogleCallbackComponent },
-  { path: "public/notes/:token", component: PublicNoteComponent },
   { path: "public/cv/:id", component: PublicCvComponent },
   { path: "s/:token", component: ShareViewerComponent },
   {
@@ -48,6 +51,8 @@ export const routes: Routes = [
       { path: "photos/:id/raw", component: RawDevelopComponent },
       { path: "albums", component: AlbumsComponent },
       { path: "shares", component: SharesComponent },
+      { path: "storage/:type", component: StorageExplorerComponent },
+      { path: "storage/:type/:volumeId", component: StorageExplorerComponent },
       { path: "calendar", component: CalendarComponent },
       { path: "notes", component: NotesComponent },
       { path: "notes/:id", component: NotesComponent },
@@ -56,7 +61,11 @@ export const routes: Routes = [
       { path: "cv/edit/:id", component: CvEditComponent },
       { path: "settings", component: SettingsComponent, data: { title: "Settings" } },
       { path: "user", component: UserComponent, data: { title: "User" } },
-      { path: "admin", component: AdminComponent, canActivate: [AdminGuard] },
+      { path: "monitoring", component: MonitoringComponent, data: { title: "Monitoring" } },
+      { path: "admin/users", component: AdminUsersPageComponent, canActivate: [AdminGuard] },
+      { path: "admin/groups", component: AdminGroupsPageComponent, canActivate: [AdminGuard] },
+      { path: "admin/acl", component: AdminAclPageComponent, canActivate: [AdminGuard] },
+      { path: "admin", component: AdminComponent, canActivate: [AdminGuard], pathMatch: "full" },
       { path: "**", redirectTo: "accueil" }
     ]
   },

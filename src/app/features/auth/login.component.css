@@ -135,3 +135,41 @@ h2 {
 .register-block {
   margin-top: 18px;
 }
+
+.lang-switcher {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  display: inline-flex;
+  gap: 8px;
+  padding: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  box-shadow: var(--shadow);
+  z-index: 55;
+}
+
+.lang-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+}
+
+.lang-btn img {
+  width: 22px;
+  height: 14px;
+  border-radius: 2px;
+  object-fit: cover;
+}
+
+.lang-btn.active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(255, 112, 161, 0.25);
+}

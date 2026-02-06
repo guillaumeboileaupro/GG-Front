@@ -8,18 +8,19 @@ import {
   NoteFolderDto,
   NoteRevisionDto,
   NoteTagCountDto,
-  NoteShareDto
+  ShareTargetType
 } from "personal-cloud-shared";
 import { EmptyStateComponent } from "../../core/ui/empty-state.component";
 import { SnackbarService } from "../../core/ui/snackbar.service";
 import { I18nService } from "../../core/utils/i18n.service";
 import { NotesApiService } from "./notes-api.service";
 import { NotesStateService } from "./notes-state.service";
+import { SharePanelComponent } from "../share-panel/share-panel.component";
 
 @Component({
   selector: "app-notes",
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, EmptyStateComponent],
+  imports: [CommonModule, FormsModule, RouterLink, EmptyStateComponent, SharePanelComponent],
   templateUrl: "./notes.component.html",
   styleUrls: ["./notes.component.css"]
 })
@@ -41,10 +42,11 @@ export class NotesComponent implements OnInit, OnDestroy {
 
   newFolderName = "";
   newTagName = "";
-  shareLink = "";
-  showShare = false;
   showHistory = false;
-  shareVisibility: "link" | "public" | "private" = "link";
+  sharePanelOpen = false;
+  shareTargetType: ShareTargetType | null = null;
+  shareTargetId: string | null = null;
+  shareTargetName: string | null = null;
 
   private saveSubject = new Subject<NoteDto>();
   private subs = new Subscription();
@@ -196,7 +198,7 @@ export class NotesComponent implements OnInit, OnDestroy {
 
   selectNote(note: NoteDto) {
     this.selectedNote = { ...note };
-    this.showShare = false;
+    this.sharePanelOpen = false;
     this.showHistory = false;
     this.revisions = [];
     this.stateService.selectNote(note.id);
@@ -382,20 +384,17 @@ export class NotesComponent implements OnInit, OnDestroy {
 
   openShare() {
     if (!this.selectedNote) return;
-    this.api.createShare(this.selectedNote.id, { visibility: this.shareVisibility }).subscribe({
-      next: (share) => {
-        this.shareLink = share.url || "";
-        this.showShare = true;
-        this.snack.show(this.i18n.t("notes.status.shareCreated"), "success");
-      },
-      error: () => this.snack.show(this.i18n.t("notes.error.shareFailed"), "error")
-    });
+    this.shareTargetType = "note";
+    this.shareTargetId = this.selectedNote.id;
+    this.shareTargetName = this.selectedNote.title || this.i18n.t("notes.untitled");
+    this.sharePanelOpen = true;
   }
 
-  copyShare() {
-    if (!this.shareLink) return;
-    navigator.clipboard?.writeText(this.shareLink);
-    this.snack.show(this.i18n.t("notes.status.linkCopied"), "success");
+  closeSharePanel() {
+    this.sharePanelOpen = false;
+    this.shareTargetType = null;
+    this.shareTargetId = null;
+    this.shareTargetName = null;
   }
 
   toggleHistory() {

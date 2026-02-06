@@ -6,10 +6,12 @@ import {
   CalendarEventDto,
   CalendarNoteDto,
   CalendarRecurrenceDto,
-  CalendarVisibility
+  CalendarVisibility,
+  ShareTargetType
 } from "personal-cloud-shared";
 import { I18nService } from "../../core/utils/i18n.service";
 import { CalendarApiService } from "./calendar-api.service";
+import { SharePanelComponent } from "../share-panel/share-panel.component";
 import {
   addDays,
   addMonths,
@@ -32,7 +34,7 @@ import {
 @Component({
   selector: "app-calendar",
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, SharePanelComponent],
   templateUrl: "./calendar.component.html",
   styleUrls: ["./calendar.component.css"]
 })
@@ -65,6 +67,10 @@ export class CalendarComponent implements OnInit {
   reminderInput = "30";
   weekdayPick: Record<number, boolean> = { 1: true, 2: false, 3: false, 4: false, 5: false, 6: false, 0: false };
   hours = Array.from({ length: 24 }, (_, i) => i);
+  sharePanelOpen = false;
+  shareTargetType: ShareTargetType | null = null;
+  shareTargetId: string | null = null;
+  shareTargetName: string | null = null;
 
   noteModalOpen = false;
   noteEditing: CalendarNoteDto | null = null;
@@ -220,6 +226,21 @@ export class CalendarComponent implements OnInit {
 
   closeEventModal() {
     this.eventModalOpen = false;
+  }
+
+  openEventShare() {
+    if (!this.eventEditing) return;
+    this.shareTargetType = "calendar";
+    this.shareTargetId = this.eventEditing.id;
+    this.shareTargetName = this.eventEditing.title || this.i18n.t("calendar.event.untitled");
+    this.sharePanelOpen = true;
+  }
+
+  closeSharePanel() {
+    this.sharePanelOpen = false;
+    this.shareTargetType = null;
+    this.shareTargetId = null;
+    this.shareTargetName = null;
   }
 
   saveEvent() {

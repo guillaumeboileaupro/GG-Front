@@ -1,0 +1,104 @@
+<section class="storage">
+  <header class="storage-header">
+    <div class="header-main">
+      <div class="title">{{ i18n.t("storage.title") }}</div>
+      <div class="subtitle">{{ storageTypeLabel }}</div>
+    </div>
+    <div class="breadcrumbs" *ngIf="volumeId">
+      <button
+        class="crumb"
+        type="button"
+        *ngFor="let crumb of breadcrumbs(); let last = last"
+        [class.active]="last"
+        (click)="navigateToPath(crumb.path)"
+      >
+        {{ crumb.label }}
+      </button>
+    </div>
+  </header>
+
+  <div class="banner" *ngIf="error">
+    <div class="banner-main">
+      <div class="banner-title">{{ error }}</div>
+    </div>
+    <div class="banner-actions">
+      <button class="btn ghost" type="button" (click)="refresh()">{{ i18n.t("common.retry") }}</button>
+    </div>
+  </div>
+
+  <div class="volume-grid" *ngIf="!volumeId">
+    <button
+      class="volume-card"
+      type="button"
+      *ngFor="let volume of volumesForType"
+      (click)="openVolume(volume)"
+    >
+      <div class="volume-name">{{ volume.label }}</div>
+      <div class="volume-meta">{{ storageTypeLabel }}</div>
+    </button>
+    <div class="empty" *ngIf="!volumesForType.length">
+      {{ i18n.t("storage.empty.noVolumes") }}
+    </div>
+  </div>
+
+  <div class="table-shell" *ngIf="volumeId">
+    <div class="loading" *ngIf="loading">{{ i18n.t("common.loading") }}</div>
+
+    <div class="table" *ngIf="!loading">
+      <div class="table-head">
+        <div>{{ i18n.t("storage.table.name") }}</div>
+        <div>{{ i18n.t("storage.table.type") }}</div>
+        <div>{{ i18n.t("storage.table.size") }}</div>
+        <div>{{ i18n.t("common.actions") }}</div>
+      </div>
+
+      <div class="table-row" *ngFor="let entry of entries">
+        <div class="cell name-cell" (dblclick)="openEntry(entry)">
+          <span class="material-symbols-rounded icon">
+            {{ entry.type === "folder" ? "folder" : isImage(entry) ? "image" : "description" }}
+          </span>
+          <span class="name">{{ entry.name }}</span>
+        </div>
+        <div class="cell">{{ typeLabel(entry) }}</div>
+        <div class="cell">{{ entry.type === "folder" ? i18n.t("common.na") : formatSize(entry.size) }}</div>
+        <div class="cell actions-cell">
+          <button class="btn ghost icon-btn" type="button" (click)="toggleMenu(entry)">
+            <span class="material-symbols-rounded">more_horiz</span>
+          </button>
+          <ui-menu [open]="openMenuId === entry.path">
+            <ui-menu-item (select)="openEntry(entry); openMenuId = null">{{ i18n.t("common.open") }}</ui-menu-item>
+            <ui-menu-item
+              *ngIf="entry.type === 'file'"
+              (select)="downloadEntry(entry); openMenuId = null"
+            >
+              {{ i18n.t("common.download") }}
+            </ui-menu-item>
+            <ui-menu-item (select)="openShare(entry); openMenuId = null">{{ i18n.t("common.share") }}</ui-menu-item>
+            <ui-menu-item
+              *ngIf="entry.photoId"
+              (select)="openInPhotos(entry); openMenuId = null"
+            >
+              {{ i18n.t("storage.action.viewPhotos") }}
+            </ui-menu-item>
+            <ui-menu-item
+              *ngIf="entry.driveFileId"
+              (select)="openInDrive(entry); openMenuId = null"
+            >
+              {{ i18n.t("storage.action.viewDrive") }}
+            </ui-menu-item>
+          </ui-menu>
+        </div>
+      </div>
+
+      <div class="empty" *ngIf="!entries.length">{{ i18n.t("storage.empty.noItems") }}</div>
+    </div>
+  </div>
+</section>
+
+<app-share-panel
+  [open]="sharePanelOpen"
+  [targetType]="shareTargetType"
+  [targetId]="shareTargetId"
+  [targetName]="shareTargetName"
+  (close)="closeSharePanel()"
+></app-share-panel>

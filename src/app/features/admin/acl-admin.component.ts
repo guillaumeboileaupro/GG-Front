@@ -1,51 +1,41 @@
 import { CommonModule } from "@angular/common";
-import { Component, OnInit } from "@angular/core";
-import { ApiService } from "../../core/api/api.service";
+import { Component, Input } from "@angular/core";
+import { RouterModule } from "@angular/router";
 import { I18nService } from "../../core/utils/i18n.service";
 
 @Component({
   selector: "acl-admin",
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, RouterModule],
   templateUrl: './acl-admin.component.html',
   styles: [
     `
-      .panel {
+      .admin-card {
         background: var(--surface);
         border: 1px solid var(--border);
         border-radius: 12px;
-        padding: 12px;
-      }
-      ul {
-        list-style: none;
-        padding: 0;
-        margin: 0;
+        padding: 14px;
         display: flex;
         flex-direction: column;
-        gap: 6px;
+        gap: 10px;
       }
-      li {
-        background: var(--surface-2);
-        border: 1px solid var(--border);
-        border-radius: 10px;
-        padding: 8px 10px;
+      .admin-card h3 {
+        margin: 0;
+        font-size: 16px;
       }
-      .empty {
+      .admin-count {
+        font-size: 13px;
         color: var(--muted);
+      }
+      .admin-card .btn {
+        align-self: flex-start;
       }
     `
   ]
 })
-export class AclAdminComponent implements OnInit {
-  acl: Array<Record<string, unknown> | string> = [];
-  unavailable = false;
+export class AclAdminComponent {
+  @Input() count = 0;
+  @Input() loading = false;
 
-  constructor(private api: ApiService, public i18n: I18nService) {}
-
-  ngOnInit(): void {
-    this.api.listAcl().subscribe({
-      next: (acl) => (this.acl = acl),
-      error: () => (this.unavailable = true)
-    });
-  }
+  constructor(public i18n: I18nService) {}
 }

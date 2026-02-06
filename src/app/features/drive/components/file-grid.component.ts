@@ -105,6 +105,14 @@ import { I18nService } from "../../../core/utils/i18n.service";
         align-items: center;
         flex-wrap: wrap;
       }
+      .volume-chip {
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 1px 6px;
+        font-size: 10px;
+        color: var(--text);
+        background: var(--surface);
+      }
       .tile-date {
         color: var(--muted);
         font-size: 10px;
@@ -231,6 +239,12 @@ export class FileGridComponent {
     }
     return file.type || "Fichier";
   }
+
+  volumeLabel(file: DriveFileDto) {
+    if (file.isFolder) return "";
+    return file.volumeLabel || file.volumeId || "";
+  }
+
 
   onDragStart(event: DragEvent, file: DriveFileDto) {
     if (file.isFolder) return;

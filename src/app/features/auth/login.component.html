@@ -57,4 +57,23 @@
       <div class="spinner"></div>
     </div>
   </div>
+
+  <div class="lang-switcher">
+    <button
+      class="lang-btn"
+      [class.active]="currentLang === 'fr'"
+      (click)="setLang('fr')"
+      [attr.aria-label]="i18n.t('lang.french')"
+    >
+      <img src="assets/flags/fr.svg" [attr.alt]="i18n.t('lang.french')" />
+    </button>
+    <button
+      class="lang-btn"
+      [class.active]="currentLang === 'en'"
+      (click)="setLang('en')"
+      [attr.aria-label]="i18n.t('lang.english')"
+    >
+      <img src="assets/flags/en.svg" [attr.alt]="i18n.t('lang.english')" />
+    </button>
+  </div>
 </div>

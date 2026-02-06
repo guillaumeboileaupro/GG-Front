@@ -8,6 +8,14 @@
         <input type="checkbox" [checked]="showTrash" (change)="toggleTrash()" />
         <span>{{ i18n.t("drive.trash") }}</span>
       </label>
+      <div class="volume-picker" *ngIf="volumes.length">
+        <label>{{ i18n.t("drive.volume.label") }}</label>
+        <select [value]="selectedVolumeId || ''" (change)="onVolumeChange($event)">
+          <option *ngFor="let volume of volumes" [value]="volume.id">
+            {{ volume.label }}{{ volume.isDefault ? " (" + i18n.t("drive.volume.default") + ")" : "" }}
+          </option>
+        </select>
+      </div>
       <div class="view-toggle" role="group" [attr.aria-label]="i18n.t('drive.view.label')">
         <button
           class="btn ghost icon-toggle"
@@ -37,18 +45,8 @@
     </div>
   </header>
 
-    <div class="banner" *ngIf="shareLink">
-      <div class="banner-main">
-        <div class="banner-title">{{ i18n.t("drive.share.title") }}</div>
-      <div class="banner-sub">{{ displayName(shareTargetName) }}</div>
-      <input class="share-link" [value]="shareLink" readonly />
-    </div>
-    <div class="banner-actions">
-      <button class="btn ghost" (click)="copyShareLink()">{{ i18n.t("common.copy") }}</button>
-      <button class="btn ghost" (click)="closeShare()">{{ i18n.t("common.close") }}</button>
-    </div>
-  </div>
-
+  <div class="drive-body">
+    <div class="drive-main">
   <div class="banner" *ngIf="errorFriendly">
     <div class="banner-main">
       <div class="banner-title">{{ errorFriendly }}</div>
@@ -89,7 +87,6 @@
       <div class="selection-count">{{ i18n.t("drive.selection.count", undefined, { count: selectedIds.size }) }}</div>
       <div class="selection-actions">
         <button class="btn ghost" (click)="selectedFiles().forEach(downloadFile.bind(this))">{{ i18n.t("common.download") }}</button>
-        <button class="btn ghost" (click)="shareSelected()">{{ i18n.t("common.share") }}</button>
         <button class="btn ghost" (click)="selectedFiles().forEach(deleteFile.bind(this))">{{ i18n.t("common.delete") }}</button>
         <button class="btn ghost link" (click)="clearSelection()">{{ i18n.t("drive.selection.clear") }}</button>
       </div>
@@ -139,4 +136,109 @@
       (emptyUpload)="openFilePicker()"
     ></file-grid>
   </div>
+    </div>
+
+    <aside class="drive-sidebar">
+      <div class="sidebar-section">
+        <div class="sidebar-title">{{ i18n.t("drive.sidebar.storage") }}</div>
+        <div class="volumes-loading" *ngIf="volumesUsageLoading">{{ i18n.t("common.loading") }}</div>
+        <div class="volumes-error" *ngIf="volumesUsageError">
+          <span>{{ volumesUsageError }}</span>
+          <button class="btn ghost" (click)="loadVolumesUsage()">{{ i18n.t("common.retry") }}</button>
+        </div>
+        <div class="volume-list" *ngIf="!volumesUsageLoading && volumesUsage.length">
+          <div
+            class="volume-card"
+            *ngFor="let volume of volumesUsage"
+            [class.active]="selectedVolumeId === volume.id"
+            [class.drag-over]="dragOverVolumeId === volume.id"
+            (click)="selectVolume(volume)"
+            (dragover)="onVolumeDragOver($event, volume)"
+            (dragleave)="onVolumeDragLeave(volume)"
+            (drop)="onVolumeDrop($event, volume)"
+          >
+            <div class="volume-circle" [class.no-data]="volume.percent === null" [style.--percent]="volumePercent(volume)">
+              <span>{{ volume.percent === null ? "—" : volumePercent(volume) + "%" }}</span>
+            </div>
+            <div class="volume-info">
+              <div class="volume-name">{{ volume.label }}</div>
+              <div class="volume-usage">{{ usageLine(volume) }}</div>
+              <div class="volume-free">{{ freeLine(volume) }}</div>
+            </div>
+          </div>
+        </div>
+        <div class="volumes-empty" *ngIf="!volumesUsageLoading && !volumesUsageError && !volumesUsage.length">
+          {{ i18n.t("dashboard.volumes.empty") }}
+        </div>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="sidebar-title">{{ i18n.t("drive.sidebar.file") }}</div>
+        <div class="file-card" *ngIf="primarySelectedFile() as file; else noSelection">
+          <div class="file-name">{{ displayName(file.name) }}</div>
+          <div class="file-meta">
+            <div>
+              <span class="material-symbols-rounded">description</span>
+              <span>{{ fileTypeLabel(file) }}</span>
+            </div>
+            <div>
+              <span class="material-symbols-rounded">hard_drive</span>
+              <span>{{ file.volumeLabel || file.volumeId || "—" }}</span>
+            </div>
+            <div>
+              <span class="material-symbols-rounded">data_usage</span>
+              <span>{{ formatSize(file.size) }}</span>
+            </div>
+          </div>
+          <div class="file-actions">
+            <button class="icon-btn" (click)="downloadFile(file)" [attr.title]="i18n.t('common.download')">
+              <span class="material-symbols-rounded">download</span>
+            </button>
+            <button class="icon-btn" (click)="renameFile(file)" [attr.title]="i18n.t('common.rename')">
+              <span class="material-symbols-rounded">tune</span>
+            </button>
+            <button class="icon-btn" (click)="deleteFile(file)" [attr.title]="i18n.t('common.delete')">
+              <span class="material-symbols-rounded">delete</span>
+            </button>
+            <button class="icon-btn" *ngIf="isPdf(file)" (click)="openPdfViewer(file)" [attr.title]="i18n.t('drive.pdf.open')">
+              <span class="material-symbols-rounded">picture_as_pdf</span>
+            </button>
+            <button class="icon-btn" *ngIf="isImage(file)" (click)="openInPhotos(file)" [attr.title]="i18n.t('drive.menu.openInPhotos')">
+              <span class="material-symbols-rounded">image</span>
+            </button>
+          </div>
+        </div>
+        <ng-template #noSelection>
+          <div class="sidebar-empty">{{ i18n.t("drive.sidebar.noSelection") }}</div>
+        </ng-template>
+      </div>
+    </aside>
+  </div>
+
+  <div class="pdf-backdrop" *ngIf="pdfViewerOpen" (click)="closePdfViewer()">
+    <div class="pdf-viewer" (click)="$event.stopPropagation()">
+      <div class="pdf-header">
+        <div class="pdf-title">{{ pdfViewerName }}</div>
+        <div class="pdf-actions">
+          <button class="btn ghost" (click)="closePdfViewer()">{{ i18n.t("common.close") }}</button>
+          <a class="btn ghost" *ngIf="pdfViewerUrl" [href]="pdfViewerUrl" [attr.download]="pdfViewerName">
+            {{ i18n.t("common.download") }}
+          </a>
+        </div>
+      </div>
+      <div class="pdf-body">
+        <div class="pdf-loading" *ngIf="pdfViewerLoading">{{ i18n.t("drive.pdf.loading") }}</div>
+        <div class="pdf-error" *ngIf="pdfViewerError">{{ pdfViewerError }}</div>
+        <iframe *ngIf="pdfViewerSafeUrl && !pdfViewerLoading" [src]="pdfViewerSafeUrl" title="PDF"></iframe>
+      </div>
+    </div>
+  </div>
+
+  <app-share-panel
+    [open]="sharePanelOpen"
+    [targetType]="shareTargetType"
+    [targetId]="shareTargetId"
+    [targetName]="shareTargetName"
+    (close)="closeSharePanel()"
+  ></app-share-panel>
 </section>

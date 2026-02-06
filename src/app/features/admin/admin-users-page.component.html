@@ -1,0 +1,72 @@
+<section class="admin-page">
+  <div class="page-header">
+    <h2>{{ i18n.t("admin.users.title") }}</h2>
+    <div class="header-actions">
+      <button class="btn" (click)="openCreate()">{{ i18n.t("admin.users.new") }}</button>
+      <input
+        class="search-input"
+        type="search"
+        [placeholder]="i18n.t('admin.users.search')"
+        [(ngModel)]="search"
+      />
+    </div>
+  </div>
+
+  <div class="status" *ngIf="error">{{ error }}</div>
+  <div class="status" *ngIf="status">{{ status }}</div>
+
+  <div class="table">
+    <div class="row header">
+      <div>{{ i18n.t("admin.users.name") }}</div>
+      <div>{{ i18n.t("admin.users.email") }}</div>
+      <div>{{ i18n.t("admin.users.role") }}</div>
+      <div>{{ i18n.t("admin.users.groups") }}</div>
+      <div class="actions">{{ i18n.t("admin.users.actions") }}</div>
+    </div>
+    <div class="row" *ngFor="let user of filteredUsers()">
+      <div class="cell">
+        <div class="primary">{{ user.name }}</div>
+        <div class="muted" *ngIf="!user.isActive">{{ i18n.t("admin.users.inactive") }}</div>
+      </div>
+      <div class="cell">{{ user.email }}</div>
+      <div class="cell">{{ i18n.t(user.role === 'admin' ? 'roles.admin' : 'roles.user') }}</div>
+      <div class="cell">{{ userGroupLabels(user) }}</div>
+      <div class="cell actions">
+        <button class="btn ghost small" (click)="openMenu(user.id)">⋮</button>
+        <div class="menu" *ngIf="openMenuId === user.id">
+          <button class="menu-item" (click)="openEdit(user)">{{ i18n.t("admin.users.edit") }}</button>
+          <button class="menu-item" (click)="resetPassword(user)">{{ i18n.t("admin.users.resetPassword") }}</button>
+          <button class="menu-item" (click)="toggleActive(user)">
+            {{ i18n.t(user.isActive ? "admin.users.deactivate" : "admin.users.reactivate") }}
+          </button>
+          <button class="menu-item danger" (click)="deleteUser(user)">{{ i18n.t("admin.users.delete") }}</button>
+        </div>
+      </div>
+    </div>
+    <div class="empty" *ngIf="!loading && !filteredUsers().length">{{ i18n.t("admin.users.empty") }}</div>
+  </div>
+</section>
+
+<div class="modal-backdrop" *ngIf="showForm" (click)="closeForm()"></div>
+<div class="modal" *ngIf="showForm">
+  <div class="modal-title">{{ i18n.t("admin.users.form.title") }}</div>
+  <label>{{ i18n.t("admin.users.form.name") }}</label>
+  <input class="input" type="text" [(ngModel)]="form.name" />
+  <label>{{ i18n.t("admin.users.form.email") }}</label>
+  <input class="input" type="email" [(ngModel)]="form.email" />
+  <label>{{ i18n.t("admin.users.form.role") }}</label>
+  <select class="input" [(ngModel)]="form.role">
+    <option value="admin">{{ i18n.t("roles.admin") }}</option>
+    <option value="user">{{ i18n.t("roles.user") }}</option>
+  </select>
+  <label>{{ i18n.t("admin.users.form.groups") }}</label>
+  <select class="input" multiple [(ngModel)]="form.groupIds">
+    <option *ngFor="let group of groups" [value]="group.id">{{ group.name }}</option>
+  </select>
+  <label *ngIf="formMode === 'create'">{{ i18n.t("admin.users.form.password") }}</label>
+  <input *ngIf="formMode === 'create'" class="input" type="password" [(ngModel)]="form.password" />
+  <div class="modal-actions">
+    <button class="btn ghost" (click)="closeForm()">{{ i18n.t("common.cancel") }}</button>
+    <button class="btn" [disabled]="!formValid()" (click)="saveForm()">{{ i18n.t("common.save") }}</button>
+  </div>
+</div>

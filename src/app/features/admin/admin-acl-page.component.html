@@ -1,0 +1,88 @@
+<section class="admin-page">
+  <div class="page-header">
+    <h2>{{ i18n.t("admin.acl.title") }}</h2>
+    <div class="header-actions">
+      <button class="btn" (click)="openCreate()">{{ i18n.t("admin.acl.new") }}</button>
+      <span class="filter-label">{{ i18n.t("admin.acl.filterLabel") }}</span>
+      <select class="filter-input" [(ngModel)]="filterGroupId">
+        <option value="">{{ i18n.t("admin.acl.filterAll") }}</option>
+        <option *ngFor="let group of groups" [value]="group.id">{{ group.name }}</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="status" *ngIf="error">{{ error }}</div>
+
+  <div class="table">
+    <div class="row header">
+      <div>{{ i18n.t("admin.acl.target") }}</div>
+      <div>{{ i18n.t("admin.acl.subject") }}</div>
+      <div>{{ i18n.t("admin.acl.permission") }}</div>
+      <div class="actions">{{ i18n.t("admin.acl.actions") }}</div>
+    </div>
+    <div class="row" *ngFor="let rule of filteredRules()">
+      <div class="cell">{{ targetLabel(rule) }}</div>
+      <div class="cell">{{ subjectLabel(rule) }}</div>
+      <div class="cell">{{ i18n.t('admin.acl.permission.' + rule.permission) }}</div>
+      <div class="cell actions">
+        <button class="btn ghost small" (click)="openMenu(rule.id)">⋮</button>
+        <div class="menu" *ngIf="openMenuId === rule.id">
+          <button class="menu-item" (click)="openEdit(rule)">{{ i18n.t("admin.acl.edit") }}</button>
+          <button class="menu-item danger" (click)="deleteRule(rule)">{{ i18n.t("admin.acl.delete") }}</button>
+        </div>
+      </div>
+    </div>
+    <div class="empty" *ngIf="!loading && !filteredRules().length">{{ i18n.t("admin.acl.empty") }}</div>
+  </div>
+</section>
+
+<div class="modal-backdrop" *ngIf="showForm" (click)="closeForm()"></div>
+<div class="modal" *ngIf="showForm">
+  <div class="modal-title">{{ i18n.t("admin.acl.form.title") }}</div>
+
+  <label>{{ i18n.t("admin.acl.form.targetType") }}</label>
+  <select class="input" [(ngModel)]="form.targetType" (ngModelChange)="form.targetId = ''">
+    <option value="nas">{{ i18n.t("admin.acl.target.nas") }}</option>
+    <option value="ftp">{{ i18n.t("admin.acl.target.ftp") }}</option>
+    <option value="local">{{ i18n.t("admin.acl.target.local") }}</option>
+    <option value="module">{{ i18n.t("admin.acl.target.module") }}</option>
+  </select>
+
+  <label *ngIf="form.targetType !== 'local'">{{ i18n.t("admin.acl.form.identifier") }}</label>
+  <input *ngIf="form.targetType !== 'local' && form.targetType !== 'module'" class="input" type="text" [(ngModel)]="form.targetId" />
+  <select *ngIf="form.targetType === 'module'" class="input" [(ngModel)]="form.targetId">
+    <option *ngFor="let target of moduleTargets" [value]="target.value">{{ i18n.t(target.labelKey) }}</option>
+  </select>
+
+  <label>{{ i18n.t("admin.acl.form.subjectType") }}</label>
+  <select class="input" [(ngModel)]="form.subjectType" (ngModelChange)="form.subjectId = ''">
+    <option value="group">{{ i18n.t("admin.acl.subject.group") }}</option>
+    <option value="user">{{ i18n.t("admin.acl.subject.user") }}</option>
+  </select>
+
+  <label>{{ i18n.t("admin.acl.form.subject") }}</label>
+  <select class="input" [(ngModel)]="form.subjectId">
+    <ng-container *ngIf="form.subjectType === 'group'">
+      <option *ngFor="let group of groups" [value]="group.id">
+        {{ group.name }}
+      </option>
+    </ng-container>
+    <ng-container *ngIf="form.subjectType === 'user'">
+      <option *ngFor="let user of users" [value]="user.id">
+        {{ user.email }}
+      </option>
+    </ng-container>
+  </select>
+
+  <label>{{ i18n.t("admin.acl.form.permission") }}</label>
+  <select class="input" [(ngModel)]="form.permission">
+    <option value="read">{{ i18n.t("admin.acl.permission.read") }}</option>
+    <option value="write">{{ i18n.t("admin.acl.permission.write") }}</option>
+    <option value="deny">{{ i18n.t("admin.acl.permission.deny") }}</option>
+  </select>
+
+  <div class="modal-actions">
+    <button class="btn ghost" (click)="closeForm()">{{ i18n.t("common.cancel") }}</button>
+    <button class="btn" [disabled]="!formValid()" (click)="saveForm()">{{ i18n.t("common.save") }}</button>
+  </div>
+</div>

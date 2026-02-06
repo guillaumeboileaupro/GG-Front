@@ -4,7 +4,15 @@
       <h2>{{ i18n.t("photos.title") }}</h2>
       <p>{{ i18n.t("photos.subtitle") }}</p>
     </div>
-    <div class="actions">
+    <div class="actions" *ngIf="tab === 'photos'">
+      <div class="volume-picker" *ngIf="volumes.length">
+        <label>{{ i18n.t("drive.volume.label") }}</label>
+        <select [value]="selectedVolumeId || ''" (change)="onVolumeChange($event)">
+          <option *ngFor="let volume of volumes" [value]="volume.id">
+            {{ volume.label }}{{ volume.isDefault ? " (" + i18n.t("drive.volume.default") + ")" : "" }}
+          </option>
+        </select>
+      </div>
       <div class="import-wrapper">
         <button class="btn" type="button" (click)="openImportMenu()">{{ i18n.t("photos.action.import") }}</button>
         <div class="import-menu" *ngIf="importMenuOpen">
@@ -23,15 +31,35 @@
   </header>
 
   <div class="toolbar">
-    <input
-      type="search"
-      [placeholder]="i18n.t('photos.search.placeholder')"
-      [(ngModel)]="searchTerm"
-      (input)="applyFilter()"
-    />
+    <div class="toolbar-left" *ngIf="tab === 'photos'">
+      <input
+        type="search"
+        [placeholder]="i18n.t('photos.search.placeholder')"
+        [(ngModel)]="searchTerm"
+        (input)="applyFilter()"
+      />
+      <div class="view-picker">
+        <label>{{ i18n.t("photos.view.label") }}</label>
+        <select [value]="viewMode" (change)="onViewModeChange($event)">
+          <option value="all">{{ i18n.t("photos.view.all") }}</option>
+          <option value="disk">{{ i18n.t("photos.view.disk") }}</option>
+        </select>
+      </div>
+      <div class="scan-toggle">
+        <label class="toggle-line">
+          <input type="checkbox" [checked]="scanEnabled" (change)="toggleScan($event)" />
+          <span class="toggle-ui"></span>
+          <span>{{ i18n.t("photos.scan.label") }}</span>
+        </label>
+        <span class="scan-status" *ngIf="scanStatus">{{ scanStatus }}</span>
+      </div>
+    </div>
     <div class="tabs">
       <button class="btn ghost" [class.active]="tab === 'photos'" (click)="setTab('photos')">
         {{ i18n.t("photos.tab.photos") }}
+      </button>
+      <button class="btn ghost" [class.active]="tab === 'albums'" (click)="setTab('albums')">
+        {{ i18n.t("photos.tab.albums") }}
       </button>
       <button class="btn ghost" [class.active]="tab === 'map'" (click)="setTab('map')">
         {{ i18n.t("photos.tab.map") }}
@@ -55,13 +83,13 @@
     <div class="count">{{ i18n.t("photos.selection.count", undefined, { count: selected.size }) }}</div>
     <div class="selection-actions">
       <button class="btn ghost" (click)="downloadSelected()">{{ i18n.t("common.download") }}</button>
-      <button class="btn ghost" (click)="openAlbumDialog(Array.from(selected))">{{ i18n.t("photos.action.addToAlbum") }}</button>
       <button class="btn ghost" (click)="openMoveDialog(Array.from(selected))">{{ i18n.t("photos.action.moveToDrive") }}</button>
-      <button class="btn ghost" (click)="openShare(Array.from(selected))">{{ i18n.t("common.share") }}</button>
       <button class="btn ghost" (click)="openDeleteDialog(Array.from(selected))">{{ i18n.t("common.delete") }}</button>
       <button class="btn ghost link" (click)="clearSelection()">{{ i18n.t("common.cancel") }}</button>
     </div>
   </div>
+
+  <app-albums *ngIf="tab === 'albums'"></app-albums>
 
   <section
     class="grid-shell"
@@ -71,61 +99,89 @@
     (dragleave)="onDragLeave($event)"
   >
     <div class="drop-overlay" *ngIf="dragActive">{{ i18n.t("photos.dropOverlay") }}</div>
-    <ng-container *ngIf="groups.length; else emptyState">
-      <div class="group" *ngFor="let group of groups">
-        <div class="group-label">{{ group.label }}</div>
-        <div class="grid">
-          <article
-            class="tile"
-            *ngFor="let photo of group.items; let i = index"
-            [class.selected]="selected.has(photo.id)"
-            (click)="onTileClick(photo, $event)"
-          >
-            <div class="thumb">
-              <img *ngIf="thumbUrlFor(photo) as thumbUrl; else placeholder" [src]="thumbUrl" [alt]="photoLabel(photo, i)" />
-              <ng-template #placeholder>
-                <div class="placeholder"><span class="material-symbols-rounded">photo_camera</span></div>
-              </ng-template>
-              <div class="favorite" *ngIf="photo.isFavorite">★</div>
-              <div class="raw-pill" *ngIf="rawBadge(photo)">{{ i18n.t("photos.raw") }}</div>
-              <div class="tile-actions">
-                <label class="check">
-                  <input
-                    type="checkbox"
-                    [checked]="selected.has(photo.id)"
-                    (click)="$event.stopPropagation()"
-                    (change)="toggleSelect(photo.id)"
-                  />
-                </label>
-                <div class="tile-buttons">
-                  <button
-                    class="btn fav-tile-btn"
-                    [attr.title]="i18n.t('photos.action.favorite')"
-                    (click)="$event.stopPropagation(); toggleFavorite(photo)"
-                  >
-                    {{ photo.isFavorite ? "★" : "☆" }}
-                  </button>
-                  <button
-                    class="btn menu-btn"
-                    [attr.title]="i18n.t('common.actions')"
-                    (click)="menuOpenId = menuOpenId === photo.id ? null : photo.id; $event.stopPropagation()"
-                  >
-                    ⋮
-                  </button>
-                </div>
-                <ui-menu [open]="menuOpenId === photo.id" class="tile-menu">
-                  <ui-menu-item (select)="download(photo)">{{ i18n.t("common.download") }}</ui-menu-item>
-                  <ui-menu-item (select)="openAlbumDialog([photo.id])">{{ i18n.t("photos.action.addToAlbum") }}</ui-menu-item>
-                  <ui-menu-item (select)="openMoveDialog([photo.id])">{{ i18n.t("photos.action.moveToDrive") }}</ui-menu-item>
-                  <ui-menu-item (select)="openInDrive(photo)">{{ i18n.t("photos.action.openInDrive") }}</ui-menu-item>
-                  <ui-menu-item (select)="openShare([photo.id])">{{ i18n.t("common.share") }}</ui-menu-item>
-                  <ui-menu-item (select)="openDeleteDialog([photo.id])">{{ i18n.t("common.delete") }}</ui-menu-item>
-                </ui-menu>
+    <ng-template #photoTile let-photo let-i="index">
+      <article
+        class="tile"
+        [class.selected]="selected.has(photo.id)"
+        (click)="onTileClick(photo, $event)"
+      >
+        <div class="thumb">
+          <img *ngIf="thumbUrlFor(photo) as thumbUrl; else placeholder" [src]="thumbUrl" [alt]="photoLabel(photo, i)" />
+          <ng-template #placeholder>
+            <div class="placeholder"><span class="material-symbols-rounded">photo_camera</span></div>
+          </ng-template>
+          <div class="favorite" *ngIf="photo.isFavorite">★</div>
+          <div class="raw-pill" *ngIf="rawBadge(photo)">{{ i18n.t("photos.raw") }}</div>
+          <div class="storage-pill" *ngIf="storageBadge(photo) as badge">{{ badge }}</div>
+          <div class="tile-actions">
+            <label class="check">
+              <input
+                type="checkbox"
+                [checked]="selected.has(photo.id)"
+                (click)="$event.stopPropagation()"
+                (change)="toggleSelect(photo.id)"
+              />
+            </label>
+            <div class="tile-buttons">
+              <button
+                class="btn fav-tile-btn"
+                [attr.title]="i18n.t('photos.action.favorite')"
+                (click)="$event.stopPropagation(); toggleFavorite(photo)"
+              >
+                {{ photo.isFavorite ? "★" : "☆" }}
+              </button>
+              <button
+                class="btn menu-btn"
+                [attr.title]="i18n.t('common.actions')"
+                (click)="menuOpenId = menuOpenId === photo.id ? null : photo.id; $event.stopPropagation()"
+              >
+                ⋮
+              </button>
+            </div>
+            <ui-menu [open]="menuOpenId === photo.id" class="tile-menu">
+              <ui-menu-item (select)="download(photo)">{{ i18n.t("common.download") }}</ui-menu-item>
+              <ui-menu-item (select)="openMoveDialog([photo.id])">{{ i18n.t("photos.action.moveToDrive") }}</ui-menu-item>
+              <ui-menu-item (select)="openInDrive(photo)">{{ i18n.t("photos.action.openInDrive") }}</ui-menu-item>
+              <ui-menu-item (select)="openDeleteDialog([photo.id])">{{ i18n.t("common.delete") }}</ui-menu-item>
+            </ui-menu>
+          </div>
+        </div>
+      </article>
+    </ng-template>
+
+    <ng-container *ngIf="viewMode === 'all'">
+      <ng-container *ngIf="groups.length; else emptyState">
+        <div class="group" *ngFor="let group of groups">
+          <div class="group-label">{{ group.label }}</div>
+          <div class="grid">
+            <ng-container *ngFor="let photo of group.items; let i = index">
+              <ng-container *ngTemplateOutlet="photoTile; context: { $implicit: photo, index: i }"></ng-container>
+            </ng-container>
+          </div>
+        </div>
+      </ng-container>
+    </ng-container>
+
+    <ng-container *ngIf="viewMode === 'disk'">
+      <ng-container *ngIf="diskGroups.length; else emptyState">
+        <div class="disk-list">
+          <div class="disk-group" *ngFor="let group of diskGroups">
+            <button class="disk-header" type="button" (click)="toggleDiskGroup(group)">
+              <span class="disk-caret">{{ isDiskExpanded(group) ? "▾" : "▸" }}</span>
+              <span class="disk-name">{{ group.label }}</span>
+              <span class="disk-type">{{ storageTypeLabel(group.storageType) }}</span>
+              <span class="disk-count">{{ i18n.t("photos.disk.count", undefined, { count: group.items.length }) }}</span>
+            </button>
+            <div class="disk-grid" *ngIf="isDiskExpanded(group)">
+              <div class="grid">
+                <ng-container *ngFor="let photo of group.items; let i = index">
+                  <ng-container *ngTemplateOutlet="photoTile; context: { $implicit: photo, index: i }"></ng-container>
+                </ng-container>
               </div>
             </div>
-          </article>
+          </div>
         </div>
-      </div>
+      </ng-container>
     </ng-container>
     <ng-template #emptyState>
       <ui-empty-state [title]="i18n.t('photos.empty')"></ui-empty-state>
@@ -190,9 +246,6 @@
         <div class="viewer-right">
           <button class="btn ghost" (click)="toggleViewerInfo()">{{ i18n.t("photos.viewer.details") }}</button>
           <button class="btn ghost" *ngIf="activePhoto" (click)="download(activePhoto)">{{ i18n.t("common.download") }}</button>
-          <button class="btn ghost" *ngIf="activePhoto" (click)="openAlbumDialog([activePhoto.id])">
-            {{ i18n.t("photos.viewer.album") }}
-          </button>
           <button class="btn ghost" *ngIf="activePhoto" (click)="openShare([activePhoto.id])">{{ i18n.t("common.share") }}</button>
           <button class="btn ghost" *ngIf="activePhoto" (click)="openInDrive(activePhoto)">{{ i18n.t("photos.viewer.drive") }}</button>
           <button class="btn ghost" *ngIf="activePhoto && isRaw(activePhoto)" (click)="openRawDevelop(activePhoto)">
@@ -264,6 +317,18 @@
           <div class="muted" *ngIf="editStatus">{{ editStatus }}</div>
         </div>
 
+        <div class="info-section">
+          <div class="section-title">{{ i18n.t("photos.info.storage") }}</div>
+          <div class="info-row">
+            <span>{{ i18n.t("photos.info.disk") }}</span>
+            <strong>{{ p.diskLabel || i18n.t("photos.disk.unknown") }}</strong>
+          </div>
+          <div class="info-row" *ngIf="p.storageType">
+            <span>{{ i18n.t("photos.info.storageType") }}</span>
+            <strong>{{ storageTypeLabel(p.storageType) }}</strong>
+          </div>
+        </div>
+
         <div class="info-row"><span>{{ i18n.t("photos.info.date") }}</span><strong>{{ format(p.takenAt || p.createdAt) }}</strong></div>
         <div class="info-row" *ngIf="p.size"><span>{{ i18n.t("photos.info.size") }}</span><strong>{{ p.size }} o</strong></div>
         <div class="info-row" *ngIf="hasGps(p)"><span>{{ i18n.t("photos.info.gps") }}</span><strong>{{ getGps(p) }}</strong></div>
@@ -280,50 +345,13 @@
     </div>
   </div>
 
-  <div class="modal-backdrop" *ngIf="albumDialogOpen" (click)="closeAlbumDialog()">
-    <div class="dialog" (click)="$event.stopPropagation()">
-      <h3>{{ i18n.t("photos.album.title") }}</h3>
-      <p class="dialog-sub">{{ i18n.t("photos.album.subtitle") }}</p>
-
-      <div class="album-create">
-        <input
-          type="text"
-          [placeholder]="i18n.t('photos.album.newPlaceholder')"
-          [(ngModel)]="albumCreateTitle"
-          (keydown.enter)="createAlbumAndAdd()"
-        />
-        <button class="btn ghost" (click)="createAlbumAndAdd()">{{ i18n.t("common.create") }}</button>
-      </div>
-
-      <div class="album-list">
-        <div class="album-row" *ngFor="let album of albums">
-          <div class="album-title">{{ album.title }}</div>
-          <button class="btn ghost" (click)="addToAlbum(album)">{{ i18n.t("common.add") }}</button>
-        </div>
-        <div class="album-empty" *ngIf="albumsLoading">{{ i18n.t("common.loading") }}</div>
-        <div class="album-empty" *ngIf="albumsUnavailable">{{ i18n.t("photos.album.unavailable") }}</div>
-        <div class="album-empty" *ngIf="!albumsLoading && !albumsUnavailable && !albums.length">{{ i18n.t("photos.album.empty") }}</div>
-      </div>
-
-      <div class="dialog-actions">
-        <button class="btn ghost link" (click)="closeAlbumDialog()">{{ i18n.t("common.close") }}</button>
-      </div>
-    </div>
-  </div>
-
-  <div class="modal-backdrop" *ngIf="shareDialogOpen" (click)="closeShareDialog()">
-    <div class="dialog" (click)="$event.stopPropagation()">
-      <h3>{{ i18n.t("photos.share.title") }}</h3>
-      <p class="dialog-sub">{{ i18n.t("photos.share.subtitle") }}</p>
-      <div class="share-link">
-        <input type="text" [value]="shareLink" readonly />
-        <button class="btn ghost" (click)="copyShareLink()">{{ i18n.t("common.copy") }}</button>
-      </div>
-      <div class="dialog-actions">
-        <button class="btn ghost link" (click)="closeShareDialog()">{{ i18n.t("common.close") }}</button>
-      </div>
-    </div>
-  </div>
+  <app-share-panel
+    [open]="sharePanelOpen"
+    [targetType]="shareTargetType"
+    [targetId]="shareTargetId"
+    [targetName]="shareTargetName"
+    (close)="closeSharePanel()"
+  ></app-share-panel>
 
   <div class="modal-backdrop" *ngIf="confirmDeleteOpen" (click)="closeDeleteDialog()">
     <div class="dialog" (click)="$event.stopPropagation()">

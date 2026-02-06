@@ -2,11 +2,12 @@ import { CommonModule } from "@angular/common";
 import { Component, HostListener, OnInit, computed } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { Router } from "@angular/router";
-import { CreateShareRequestDto, DriveFileDto } from "personal-cloud-shared";
-import { ApiService } from "../../core/api/api.service";
+import { DriveFileDto } from "personal-cloud-shared";
+import { ApiService, type StorageVolumeUsageDto } from "../../core/api/api.service";
 import { AuthService } from "../../core/auth/auth.service";
 import { MenuComponent } from "../../core/ui/menu.component";
 import { MenuItemComponent } from "../../core/ui/menu-item.component";
+import { ProgressBarComponent } from "../../core/ui/progress-bar.component";
 import { SnackbarService } from "../../core/ui/snackbar.service";
 import { DialogService } from "../../core/ui/dialog.service";
 import { formatDateTime } from "../../core/utils/date.util";
@@ -21,7 +22,15 @@ type FilterOption = { labelKey: string; value: string };
 @Component({
   selector: "app-dashboard",
   standalone: true,
-  imports: [CommonModule, FormsModule, DriveTreeComponent, MenuComponent, MenuItemComponent, WeatherComponent],
+  imports: [
+    CommonModule,
+    FormsModule,
+    DriveTreeComponent,
+    MenuComponent,
+    MenuItemComponent,
+    ProgressBarComponent,
+    WeatherComponent
+  ],
   templateUrl: "./dashboard.component.html",
   styleUrls: ["./dashboard.component.css"]
 })
@@ -59,6 +68,9 @@ export class DashboardComponent implements OnInit {
   selectedContact = this.contactOptions[0];
   selectedDate = this.dateOptions[0];
   selectedLocation = this.locationOptions[0];
+  volumes: StorageVolumeUsageDto[] = [];
+  volumesLoading = false;
+  volumesError: string | null = null;
 
   constructor(
     private api: ApiService,
@@ -71,6 +83,7 @@ export class DashboardComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadSuggested();
+    this.loadVolumesUsage();
   }
 
   loadSuggested() {
@@ -130,6 +143,47 @@ export class DashboardComponent implements OnInit {
 
   onSearchChange() {
     this.applyFilters();
+  }
+
+  loadVolumesUsage() {
+    this.volumesLoading = true;
+    this.volumesError = null;
+    this.api.listDriveVolumesUsage().subscribe({
+      next: (resp) => {
+        this.volumesLoading = false;
+        this.volumes = resp.items || [];
+      },
+      error: () => {
+        this.volumesLoading = false;
+        this.volumesError = this.i18n.t("dashboard.volumes.error");
+        this.volumes = [];
+      }
+    });
+  }
+
+  formatGb(value?: number | null) {
+    if (value === null || value === undefined) return "—";
+    return `${value.toFixed(2)} GB`;
+  }
+
+  formatPercent(value?: number | null) {
+    if (value === null || value === undefined) return "—";
+    return `${Math.round(value)}%`;
+  }
+
+  usageLine(volume: StorageVolumeUsageDto) {
+    if (volume.usedGb === null || volume.totalGb === null) {
+      return this.i18n.t("dashboard.volumes.noData");
+    }
+    return this.i18n.t("dashboard.volumes.usage", undefined, {
+      used: this.formatGb(volume.usedGb),
+      total: this.formatGb(volume.totalGb)
+    });
+  }
+
+  freeLine(volume: StorageVolumeUsageDto) {
+    if (volume.availableGb === null) return "—";
+    return this.i18n.t("dashboard.volumes.free", undefined, { value: this.formatGb(volume.availableGb) });
   }
 
   openMenu(id: string) {
@@ -196,15 +250,6 @@ export class DashboardComponent implements OnInit {
         URL.revokeObjectURL(url);
       },
       error: () => this.snack.show(this.i18n.t("dashboard.error.downloadFailed"), "error")
-    });
-  }
-
-  share(item: DriveFileDto) {
-    this.rowMenuOpen = null;
-    const payload: CreateShareRequestDto = { resourceType: "file", resourceId: item.id };
-    this.api.createShare(payload).subscribe({
-      next: () => this.snack.show(this.i18n.t("dashboard.status.shareCreated"), "success"),
-      error: () => this.snack.show(this.i18n.t("dashboard.error.shareFailed"), "error")
     });
   }
 

@@ -1,9 +1,10 @@
 import { CommonModule } from "@angular/common";
-import { Component } from "@angular/core";
+import { Component, OnInit } from "@angular/core";
 import { UsersAdminComponent } from "./users-admin.component";
 import { GroupsAdminComponent } from "./groups-admin.component";
 import { AclAdminComponent } from "./acl-admin.component";
 import { I18nService } from "../../core/utils/i18n.service";
+import { ApiService, AdminStatsDto } from "../../core/api/api.service";
 
 @Component({
   selector: "app-admin",
@@ -12,6 +13,24 @@ import { I18nService } from "../../core/utils/i18n.service";
   templateUrl: "./admin.component.html",
   styleUrls: ["./admin.component.css"]
 })
-export class AdminComponent {
-  constructor(public i18n: I18nService) {}
+export class AdminComponent implements OnInit {
+  stats: AdminStatsDto = { usersCount: 0, groupsCount: 0, rulesCount: 0 };
+  loading = false;
+  error = "";
+
+  constructor(private api: ApiService, public i18n: I18nService) {}
+
+  ngOnInit(): void {
+    this.loading = true;
+    this.api.getAdminStats().subscribe({
+      next: (stats) => {
+        this.stats = stats;
+        this.loading = false;
+      },
+      error: (err: Error) => {
+        this.error = err.message;
+        this.loading = false;
+      }
+    });
+  }
 }

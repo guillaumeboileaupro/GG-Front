@@ -72,6 +72,16 @@
   font-weight: 700;
 }
 
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.title-row .input.title {
+  flex: 1;
+}
+
 .input.content {
   min-height: 220px;
   resize: vertical;

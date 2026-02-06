@@ -11,20 +11,21 @@ import {
 } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { ActivatedRoute, Router } from "@angular/router";
-import { AlbumDto, CreateAlbumRequestDto, CreateShareRequestDto, DriveFileDto, PhotoDto, ShareDto } from "personal-cloud-shared";
+import { DriveFileDto, PhotoDto, ShareTargetType } from "personal-cloud-shared";
 import * as L from "leaflet";
-import { ApiService } from "../../core/api/api.service";
+import { ApiService, type StorageVolumeDto } from "../../core/api/api.service";
 import { EmptyStateComponent } from "../../core/ui/empty-state.component";
 import { MenuComponent } from "../../core/ui/menu.component";
 import { MenuItemComponent } from "../../core/ui/menu-item.component";
 import { ProgressBarComponent } from "../../core/ui/progress-bar.component";
 import { SnackbarService } from "../../core/ui/snackbar.service";
-import { copyToClipboard } from "../../core/utils/clipboard.util";
 import { formatDate, formatDateTime } from "../../core/utils/date.util";
 import { assetIdFromPhoto } from "../../core/utils/asset.util";
 import { I18nService } from "../../core/utils/i18n.service";
 import { RawDevelopService } from "./raw-develop/raw-develop.service";
+import { SharePanelComponent } from "../share-panel/share-panel.component";
 import { isRawPhoto } from "./raw-develop/raw-develop.util";
+import { AlbumsComponent } from "../albums/albums.component";
 
 const RAW_EXTENSIONS = [
   "dng",
@@ -43,6 +44,13 @@ const RAW_EXTENSIONS = [
 
 type PhotoGroup = { label: string; items: PhotoDto[] };
 
+type DiskGroup = {
+  key: string;
+  label: string;
+  storageType?: "nas" | "ftp" | "local";
+  items: PhotoDto[];
+};
+
 type MapLocationGroup = {
   key: string;
   lat: number;
@@ -57,16 +65,19 @@ type WebkitEntryItem = DataTransferItem & {
 @Component({
   selector: "app-photos",
   standalone: true,
-  imports: [CommonModule, FormsModule, EmptyStateComponent, MenuComponent, MenuItemComponent, ProgressBarComponent],
+  imports: [CommonModule, FormsModule, EmptyStateComponent, MenuComponent, MenuItemComponent, ProgressBarComponent, SharePanelComponent, AlbumsComponent],
   templateUrl: "./photos.component.html",
   styleUrls: ["./photos.component.css"]
 })
 export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
-  tab: "photos" | "map" = "photos";
+  tab: "photos" | "albums" | "map" = "photos";
+  viewMode: "all" | "disk" = "all";
 
   photos: PhotoDto[] = [];
   filtered: PhotoDto[] = [];
   groups: PhotoGroup[] = [];
+  diskGroups: DiskGroup[] = [];
+  diskExpanded = new Set<string>();
   loading = false;
   errorFriendly = "";
   searchTerm = "";
@@ -90,15 +101,10 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
   editSaving = false;
   editStatus = "";
 
-  albumDialogOpen = false;
-  albums: AlbumDto[] = [];
-  albumsLoading = false;
-  albumCreateTitle = "";
-  pendingAlbumIds: string[] = [];
-  albumsUnavailable = false;
-
-  shareDialogOpen = false;
-  shareLink = "";
+  sharePanelOpen = false;
+  shareTargetType: ShareTargetType | null = null;
+  shareTargetId: string | null = null;
+  shareTargetName: string | null = null;
 
   confirmDeleteOpen = false;
   pendingDeleteIds: string[] = [];
@@ -112,6 +118,11 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
   uploadProgress = 0;
   dragActive = false;
   importMenuOpen = false;
+  volumes: StorageVolumeDto[] = [];
+  selectedVolumeId: string | null = null;
+  scanEnabled = false;
+  scanLoading = false;
+  scanStatus = "";
 
   mapError = "";
   mapDrawerOpen = false;
@@ -146,7 +157,9 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    this.loadVolumes();
     this.loadPhotos();
+    this.restoreScanPreference();
     this.route.queryParams.subscribe((params) => {
       const fileId = params["fileId"];
       if (fileId) {
@@ -226,6 +239,7 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
       ? this.photos.filter((p, index) => this.photoLabel(p, index).toLowerCase().includes(term))
       : [...this.photos];
     this.buildGroups();
+    this.buildDiskGroups();
     this.pruneSelection();
   }
 
@@ -238,6 +252,22 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
       else groups.set(label, [photo]);
     });
     this.groups = Array.from(groups.entries()).map(([label, items]) => ({ label, items }));
+  }
+
+  buildDiskGroups() {
+    const groups = new Map<string, DiskGroup>();
+    this.filtered.forEach((photo) => {
+      const label = photo.diskLabel || this.i18n.t("photos.disk.unknown");
+      const storageType = photo.storageType;
+      const key = `${photo.diskId || "unknown"}:${storageType || "unknown"}`;
+      const existing = groups.get(key);
+      if (existing) {
+        existing.items.push(photo);
+      } else {
+        groups.set(key, { key, label, storageType, items: [photo] });
+      }
+    });
+    this.diskGroups = Array.from(groups.values()).sort((a, b) => a.label.localeCompare(b.label));
   }
 
   photoDate(photo: PhotoDto) {
@@ -267,11 +297,49 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   // Tabs
-  setTab(tab: "photos" | "map") {
+  setTab(tab: "photos" | "albums" | "map") {
     this.tab = tab;
+    if (tab !== "photos") {
+      this.selectionMode = false;
+      this.clearSelection();
+      this.viewerOpen = false;
+      this.viewerInfoOpen = false;
+    }
     if (tab === "map") {
       window.setTimeout(() => this.initMap(), 0);
     }
+  }
+
+  onViewModeChange(event: Event) {
+    const value = (event.target as HTMLSelectElement | null)?.value as "all" | "disk" | undefined;
+    if (value === "all" || value === "disk") {
+      this.viewMode = value;
+    }
+  }
+
+  toggleDiskGroup(group: DiskGroup) {
+    if (this.diskExpanded.has(group.key)) {
+      this.diskExpanded.delete(group.key);
+    } else {
+      this.diskExpanded.add(group.key);
+    }
+  }
+
+  isDiskExpanded(group: DiskGroup) {
+    return this.diskExpanded.has(group.key);
+  }
+
+  storageTypeLabel(type?: "nas" | "ftp" | "local") {
+    if (!type) return this.i18n.t("photos.storage.unknown");
+    if (type === "nas") return this.i18n.t("photos.storage.nas");
+    if (type === "ftp") return this.i18n.t("photos.storage.ftp");
+    if (type === "local") return this.i18n.t("photos.storage.local");
+    return this.i18n.t("photos.storage.unknown");
+  }
+
+  storageBadge(photo: PhotoDto) {
+    if (photo.storageType) return this.storageTypeLabel(photo.storageType);
+    return this.i18n.t("photos.badge.drive");
   }
 
   // Selection
@@ -346,7 +414,7 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
     if (!files.length) return;
     this.uploading = true;
     this.uploadProgress = 0;
-    this.api.uploadPhotos(files).subscribe({
+    this.api.uploadPhotos(files, this.selectedVolumeId).subscribe({
       next: (event) => {
         if (event.type === HttpEventType.UploadProgress && event.total) {
           this.uploadProgress = Math.round((100 * event.loaded) / event.total);
@@ -362,6 +430,105 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
         this.uploading = false;
         this.uploadProgress = 0;
         this.snack.show(this.i18n.t("photos.error.importFailed"), "error");
+      }
+    });
+  }
+
+  private loadVolumes() {
+    this.api.listDriveVolumes().subscribe({
+      next: (resp) => {
+        this.volumes = resp.items || [];
+        const defaultVolume = this.volumes.find((volume) => volume.isDefault) ?? this.volumes[0];
+        this.selectedVolumeId = defaultVolume?.id ?? null;
+        this.restoreVolumeSelection();
+      },
+      error: () => {
+        this.volumes = [];
+        this.selectedVolumeId = null;
+      }
+    });
+  }
+
+  onVolumeChange(event: Event) {
+    const value = (event.target as HTMLSelectElement | null)?.value || "";
+    this.selectedVolumeId = value || null;
+    if (typeof window === "undefined") return;
+    try {
+      if (this.selectedVolumeId) {
+        localStorage.setItem("photosVolume", this.selectedVolumeId);
+      } else {
+        localStorage.removeItem("photosVolume");
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  private restoreVolumeSelection() {
+    if (typeof window === "undefined") return;
+    if (!this.volumes.length) return;
+    try {
+      const stored = localStorage.getItem("photosVolume");
+      if (!stored) return;
+      const exists = this.volumes.some((volume) => volume.id === stored);
+      if (exists) {
+        this.selectedVolumeId = stored;
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  private restoreScanPreference() {
+    if (typeof window === "undefined") return;
+    try {
+      const stored = localStorage.getItem("photosScanEnabled");
+      this.scanEnabled = stored === "true";
+      if (this.scanEnabled) {
+        this.runScan();
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  toggleScan(event: Event) {
+    const checked = (event.target as HTMLInputElement | null)?.checked ?? false;
+    this.scanEnabled = checked;
+    if (typeof window !== "undefined") {
+      try {
+        localStorage.setItem("photosScanEnabled", String(this.scanEnabled));
+      } catch {
+        // ignore
+      }
+    }
+    if (this.scanEnabled) {
+      this.runScan();
+    } else {
+      this.scanStatus = this.i18n.t("photos.scan.disabled");
+    }
+  }
+
+  runScan() {
+    if (this.scanLoading) return;
+    this.scanLoading = true;
+    this.scanStatus = this.i18n.t("photos.scan.running");
+    this.api.scanPhotos().subscribe({
+      next: (result) => {
+        this.scanLoading = false;
+        this.scanStatus = this.i18n.t("photos.scan.done", undefined, {
+          scanned: result.scanned,
+          added: result.added,
+          skipped: result.skipped
+        });
+        if (result.added > 0) {
+          this.loadPhotos();
+        }
+      },
+      error: () => {
+        this.scanLoading = false;
+        this.scanStatus = this.i18n.t("photos.scan.failed");
+        this.snack.show(this.scanStatus, "error");
       }
     });
   }
@@ -647,28 +814,18 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
 
   openShare(ids: string[]) {
     if (!ids.length) return;
-    this.shareDialogOpen = true;
-    this.shareLink = "";
-    const payload: CreateShareRequestDto = { resourceId: ids[0], resourceType: "photo" };
-    this.api.createShare(payload).subscribe({
-      next: (share: ShareDto) => {
-        this.shareLink = `${window.location.origin}/s/${share.token || ""}`;
-      },
-      error: () => {
-        this.shareDialogOpen = false;
-        this.snack.show(this.i18n.t("photos.error.shareFailed"), "error");
-      }
-    });
+    const photo = this.photos.find((p) => p.id === ids[0]);
+    this.shareTargetType = "image";
+    this.shareTargetId = ids[0];
+    this.shareTargetName = photo?.originalName || photo?.filename || photo?.id || "";
+    this.sharePanelOpen = true;
   }
 
-  closeShareDialog() {
-    this.shareDialogOpen = false;
-  }
-
-  copyShareLink() {
-    if (!this.shareLink) return;
-    copyToClipboard(this.shareLink);
-    this.snack.show(this.i18n.t("photos.status.linkCopied"), "success");
+  closeSharePanel() {
+    this.sharePanelOpen = false;
+    this.shareTargetType = null;
+    this.shareTargetId = null;
+    this.shareTargetName = null;
   }
 
   openDeleteDialog(ids: string[]) {
@@ -730,52 +887,6 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
         next: () => this.loadPhotos(),
         error: () => this.snack.show(this.i18n.t("photos.error.moveFailed"), "error")
       });
-    });
-  }
-
-  // Albums
-  openAlbumDialog(ids: string[]) {
-    this.pendingAlbumIds = ids;
-    this.albumDialogOpen = true;
-    this.albumsLoading = true;
-    this.api.listAlbums().subscribe({
-      next: (resp) => {
-        this.albums = Array.isArray(resp) ? resp : [];
-        this.albumsLoading = false;
-      },
-      error: () => {
-        this.albumsLoading = false;
-        this.albumsUnavailable = true;
-      }
-    });
-  }
-
-  closeAlbumDialog() {
-    this.albumDialogOpen = false;
-    this.pendingAlbumIds = [];
-    this.albumCreateTitle = "";
-  }
-
-  createAlbumAndAdd() {
-    if (!this.albumCreateTitle.trim() || !this.pendingAlbumIds.length) return;
-    const payload: CreateAlbumRequestDto = {
-      title: this.albumCreateTitle.trim(),
-      itemIds: [...this.pendingAlbumIds]
-    };
-    this.api.createAlbum(payload).subscribe({
-      next: () => this.closeAlbumDialog(),
-      error: () => this.snack.show(this.i18n.t("photos.error.albumCreateFailed"), "error")
-    });
-  }
-
-  addToAlbum(album: AlbumDto) {
-    const payload: CreateAlbumRequestDto = {
-      title: album.title,
-      itemIds: [...this.pendingAlbumIds]
-    };
-    this.api.updateAlbum(album.id, { itemIds: payload.itemIds }).subscribe({
-      next: () => this.closeAlbumDialog(),
-      error: () => this.snack.show(this.i18n.t("photos.error.albumAddFailed"), "error")
     });
   }
 

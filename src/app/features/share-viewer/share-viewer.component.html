@@ -1,33 +1,69 @@
 <section class="viewer">
   <div *ngIf="loading" class="status">{{ i18n.t("common.loading") }}</div>
-  <div *ngIf="error" class="error">{{ error }}</div>
+  <div *ngIf="error" class="error-card">{{ error }}</div>
 
-  <div *ngIf="!loading && !error && share">
-    <h2>{{ i18n.t("shareViewer.title") }}</h2>
-    <p class="meta">{{ i18n.t("shareViewer.type") }}: {{ share.type }}</p>
+  <div class="share-card" *ngIf="!loading && !error && share">
+    <div class="logo">{{ i18n.t("share.public.logo") }}</div>
 
-    <ng-container [ngSwitch]="share.type">
-      <div *ngSwitchCase="'file'" class="panel">
-        <h3>{{ share.file?.name }}</h3>
-        <p>{{ share.file?.size || 0 }} {{ i18n.t("shareViewer.bytes") }}</p>
-        <a [href]="share.file?.downloadUrl" target="_blank" class="btn" *ngIf="share.file?.downloadUrl">
-          {{ i18n.t("common.download") }}
-        </a>
+    <div class="panel" *ngIf="noteTarget as note">
+      <div class="title">{{ note.title }}</div>
+      <div class="content">{{ note.content }}</div>
+    </div>
+
+    <div class="panel" *ngIf="fileTarget as file">
+      <div class="title">{{ file.name }}</div>
+      <div class="meta">{{ formatSize(file.size) }} / {{ file.mimeType }}</div>
+      <a class="btn primary" [href]="file.downloadUrl">{{ i18n.t("common.download") }}</a>
+    </div>
+
+    <div class="panel" *ngIf="folderTarget as folder">
+      <div class="title">{{ folder.name }}</div>
+      <ul class="file-list">
+        <li *ngFor="let item of folder.items">{{ item.name }}</li>
+      </ul>
+    </div>
+
+    <div class="panel image-panel" *ngIf="imageTarget as image">
+      <img [src]="image.imageUrl" [alt]="image.name" />
+    </div>
+
+    <div class="panel" *ngIf="calendarTarget as cal">
+      <div class="title">{{ cal.title }}</div>
+      <div class="meta">
+        {{ cal.startAt | date:'medium' }} - {{ cal.endAt | date:'medium' }}
       </div>
+      <div class="content" *ngIf="cal.description">{{ cal.description }}</div>
+    </div>
 
-      <div *ngSwitchCase="'album'" class="panel">
-        <h3>{{ share.album?.title }}</h3>
-        <ul>
-          <li *ngFor="let item of share.album?.items">{{ item.name || item.id }}</li>
-        </ul>
+    <div class="panel" *ngIf="albumTarget as album">
+      <div class="title">{{ album.name }}</div>
+      <div class="content" *ngIf="album.description">{{ album.description }}</div>
+      <div class="album-grid">
+        <button
+          class="album-tile"
+          type="button"
+          *ngFor="let image of album.images; let i = index"
+          (click)="openAlbumViewer(i)"
+        >
+          <img [src]="image.thumbnailUrl" [alt]="image.name" />
+        </button>
       </div>
-
-      <div *ngSwitchCase="'cv'" class="panel">
-        <h3>{{ share.cv?.title }}</h3>
-        <pre>{{ share.cv?.content }}</pre>
-      </div>
-
-      <div *ngSwitchDefault class="panel">{{ i18n.t("shareViewer.typeUnsupported") }}</div>
-    </ng-container>
+    </div>
   </div>
 </section>
+
+<div class="modal-backdrop" *ngIf="albumViewerOpen" (click)="closeAlbumViewer()">
+  <div class="album-viewer" (click)="$event.stopPropagation()">
+    <div class="viewer-header">
+      <button class="btn ghost" type="button" (click)="closeAlbumViewer()">{{ i18n.t("album.viewer.back") }}</button>
+      <span class="viewer-menu">⋮</span>
+    </div>
+    <div class="viewer-canvas" *ngIf="currentAlbumImage() as current">
+      <img [src]="current.imageUrl" [alt]="current.name" />
+    </div>
+    <div class="viewer-nav">
+      <button class="btn ghost" type="button" (click)="prevAlbumImage()">{{ i18n.t("album.viewer.prev") }}</button>
+      <button class="btn ghost" type="button" (click)="nextAlbumImage()">{{ i18n.t("album.viewer.next") }}</button>
+    </div>
+  </div>
+</div>

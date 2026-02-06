@@ -184,6 +184,101 @@
   min-height: 320px;
 }
 
+.volumes-panel {
+  border: 1px solid var(--border);
+  background: var(--card);
+  border-radius: 10px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.panel-title {
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.volumes-loading,
+.volumes-empty {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.volumes-error {
+  font-size: 12px;
+  color: var(--danger);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.volumes-list {
+  display: grid;
+  gap: 10px;
+}
+
+.volume-card {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 10px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.volume-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.volume-name {
+  font-weight: 600;
+  font-size: 12px;
+}
+
+.volume-default {
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 1px 6px;
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.volume-mount {
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.volume-usage {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.usage-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--text);
+}
+
+.usage-sub {
+  font-size: 10px;
+  color: var(--muted);
+}
+
 .drive-search {
   display: flex;
   justify-content: center;

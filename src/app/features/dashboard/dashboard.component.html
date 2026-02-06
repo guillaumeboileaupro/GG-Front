@@ -7,6 +7,37 @@
         <drive-tree></drive-tree>
       </div>
 
+      <div class="volumes-panel">
+        <div class="panel-header">
+          <div class="panel-title">{{ i18n.t("dashboard.volumes.title") }}</div>
+        </div>
+        <div class="volumes-loading" *ngIf="volumesLoading">{{ i18n.t("common.loading") }}</div>
+        <div class="volumes-error" *ngIf="volumesError">
+          <span>{{ volumesError }}</span>
+          <button class="btn ghost" (click)="loadVolumesUsage()">{{ i18n.t("common.retry") }}</button>
+        </div>
+        <div class="volumes-list" *ngIf="!volumesLoading && volumes.length">
+          <div class="volume-card" *ngFor="let volume of volumes">
+            <div class="volume-header">
+              <div class="volume-name">{{ volume.label }}</div>
+              <span class="volume-default" *ngIf="volume.isDefault">{{ i18n.t("drive.volume.default") }}</span>
+            </div>
+            <div class="volume-mount">{{ volume.mountPath }}</div>
+            <div class="volume-usage">
+              <div class="usage-line">
+                <span>{{ usageLine(volume) }}</span>
+                <span>{{ formatPercent(volume.percent) }}</span>
+              </div>
+              <ui-progress [value]="volume.percent ?? 0"></ui-progress>
+              <div class="usage-sub">{{ freeLine(volume) }}</div>
+            </div>
+          </div>
+        </div>
+        <div class="volumes-empty" *ngIf="!volumesLoading && !volumesError && !volumes.length">
+          {{ i18n.t("dashboard.volumes.empty") }}
+        </div>
+      </div>
+
       <div class="drive-search">
         <input
           type="search"
@@ -106,7 +137,6 @@
                   <ui-menu [open]="rowMenuOpen === item.id" class="row-menu-panel">
                     <ui-menu-item (select)="openItem(item)">{{ i18n.t("common.open") }}</ui-menu-item>
                     <ui-menu-item (select)="download(item)">{{ i18n.t("common.download") }}</ui-menu-item>
-                    <ui-menu-item (select)="share(item)">{{ i18n.t("common.share") }}</ui-menu-item>
                     <ui-menu-item (select)="rename(item)">{{ i18n.t("common.rename") }}</ui-menu-item>
                     <ui-menu-item (select)="delete(item)">{{ i18n.t("common.delete") }}</ui-menu-item>
                   </ui-menu>

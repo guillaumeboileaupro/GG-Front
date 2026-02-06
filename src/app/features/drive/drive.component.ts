@@ -1,10 +1,11 @@
 import { CommonModule } from "@angular/common";
 import { Component, ElementRef, OnInit, ViewChild } from "@angular/core";
+import { DomSanitizer, SafeResourceUrl } from "@angular/platform-browser";
 import { HttpEventType } from "@angular/common/http";
 import { forkJoin, of, catchError } from "rxjs";
 import { ActivatedRoute, Router } from "@angular/router";
-import { ApiService } from "../../core/api/api.service";
-import { CreateShareRequestDto, DriveFileDto, ShareDto } from "personal-cloud-shared";
+import { ApiService, type StorageVolumeDto, type StorageVolumeUsageDto } from "../../core/api/api.service";
+import { DriveFileDto, ShareTargetType } from "personal-cloud-shared";
 import { FileTableComponent } from "./components/file-table.component";
 import { FileGridComponent } from "./components/file-grid.component";
 import { ButtonComponent } from "../../core/ui/button.component";
@@ -14,9 +15,9 @@ import { MenuComponent } from "../../core/ui/menu.component";
 import { MenuItemComponent } from "../../core/ui/menu-item.component";
 import { SnackbarService } from "../../core/ui/snackbar.service";
 import { DialogService } from "../../core/ui/dialog.service";
-import { copyToClipboard } from "../../core/utils/clipboard.util";
 import { normalizeFilenameForDisplay } from "../../core/utils/filename.util";
 import { I18nService } from "../../core/utils/i18n.service";
+import { SharePanelComponent } from "../share-panel/share-panel.component";
 
 @Component({
   selector: "app-drive",
@@ -29,7 +30,8 @@ import { I18nService } from "../../core/utils/i18n.service";
     BreadcrumbsComponent,
     ProgressBarComponent,
     MenuComponent,
-    MenuItemComponent
+    MenuItemComponent,
+    SharePanelComponent
   ],
   templateUrl: "./drive.component.html",
   styleUrls: ["./drive.component.css"]
@@ -48,14 +50,28 @@ export class DriveComponent implements OnInit {
   crumbs: Crumb[] = [];
   selectedIds = new Set<string>();
   fabOpen = false;
-  shareLink: string | null = null;
+  sharePanelOpen = false;
+  shareTargetType: ShareTargetType | null = null;
+  shareTargetId: string | null = null;
   shareTargetName: string | null = null;
-  origin = typeof window !== "undefined" ? window.location.origin : "";
   draggingFile: DriveFileDto | null = null;
   dragOverFolderId: string | null = null;
   dragOverRoot = false;
   highlightId: string | null = null;
   viewMode: "list" | "grid" = "list";
+  volumes: StorageVolumeDto[] = [];
+  selectedVolumeId: string | null = null;
+  volumesUsage: StorageVolumeUsageDto[] = [];
+  volumesUsageLoading = false;
+  volumesUsageError: string | null = null;
+  dragOverVolumeId: string | null = null;
+
+  pdfViewerOpen = false;
+  pdfViewerUrl: string | null = null;
+  pdfViewerSafeUrl: SafeResourceUrl | null = null;
+  pdfViewerName: string | null = null;
+  pdfViewerLoading = false;
+  pdfViewerError: string | null = null;
 
   @ViewChild("fileInput") fileInput?: ElementRef<HTMLInputElement>;
 
@@ -65,12 +81,15 @@ export class DriveComponent implements OnInit {
     private dialog: DialogService,
     private route: ActivatedRoute,
     private router: Router,
+    private sanitizer: DomSanitizer,
     public i18n: I18nService
   ) {}
 
   ngOnInit(): void {
     this.crumbs = [{ label: this.i18n.t("drive.title"), active: true }];
     this.loadViewMode();
+    this.loadVolumes();
+    this.loadVolumesUsage();
     this.route.queryParams.subscribe((params) => {
       this.searchTerm = (params["search"] || "").toString();
       this.highlightId = params["select"] ? params["select"].toString() : null;
@@ -140,7 +159,7 @@ export class DriveComponent implements OnInit {
   onUpload(files: FileList | File[]) {
     Array.from(files).forEach((file) => {
       this.uploading = true;
-      this.api.uploadFile(this.selectedFolderId, file).subscribe({
+      this.api.uploadFile(this.selectedFolderId, file, this.selectedVolumeId).subscribe({
         next: (event) => {
           if (event.type === HttpEventType.UploadProgress && event.total) {
             this.uploadProgress = Math.round((100 * event.loaded) / event.total);
@@ -222,6 +241,8 @@ export class DriveComponent implements OnInit {
   onOpen(file: DriveFileDto) {
     if (file.isFolder) {
       this.onFolderSelected(file);
+    } else if (this.isPdf(file)) {
+      this.openPdfViewer(file);
     } else {
       this.downloadFile(file);
     }
@@ -240,6 +261,7 @@ export class DriveComponent implements OnInit {
     this.draggingFile = null;
     this.dragOverFolderId = null;
     this.dragOverRoot = false;
+    this.dragOverVolumeId = null;
   }
 
   onFolderDragOver(event: DragEvent, folder: DriveFileDto) {
@@ -276,12 +298,45 @@ export class DriveComponent implements OnInit {
     this.moveFileToFolder(this.draggingFile, null);
   }
 
+  onVolumeDragOver(event: DragEvent, volume: StorageVolumeUsageDto) {
+    if (!this.draggingFile) return;
+    event.preventDefault();
+    this.dragOverVolumeId = volume.id;
+  }
+
+  onVolumeDragLeave(volume: StorageVolumeUsageDto) {
+    if (this.dragOverVolumeId === volume.id) {
+      this.dragOverVolumeId = null;
+    }
+  }
+
+  onVolumeDrop(event: DragEvent, volume: StorageVolumeUsageDto) {
+    if (!this.draggingFile) return;
+    event.preventDefault();
+    this.dragOverVolumeId = null;
+    this.moveFileToVolume(this.draggingFile, volume);
+  }
+
   private moveFileToFolder(file: DriveFileDto, folderId: string | null) {
     if (file.parentId === folderId) return;
     this.api.moveFile(file.id, folderId).subscribe({
       next: () => {
         this.snack.show(this.i18n.t("drive.status.moved"), "success");
         this.loadFiles();
+      },
+      error: () => this.snack.show(this.i18n.t("drive.error.moveFailed"), "error")
+    });
+  }
+
+  private moveFileToVolume(file: DriveFileDto, volume: StorageVolumeUsageDto) {
+    if (file.volumeId === volume.id) return;
+    this.api.moveFileToVolume(file.id, volume.id).subscribe({
+      next: (updated) => {
+        file.volumeId = updated.volumeId;
+        file.volumeLabel = updated.volumeLabel;
+        this.snack.show(this.i18n.t("drive.status.moved"), "success");
+        this.loadFiles();
+        this.loadVolumesUsage();
       },
       error: () => this.snack.show(this.i18n.t("drive.error.moveFailed"), "error")
     });
@@ -299,10 +354,8 @@ export class DriveComponent implements OnInit {
     return this.files.filter((f) => this.selectedIds.has(f.id));
   }
 
-  shareSelected() {
-    const files = this.selectedFiles();
-    if (!files.length) return;
-    this.shareFile(files[0]);
+  primarySelectedFile(): DriveFileDto | null {
+    return this.selectedFiles()[0] ?? null;
   }
 
   private updateCrumbs() {
@@ -331,24 +384,16 @@ export class DriveComponent implements OnInit {
   }
 
   shareFile(file: DriveFileDto) {
-    const payload: CreateShareRequestDto = { resourceType: "file", resourceId: file.id };
-    this.api.createShare(payload).subscribe({
-      next: (share: ShareDto) => {
-        this.shareLink = `${this.origin}/s/${share?.token || ""}`;
-        this.shareTargetName = file.name;
-      },
-      error: () => this.snack.show(this.i18n.t("drive.error.shareFailed"), "error")
-    });
+    this.shareTargetType = file.isFolder ? "folder" : "file";
+    this.shareTargetId = file.id;
+    this.shareTargetName = file.name;
+    this.sharePanelOpen = true;
   }
 
-  copyShareLink() {
-    if (!this.shareLink) return;
-    copyToClipboard(this.shareLink);
-    this.snack.show(this.i18n.t("drive.status.linkCopied"), "success");
-  }
-
-  closeShare() {
-    this.shareLink = null;
+  closeSharePanel() {
+    this.sharePanelOpen = false;
+    this.shareTargetType = null;
+    this.shareTargetId = null;
     this.shareTargetName = null;
   }
 
@@ -379,6 +424,129 @@ export class DriveComponent implements OnInit {
     return normalizeFilenameForDisplay(name || "");
   }
 
+  formatSize(size?: number) {
+    if (!size) return "—";
+    if (size < 1024) return `${size} B`;
+    const kb = size / 1024;
+    if (kb < 1024) return `${kb.toFixed(1)} KB`;
+    const mb = kb / 1024;
+    if (mb < 1024) return `${mb.toFixed(1)} MB`;
+    const gb = mb / 1024;
+    return `${gb.toFixed(1)} GB`;
+  }
+
+  fileTypeLabel(file: DriveFileDto) {
+    if (file.isFolder) return this.i18n.t("drive.file.folder");
+    const name = file.name || "";
+    const dotIndex = name.lastIndexOf(".");
+    if (dotIndex > 0 && dotIndex < name.length - 1) {
+      return name.slice(dotIndex + 1).toUpperCase();
+    }
+    return file.type || this.i18n.t("drive.file.file");
+  }
+
+  isImage(file: DriveFileDto): boolean {
+    const type = (file.type || "").toLowerCase();
+    if (type.startsWith("image/")) return true;
+    const name = (file.name || "").toLowerCase();
+    return /\.(jpg|jpeg|png|webp|gif|bmp|tiff|heic|heif|dng|cr2|cr3|nef|arw|raf|orf|rw2|pef|srw|3fr|iiq)$/i.test(
+      name
+    );
+  }
+
+  selectVolume(volume: StorageVolumeUsageDto) {
+    this.selectedVolumeId = volume.id;
+    if (typeof window === "undefined") return;
+    try {
+      localStorage.setItem("driveVolume", volume.id);
+    } catch {
+      // ignore
+    }
+  }
+
+  volumePercent(volume: StorageVolumeUsageDto) {
+    return volume.percent ?? 0;
+  }
+
+  formatGb(value?: number | null) {
+    if (value === null || value === undefined) return "—";
+    return `${value.toFixed(2)} GB`;
+  }
+
+  usageLine(volume: StorageVolumeUsageDto) {
+    if (volume.usedGb === null || volume.totalGb === null) {
+      return this.i18n.t("dashboard.volumes.noData");
+    }
+    return this.i18n.t("dashboard.volumes.usage", undefined, {
+      used: this.formatGb(volume.usedGb),
+      total: this.formatGb(volume.totalGb)
+    });
+  }
+
+  freeLine(volume: StorageVolumeUsageDto) {
+    if (volume.availableGb === null) return "—";
+    return this.i18n.t("dashboard.volumes.free", undefined, { value: this.formatGb(volume.availableGb) });
+  }
+
+  private loadVolumesUsage() {
+    this.volumesUsageLoading = true;
+    this.volumesUsageError = null;
+    this.api.listDriveVolumesUsage().subscribe({
+      next: (resp) => {
+        this.volumesUsageLoading = false;
+        this.volumesUsage = resp.items || [];
+      },
+      error: () => {
+        this.volumesUsageLoading = false;
+        this.volumesUsageError = this.i18n.t("dashboard.volumes.error");
+        this.volumesUsage = [];
+      }
+    });
+  }
+
+  isPdf(file: DriveFileDto) {
+    const type = (file.type || "").toLowerCase();
+    if (type.includes("pdf")) return true;
+    const name = (file.name || "").toLowerCase();
+    return name.endsWith(".pdf");
+  }
+
+  openPdfViewer(file: DriveFileDto) {
+    this.pdfViewerOpen = true;
+    this.pdfViewerLoading = true;
+    this.pdfViewerError = null;
+    this.pdfViewerName = file.name || "PDF";
+    this.revokePdfUrl();
+    this.api.downloadFile(file.id).subscribe({
+      next: (resp) => {
+        const blob = resp.body as Blob;
+        this.pdfViewerUrl = URL.createObjectURL(blob);
+        this.pdfViewerSafeUrl = this.sanitizer.bypassSecurityTrustResourceUrl(this.pdfViewerUrl);
+        this.pdfViewerLoading = false;
+      },
+      error: () => {
+        this.pdfViewerLoading = false;
+        this.pdfViewerError = this.i18n.t("drive.pdf.error");
+      }
+    });
+  }
+
+  closePdfViewer() {
+    this.pdfViewerOpen = false;
+    this.pdfViewerLoading = false;
+    this.pdfViewerError = null;
+    this.pdfViewerName = null;
+    this.revokePdfUrl();
+  }
+
+  private revokePdfUrl() {
+    if (this.pdfViewerUrl) {
+      URL.revokeObjectURL(this.pdfViewerUrl);
+      this.pdfViewerUrl = null;
+    }
+    this.pdfViewerSafeUrl = null;
+  }
+
   setView(mode: "list" | "grid") {
     this.viewMode = mode;
     if (typeof window === "undefined") return;
@@ -395,6 +563,51 @@ export class DriveComponent implements OnInit {
       const stored = localStorage.getItem("driveView");
       if (stored === "list" || stored === "grid") {
         this.viewMode = stored;
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  private loadVolumes() {
+    this.api.listDriveVolumes().subscribe({
+      next: (resp) => {
+        this.volumes = resp.items || [];
+        const defaultVolume = this.volumes.find((volume) => volume.isDefault) ?? this.volumes[0];
+        this.selectedVolumeId = defaultVolume?.id ?? null;
+        this.restoreVolumeSelection();
+      },
+      error: () => {
+        this.volumes = [];
+        this.selectedVolumeId = null;
+      }
+    });
+  }
+
+  onVolumeChange(event: Event) {
+    const value = (event.target as HTMLSelectElement | null)?.value || "";
+    this.selectedVolumeId = value || null;
+    if (typeof window === "undefined") return;
+    try {
+      if (this.selectedVolumeId) {
+        localStorage.setItem("driveVolume", this.selectedVolumeId);
+      } else {
+        localStorage.removeItem("driveVolume");
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  private restoreVolumeSelection() {
+    if (typeof window === "undefined") return;
+    if (!this.volumes.length) return;
+    try {
+      const stored = localStorage.getItem("driveVolume");
+      if (!stored) return;
+      const exists = this.volumes.some((volume) => volume.id === stored);
+      if (exists) {
+        this.selectedVolumeId = stored;
       }
     } catch {
       // ignore

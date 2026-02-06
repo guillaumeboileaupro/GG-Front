@@ -2,6 +2,7 @@ import { Injectable } from "@angular/core";
 import { HttpClient, HttpErrorResponse, HttpParams } from "@angular/common/http";
 import { Observable, catchError, map, throwError } from "rxjs";
 import {
+  AlbumDetailDto,
   AlbumDto,
   AuthSessionDto,
   AuthTokenDto,
@@ -17,11 +18,16 @@ import {
   GmailThreadDto,
   LoginRequestDto,
   MailUploadDto,
+  MailAccountDto,
+  CreateImapAccountDto,
   MeDto,
   PhotoDto,
+  PhotoScanResultDto,
   RegisterRequestDto,
   RefreshRequestDto,
+  ResolveShareResponseDto,
   ShareDto,
+  ShareListItemDto,
   UpdateAlbumRequestDto,
   UpdateCalendarEventRequestDto,
   UpdateCvRequestDto,
@@ -41,9 +47,6 @@ type ResetRequestResponse = {
   resetUrl?: string;
 };
 
-type LegacyShareRequest = { resourceType: "file" | "photo"; resourceId: string; isPublic?: boolean };
-type ShareRequestPayload = CreateShareRequestDto | LegacyShareRequest;
-
 type RawPresetDto = { id: string; name: string; settings: RawDevelopSettings };
 
 type WelcomeLocationDto = {
@@ -53,6 +56,141 @@ type WelcomeLocationDto = {
   lon: number;
   country?: string;
   timezone?: string;
+};
+
+export type StorageVolumeDto = {
+  id: string;
+  label: string;
+  isDefault: boolean;
+  storageType?: "nas" | "ftp" | "local";
+};
+
+export type StorageVolumeUsageDto = StorageVolumeDto & {
+  mountPath: string;
+  usedGb: number | null;
+  totalGb: number | null;
+  availableGb: number | null;
+  percent: number | null;
+};
+
+export type StorageEntryDto = {
+  name: string;
+  path: string;
+  type: "file" | "folder";
+  size?: number;
+  updatedAt?: string;
+  driveFileId?: string;
+  photoId?: string;
+};
+
+export type StorageTargetResponseDto = {
+  targetType: "file" | "folder";
+  targetId: string;
+  targetName: string;
+};
+
+export type AdminUserDto = {
+  id: string;
+  name: string;
+  email: string;
+  role: "admin" | "user";
+  groupIds: string[];
+  isActive: boolean;
+  createdAt?: string;
+};
+
+export type AdminGroupDto = {
+  id: string;
+  name: string;
+  description?: string;
+  memberUserIds: string[];
+  createdAt?: string;
+};
+
+export type AdminAclRuleDto = {
+  id: string;
+  targetType: "nas" | "ftp" | "local" | "module";
+  targetId?: string | null;
+  subjectType: "group" | "user";
+  subjectId: string;
+  permission: "read" | "write" | "deny";
+  createdAt?: string;
+};
+
+export type AdminStatsDto = {
+  usersCount: number;
+  groupsCount: number;
+  rulesCount: number;
+};
+
+type MonitoringPortScope = "LAN" | "WAN";
+type MonitoringPortProtocol = "TCP" | "UDP";
+
+type MonitoringPortDto = {
+  id: string;
+  name: string;
+  description?: string;
+  port: number;
+  protocol: MonitoringPortProtocol;
+  open: boolean;
+  scope: MonitoringPortScope;
+};
+
+type MonitoringTrend = {
+  current: number;
+  peak: number;
+  data: number[];
+};
+
+type MonitoringDiskDto = {
+  id: string;
+  name: string;
+  model: string;
+  serial: string;
+  mount: string;
+  fs: string;
+  sizeGb: number;
+  usedGb: number;
+  temp: number | null;
+  health: "ok" | "warning" | "critical";
+};
+
+type MonitoringSummaryDto = {
+  generatedAt: string;
+  connection: {
+    status: "online" | "degraded" | "offline";
+    pingMs: number | null;
+    latencyMs: number | null;
+    jitterMs: number | null;
+    availability: number | null;
+    uptimeHours: number;
+    history: number[];
+  };
+  network: {
+    download: MonitoringTrend;
+    upload: MonitoringTrend;
+    sessions: number;
+    loss: number | null;
+  };
+  cpu: {
+    usage: number;
+    temp: number | null;
+    load: string;
+    history: number[];
+  };
+  ram: {
+    usedGb: number;
+    totalGb: number;
+    cachedGb: number;
+  };
+  storage: {
+    usedGb: number;
+    totalGb: number;
+    iops: number | null;
+    history: number[];
+    disks: MonitoringDiskDto[];
+  };
+  ports: MonitoringPortDto[];
 };
 
 @Injectable({ providedIn: "root" })
@@ -116,6 +254,49 @@ export class ApiService {
 
 
   // Drive
+  listDriveVolumes() {
+    return this.http
+      .get<{ items: StorageVolumeDto[] }>(this.url(endpoints.drive.volumes))
+      .pipe(catchError(this.handleError));
+  }
+
+  listDriveVolumesUsage() {
+    return this.http
+      .get<{ items: StorageVolumeUsageDto[]; generatedAt: string }>(this.url(endpoints.drive.volumesUsage))
+      .pipe(catchError(this.handleError));
+  }
+
+  // Storage
+  listStorageVolumes() {
+    return this.http
+      .get<{ items: StorageVolumeDto[] }>(this.url(endpoints.storage.volumes))
+      .pipe(catchError(this.handleError));
+  }
+
+  listStorageEntries(volumeId: string, path?: string) {
+    let httpParams = new HttpParams().set("volumeId", volumeId);
+    if (path) {
+      httpParams = httpParams.set("path", path);
+    }
+    return this.http
+      .get<{ items: StorageEntryDto[] }>(this.url(endpoints.storage.tree), { params: httpParams })
+      .pipe(catchError(this.handleError));
+  }
+
+  storageFileUrl(volumeId: string, path: string, download?: boolean) {
+    let httpParams = new HttpParams().set("volumeId", volumeId).set("path", path);
+    if (download) {
+      httpParams = httpParams.set("download", "1");
+    }
+    return `${this.url(endpoints.storage.file)}?${httpParams.toString()}`;
+  }
+
+  ensureStorageTarget(payload: { volumeId: string; path: string; type: "file" | "folder" }) {
+    return this.http
+      .post<StorageTargetResponseDto>(this.url(endpoints.storage.ensureTarget), payload)
+      .pipe(catchError(this.handleError));
+  }
+
   listFiles(params: { page?: number; pageSize?: number; folderId?: string; search?: string; trashed?: boolean } = {}) {
     let httpParams = new HttpParams();
     Object.entries(params).forEach(([key, value]) => {
@@ -158,14 +339,23 @@ export class ApiService {
       .pipe(catchError(this.handleError));
   }
 
+  moveFileToVolume(id: string, volumeId: string) {
+    return this.http
+      .patch<DriveFileDto>(this.url(endpoints.drive.fileVolume(id)), { volumeId })
+      .pipe(catchError(this.handleError));
+  }
+
   moveFile(id: string, folderId: string | null) {
     return this.http
       .patch<DriveFileDto>(this.url(endpoints.drive.file(id)), { folderId })
       .pipe(catchError(this.handleError));
   }
 
-  uploadFile(folderId: string | null, file: File) {
+  uploadFile(folderId: string | null, file: File, volumeId?: string | null) {
     const form = new FormData();
+    if (volumeId) {
+      form.append("volumeId", volumeId);
+    }
     form.append("file", file);
     if (folderId) {
       form.append("folderId", folderId);
@@ -202,8 +392,17 @@ export class ApiService {
       .pipe(catchError(this.handleError));
   }
 
-  uploadPhotos(files: File[]) {
+  scanPhotos(volumeId?: string) {
+    return this.http
+      .post<PhotoScanResultDto>(this.url(endpoints.photos.scan), volumeId ? { volumeId } : {})
+      .pipe(catchError(this.handleError));
+  }
+
+  uploadPhotos(files: File[], volumeId?: string | null) {
     const form = new FormData();
+    if (volumeId) {
+      form.append("volumeId", volumeId);
+    }
     files.forEach((file) => form.append("files", file));
     return this.http
       .post(this.url(endpoints.photos.upload), form, { reportProgress: true, observe: "events" })
@@ -290,40 +489,54 @@ export class ApiService {
     return this.http.get<AlbumDto[]>(this.url(endpoints.albums.root)).pipe(catchError(this.handleError));
   }
 
-  createAlbum(payload: CreateAlbumRequestDto) {
-    return this.http.post<AlbumDto>(this.url(endpoints.albums.root), payload).pipe(catchError(this.handleError));
+  getAlbum(id: string) {
+    return this.http.get<AlbumDetailDto>(this.url(endpoints.albums.album(id))).pipe(catchError(this.handleError));
   }
 
-  addPhotosToAlbum(id: string, photoIds: string[]) {
-    return this.http
-      .post<AlbumDto>(this.url(endpoints.albums.items(id)), { photoIds })
-      .pipe(catchError(this.handleError));
+  createAlbum(payload: CreateAlbumRequestDto) {
+    return this.http.post<AlbumDto>(this.url(endpoints.albums.root), payload).pipe(catchError(this.handleError));
   }
 
   updateAlbum(id: string, payload: UpdateAlbumRequestDto) {
     return this.http.patch<AlbumDto>(this.url(endpoints.albums.album(id)), payload).pipe(catchError(this.handleError));
   }
 
-  deleteAlbum(id: string) {
-    return this.http.delete<void>(this.url(endpoints.albums.album(id))).pipe(catchError(this.handleError));
+  addImagesToAlbum(id: string, imageIds: string[]) {
+    return this.http
+      .post<AlbumDetailDto>(this.url(endpoints.albums.images(id)), { imageIds })
+      .pipe(catchError(this.handleError));
+  }
+
+  removeImageFromAlbum(id: string, imageId: string) {
+    return this.http
+      .delete<AlbumDetailDto>(this.url(endpoints.albums.image(id, imageId)))
+      .pipe(catchError(this.handleError));
   }
 
   // Shares
   listShares() {
-    return this.http.get<ShareDto[]>(this.url(endpoints.shares.root)).pipe(catchError(this.handleError));
+    return this.http.get<ShareListItemDto[]>(this.url(endpoints.shares.root)).pipe(catchError(this.handleError));
   }
 
-  createShare(payload: CreateShareRequestDto) {
+  ensureShare(payload: CreateShareRequestDto) {
     return this.http.post<ShareDto>(this.url(endpoints.shares.root), payload).pipe(catchError(this.handleError));
+  }
+
+  updateShare(id: string, payload: { expiresAt?: string | null }) {
+    return this.http.patch<ShareDto>(this.url(endpoints.shares.share(id)), payload).pipe(catchError(this.handleError));
   }
 
   revokeShare(id: string) {
     return this.http.delete<void>(this.url(endpoints.shares.share(id))).pipe(catchError(this.handleError));
   }
 
+  reactivateShare(id: string) {
+    return this.http.post<ShareDto>(this.url(endpoints.shares.reactivate(id)), {}).pipe(catchError(this.handleError));
+  }
+
   resolvePublicShare(token: string) {
     return this.http
-      .get(this.url(endpoints.shares.publicShare(token)))
+      .get<ResolveShareResponseDto>(this.url(endpoints.shares.publicShare(token)))
       .pipe(catchError(this.handleError));
   }
 
@@ -360,6 +573,19 @@ export class ApiService {
       .pipe(catchError(this.handleError));
   }
 
+  // Monitoring
+  getMonitoringSummary() {
+    return this.http
+      .get<MonitoringSummaryDto>(this.url(endpoints.monitoring.summary))
+      .pipe(catchError(this.handleError));
+  }
+
+  updateMonitoringPort(id: string, payload: Partial<MonitoringPortDto>) {
+    return this.http
+      .patch<MonitoringPortDto>(this.url(endpoints.monitoring.port(id)), payload)
+      .pipe(catchError(this.handleError));
+  }
+
   // Calendar
   listEvents() {
     return this.http.get<CalendarEventDto[]>(this.url(endpoints.calendar.root)).pipe(catchError(this.handleError));
@@ -387,6 +613,170 @@ export class ApiService {
   issueMailCsrfToken() {
     return this.http
       .get<{ token: string }>(this.url(endpoints.mail.csrf))
+      .pipe(catchError(this.handleError));
+  }
+
+  listMailAccounts() {
+    return this.http.get<MailAccountDto[]>(this.url(endpoints.mail.accounts)).pipe(catchError(this.handleError));
+  }
+
+  createImapAccount(payload: CreateImapAccountDto) {
+    return this.http
+      .post<MailAccountDto>(this.url(endpoints.mail.accountsImap), payload)
+      .pipe(catchError(this.handleError));
+  }
+
+  testImapSmtpAccount(payload: {
+    imap: { host: string; port: number; secure: boolean; username: string; password: string };
+    smtp: { host: string; port: number; secure: boolean; username: string; password: string };
+  }) {
+    return this.http
+      .post<{ ok: boolean; errorCode?: string }>(this.url(endpoints.mail.accountsImapSmtpTest), payload)
+      .pipe(catchError(this.handleError));
+  }
+
+  createImapSmtpAccount(payload: {
+    label?: string;
+    email: string;
+    imap: { host: string; port: number; secure: boolean; username: string; password: string };
+    smtp: { host: string; port: number; secure: boolean; username: string; password: string };
+  }) {
+    return this.http
+      .post<MailAccountDto>(this.url(endpoints.mail.accountsImapSmtp), payload)
+      .pipe(catchError(this.handleError));
+  }
+
+  setDefaultMailAccount(id: string) {
+    return this.http
+      .patch<MailAccountDto>(this.url(endpoints.mail.accountDefault(id)), {})
+      .pipe(catchError(this.handleError));
+  }
+
+  deleteMailAccount(id: string) {
+    return this.http.delete<{ ok: true }>(this.url(endpoints.mail.accountDelete(id))).pipe(catchError(this.handleError));
+  }
+
+  listMailLabels(accountId?: string) {
+    let params = new HttpParams();
+    if (accountId) params = params.set("accountId", accountId);
+    return this.http
+      .get<GmailLabelDto[]>(this.url(endpoints.mail.unifiedLabels), { params })
+      .pipe(catchError(this.handleError));
+  }
+
+  createMailLabel(payload: { name: string }, accountId?: string) {
+    let params = new HttpParams();
+    if (accountId) params = params.set("accountId", accountId);
+    return this.http
+      .post<GmailLabelDto>(this.url(endpoints.mail.unifiedLabels), payload, { headers: this.mailHeaders(), params })
+      .pipe(catchError(this.handleError));
+  }
+
+  listMailMessages(params: { accountId?: string; label?: string; pageToken?: string; q?: string } = {}) {
+    let httpParams = new HttpParams();
+    Object.entries(params).forEach(([key, value]) => {
+      if (value !== undefined && value !== null && value !== "") {
+        httpParams = httpParams.set(key, String(value));
+      }
+    });
+    return this.http
+      .get<GmailListResponseDto>(this.url(endpoints.mail.unifiedMessages), { params: httpParams })
+      .pipe(catchError(this.handleError));
+  }
+
+  getMailThread(threadId: string, accountId?: string) {
+    let params = new HttpParams();
+    if (accountId) params = params.set("accountId", accountId);
+    return this.http
+      .get<GmailThreadDto>(this.url(endpoints.mail.unifiedThread(threadId)), { params })
+      .pipe(catchError(this.handleError));
+  }
+
+  downloadMailAttachmentUnified(messageId: string, attachmentId: string, accountId?: string) {
+    let params = new HttpParams();
+    if (accountId) params = params.set("accountId", accountId);
+    return this.http
+      .get(this.url(endpoints.mail.unifiedAttachment(messageId, attachmentId)), { responseType: "blob", params })
+      .pipe(catchError(this.handleError));
+  }
+
+  sendMail(payload: Record<string, unknown>, accountId?: string) {
+    let params = new HttpParams();
+    if (accountId) params = params.set("accountId", accountId);
+    return this.http
+      .post(this.url(endpoints.mail.unifiedSend), payload, { headers: this.mailHeaders(), params })
+      .pipe(catchError(this.handleError));
+  }
+
+  replyMail(payload: Record<string, unknown>, accountId?: string) {
+    let params = new HttpParams();
+    if (accountId) params = params.set("accountId", accountId);
+    return this.http
+      .post(this.url(endpoints.mail.unifiedReply), payload, { headers: this.mailHeaders(), params })
+      .pipe(catchError(this.handleError));
+  }
+
+  forwardMail(payload: Record<string, unknown>, accountId?: string) {
+    let params = new HttpParams();
+    if (accountId) params = params.set("accountId", accountId);
+    return this.http
+      .post(this.url(endpoints.mail.unifiedForward), payload, { headers: this.mailHeaders(), params })
+      .pipe(catchError(this.handleError));
+  }
+
+  modifyMail(payload: Record<string, unknown>, accountId?: string) {
+    let params = new HttpParams();
+    if (accountId) params = params.set("accountId", accountId);
+    return this.http
+      .post(this.url(endpoints.mail.unifiedModify), payload, { headers: this.mailHeaders(), params })
+      .pipe(catchError(this.handleError));
+  }
+
+  listMailDrafts(accountId?: string) {
+    let params = new HttpParams();
+    if (accountId) params = params.set("accountId", accountId);
+    return this.http
+      .get<GmailDraftDto[]>(this.url(endpoints.mail.unifiedDrafts), { params })
+      .pipe(catchError(this.handleError));
+  }
+
+  getMailDraft(id: string, accountId?: string) {
+    let params = new HttpParams();
+    if (accountId) params = params.set("accountId", accountId);
+    return this.http
+      .get<GmailDraftDto>(this.url(endpoints.mail.unifiedDraft(id)), { params })
+      .pipe(catchError(this.handleError));
+  }
+
+  createMailDraft(payload: Record<string, unknown>, accountId?: string) {
+    let params = new HttpParams();
+    if (accountId) params = params.set("accountId", accountId);
+    return this.http
+      .post(this.url(endpoints.mail.unifiedDrafts), payload, { headers: this.mailHeaders(), params })
+      .pipe(catchError(this.handleError));
+  }
+
+  updateMailDraft(id: string, payload: Record<string, unknown>, accountId?: string) {
+    let params = new HttpParams();
+    if (accountId) params = params.set("accountId", accountId);
+    return this.http
+      .put(this.url(endpoints.mail.unifiedDraft(id)), payload, { headers: this.mailHeaders(), params })
+      .pipe(catchError(this.handleError));
+  }
+
+  sendMailDraft(id: string, accountId?: string) {
+    let params = new HttpParams();
+    if (accountId) params = params.set("accountId", accountId);
+    return this.http
+      .post(this.url(endpoints.mail.unifiedDraftSend(id)), {}, { headers: this.mailHeaders(), params })
+      .pipe(catchError(this.handleError));
+  }
+
+  deleteMailDraft(id: string, accountId?: string) {
+    let params = new HttpParams();
+    if (accountId) params = params.set("accountId", accountId);
+    return this.http
+      .delete(this.url(endpoints.mail.unifiedDraft(id)), { headers: this.mailHeaders(), params })
       .pipe(catchError(this.handleError));
   }
 
@@ -522,20 +912,98 @@ export class ApiService {
   }
 
   // Admin
+  getAdminStats() {
+    return this.http.get<AdminStatsDto>(this.url(endpoints.admin.stats)).pipe(catchError(this.handleError));
+  }
+
   listUsers() {
-    return this.http.get<MeDto[]>(this.url(endpoints.admin.users)).pipe(catchError(this.handleError));
+    return this.http.get<AdminUserDto[]>(this.url(endpoints.admin.users)).pipe(catchError(this.handleError));
+  }
+
+  createUser(payload: {
+    name: string;
+    email: string;
+    role: "admin" | "user";
+    groupIds?: string[];
+    password: string;
+  }) {
+    return this.http.post<AdminUserDto>(this.url(endpoints.admin.users), payload).pipe(catchError(this.handleError));
+  }
+
+  updateUser(id: string, payload: { name?: string; email?: string; role?: "admin" | "user"; groupIds?: string[] }) {
+    return this.http
+      .patch<AdminUserDto>(this.url(endpoints.admin.user(id)), payload)
+      .pipe(catchError(this.handleError));
+  }
+
+  resetUserPassword(id: string) {
+    return this.http
+      .post<{ ok: true; tempPassword: string }>(this.url(endpoints.admin.userReset(id)), {})
+      .pipe(catchError(this.handleError));
+  }
+
+  toggleUserActive(id: string) {
+    return this.http
+      .post<AdminUserDto>(this.url(endpoints.admin.userToggle(id)), {})
+      .pipe(catchError(this.handleError));
+  }
+
+  deleteUser(id: string) {
+    return this.http.delete<{ ok: true }>(this.url(endpoints.admin.user(id))).pipe(catchError(this.handleError));
   }
 
   listGroups() {
+    return this.http.get<AdminGroupDto[]>(this.url(endpoints.admin.groups)).pipe(catchError(this.handleError));
+  }
+
+  createGroup(payload: { name: string; description?: string }) {
+    return this.http.post<AdminGroupDto>(this.url(endpoints.admin.groups), payload).pipe(catchError(this.handleError));
+  }
+
+  updateGroup(id: string, payload: { name?: string; description?: string }) {
     return this.http
-      .get<Array<{ id?: string; name?: string } & Record<string, unknown>>>(this.url(endpoints.admin.groups))
+      .patch<AdminGroupDto>(this.url(endpoints.admin.group(id)), payload)
       .pipe(catchError(this.handleError));
   }
 
-  listAcl() {
+  updateGroupMembers(id: string, payload: { add?: string[]; remove?: string[] }) {
     return this.http
-      .get<Array<Record<string, unknown> | string>>(this.url(endpoints.admin.acl))
+      .post<AdminGroupDto>(this.url(endpoints.admin.groupMembers(id)), payload)
       .pipe(catchError(this.handleError));
+  }
+
+  deleteGroup(id: string) {
+    return this.http.delete<{ ok: true }>(this.url(endpoints.admin.group(id))).pipe(catchError(this.handleError));
+  }
+
+  listAcl() {
+    return this.http.get<AdminAclRuleDto[]>(this.url(endpoints.admin.acl)).pipe(catchError(this.handleError));
+  }
+
+  createAcl(payload: {
+    targetType: "nas" | "ftp" | "local" | "module";
+    targetId?: string | null;
+    subjectType: "group" | "user";
+    subjectId: string;
+    permission: "read" | "write" | "deny";
+  }) {
+    return this.http.post<AdminAclRuleDto>(this.url(endpoints.admin.acl), payload).pipe(catchError(this.handleError));
+  }
+
+  updateAcl(id: string, payload: {
+    targetType?: "nas" | "ftp" | "local" | "module";
+    targetId?: string | null;
+    subjectType?: "group" | "user";
+    subjectId?: string;
+    permission?: "read" | "write" | "deny";
+  }) {
+    return this.http
+      .patch<AdminAclRuleDto>(this.url(endpoints.admin.aclRule(id)), payload)
+      .pipe(catchError(this.handleError));
+  }
+
+  deleteAcl(id: string) {
+    return this.http.delete<{ ok: true }>(this.url(endpoints.admin.aclRule(id))).pipe(catchError(this.handleError));
   }
 
   //private url(path: string) {

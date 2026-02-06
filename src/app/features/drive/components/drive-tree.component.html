@@ -2,14 +2,24 @@
       <div class="tree" (click)="closeMenus()">
         <div class="tree-header">
           <div class="title">{{ i18n.t("drive.tree.title") }}</div>
-        <div class="root-actions" (click)="$event.stopPropagation()">
-          <button class="btn ghost" (click)="openMenu('root'); $event.stopPropagation()">+</button>
-          <ui-menu [open]="menuOpenId === 'root'" class="row-menu">
-            <ui-menu-item (select)="createFolder(null)">{{ i18n.t("drive.newFolder") }}</ui-menu-item>
-            <ui-menu-item (select)="createFile(null)">{{ i18n.t("drive.newFile") }}</ui-menu-item>
-          </ui-menu>
+          <div class="tree-controls" (click)="$event.stopPropagation()">
+            <div class="volume-picker" *ngIf="volumes.length">
+              <label>{{ i18n.t("drive.volume.label") }}</label>
+              <select [value]="selectedVolumeId || ''" (change)="onVolumeChange($event)">
+                <option *ngFor="let volume of volumes" [value]="volume.id">
+                  {{ volume.label }}{{ volume.isDefault ? " (" + i18n.t("drive.volume.default") + ")" : "" }}
+                </option>
+              </select>
+            </div>
+            <div class="root-actions">
+              <button class="btn ghost" (click)="openMenu('root'); $event.stopPropagation()">+</button>
+              <ui-menu [open]="menuOpenId === 'root'" class="row-menu">
+                <ui-menu-item (select)="createFolder(null)">{{ i18n.t("drive.newFolder") }}</ui-menu-item>
+                <ui-menu-item (select)="createFile(null)">{{ i18n.t("drive.newFile") }}</ui-menu-item>
+              </ui-menu>
+            </div>
+          </div>
         </div>
-      </div>
 
       <div class="node root" [class.active]="activeId === null" (click)="selectRoot(); $event.stopPropagation()">
         <span class="chev" (click)="toggleRoot($event)">{{ rootExpanded ? "▾" : "▸" }}</span>

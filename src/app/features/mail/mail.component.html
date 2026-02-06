@@ -1,6 +1,18 @@
 <section class="mail-shell">
   <div class="mail-topbar">
-    <div class="mail-brand">{{ i18n.t("mail.title") }}</div>
+    <div class="mail-brand-group">
+      <div class="mail-brand">{{ i18n.t("mail.title") }}</div>
+      <div class="account-switch" *ngIf="accounts.length">
+        <label>{{ i18n.t("mail.accounts.selector") }}</label>
+        <select [value]="selectedAccountId" (change)="onAccountSelectorChange($event)">
+          <option *ngFor="let account of accounts" [value]="account.id">
+            {{ accountOptionLabel(account) }}
+          </option>
+          <option value="__add_imap__">{{ i18n.t("mail.accounts.addImapPlain") }}</option>
+          <option value="__disconnect__" *ngIf="selectedAccountId">{{ i18n.t("mail.accounts.disconnect") }}</option>
+        </select>
+      </div>
+    </div>
     <input
       class="mail-search"
       type="search"
@@ -22,6 +34,97 @@
 
   <div class="mail-body">
     <aside class="mail-sidebar">
+      <div class="sidebar-section accounts-section">
+        <div class="sidebar-title">{{ i18n.t("mail.accounts.title") }}</div>
+        <div class="account-actions">
+          <button class="btn ghost" (click)="connectGoogle()">{{ i18n.t("mail.accounts.addGmail") }}</button>
+          <button class="btn ghost" (click)="toggleImapForm()">{{ i18n.t("mail.accounts.addImap") }}</button>
+        </div>
+        <div class="imap-form" *ngIf="showImapForm">
+          <div class="imap-panel-title">{{ i18n.t("mail.imap.panelTitle") }}</div>
+          <div class="imap-type">{{ i18n.t("mail.imap.type") }}</div>
+
+          <label class="imap-label">{{ i18n.t("mail.imap.label") }}</label>
+          <input class="imap-input" type="text" [(ngModel)]="imapForm.label" (ngModelChange)="resetImapTest()" [placeholder]="i18n.t('mail.imap.label')" />
+
+          <label class="imap-label">{{ i18n.t("mail.imap.email") }}</label>
+          <input class="imap-input" type="email" [(ngModel)]="imapForm.email" (ngModelChange)="resetImapTest()" [placeholder]="i18n.t('mail.imap.email')" />
+
+          <div class="imap-section">{{ i18n.t("mail.imap.sectionImap") }}</div>
+          <div class="imap-row">
+            <div>
+              <label class="imap-label">{{ i18n.t("mail.imap.host") }}</label>
+              <input class="imap-input" type="text" [(ngModel)]="imapForm.imapHost" (ngModelChange)="resetImapTest()" [placeholder]="i18n.t('mail.imap.host')" />
+            </div>
+            <div>
+              <label class="imap-label">{{ i18n.t("mail.imap.port") }}</label>
+              <input class="imap-input" type="number" [(ngModel)]="imapForm.imapPort" (ngModelChange)="resetImapTest()" [placeholder]="i18n.t('mail.imap.port')" />
+            </div>
+          </div>
+          <label class="imap-check">
+            <input type="checkbox" [(ngModel)]="imapForm.imapSecure" (ngModelChange)="resetImapTest()" />
+            <span>{{ i18n.t("mail.imap.secure") }}</span>
+          </label>
+          <label class="imap-label">{{ i18n.t("mail.imap.username") }}</label>
+          <input class="imap-input" type="text" [(ngModel)]="imapForm.username" (ngModelChange)="resetImapTest()" [placeholder]="i18n.t('mail.imap.username')" />
+          <label class="imap-label">{{ i18n.t("mail.imap.password") }}</label>
+          <input class="imap-input" type="password" [(ngModel)]="imapForm.password" (ngModelChange)="resetImapTest()" [placeholder]="i18n.t('mail.imap.password')" />
+
+          <div class="imap-section">{{ i18n.t("mail.imap.sectionSmtp") }}</div>
+          <div class="imap-row">
+            <div>
+              <label class="imap-label">{{ i18n.t("mail.smtp.host") }}</label>
+              <input class="imap-input" type="text" [(ngModel)]="imapForm.smtpHost" (ngModelChange)="resetImapTest()" [placeholder]="i18n.t('mail.smtp.host')" />
+            </div>
+            <div>
+              <label class="imap-label">{{ i18n.t("mail.smtp.port") }}</label>
+              <input class="imap-input" type="number" [(ngModel)]="imapForm.smtpPort" (ngModelChange)="resetImapTest()" [placeholder]="i18n.t('mail.smtp.port')" />
+            </div>
+          </div>
+          <label class="imap-check">
+            <input type="checkbox" [(ngModel)]="imapForm.smtpSecure" (ngModelChange)="resetImapTest()" />
+            <span>{{ i18n.t("mail.smtp.secure") }}</span>
+          </label>
+          <label class="imap-label">{{ i18n.t("mail.smtp.username") }}</label>
+          <input class="imap-input" type="text" [(ngModel)]="imapForm.smtpUsername" (ngModelChange)="resetImapTest()" [placeholder]="i18n.t('mail.smtp.username')" />
+          <label class="imap-label">{{ i18n.t("mail.smtp.password") }}</label>
+          <input class="imap-input" type="password" [(ngModel)]="imapForm.smtpPassword" (ngModelChange)="resetImapTest()" [placeholder]="i18n.t('mail.smtp.password')" />
+
+          <div class="imap-status" *ngIf="imapTestMessage" [class.error]="imapTestStatus === 'error'">{{ imapTestMessage }}</div>
+          <div class="imap-actions">
+            <button class="btn ghost" (click)="testImapSmtp()" [disabled]="imapTestStatus === 'testing'">
+              {{ i18n.t("mail.imap.testButton") }}
+            </button>
+            <button class="btn ghost" (click)="closeImapForm()">{{ i18n.t("common.cancel") }}</button>
+            <button class="btn" (click)="createImapAccount()" [disabled]="imapTestStatus !== 'ok' || !imapFormValid()">
+              {{ i18n.t("common.save") }}
+            </button>
+          </div>
+        </div>
+        <div class="account-list" *ngIf="accounts.length; else noAccounts">
+          <div class="account-row" *ngFor="let account of accounts">
+            <button
+              class="btn account-item"
+              [class.active]="account.id === selectedAccountId"
+              (click)="selectAccount(account)"
+            >
+              <span class="account-label">{{ account.label }}</span>
+              <span class="account-provider">{{ providerLabel(account.provider) }}</span>
+              <span class="account-default" *ngIf="account.isDefault">{{ i18n.t("mail.accounts.default") }}</span>
+            </button>
+            <button
+              class="btn ghost small"
+              *ngIf="!account.isDefault"
+              (click)="setDefaultAccount(account); $event.stopPropagation()"
+            >
+              {{ i18n.t("mail.accounts.setDefault") }}
+            </button>
+          </div>
+        </div>
+        <ng-template #noAccounts>
+          <div class="muted">{{ i18n.t("mail.accounts.empty") }}</div>
+        </ng-template>
+      </div>
       <div class="connect" *ngIf="!connected">
         <p>{{ i18n.t("mail.connect.required") }}</p>
         <button class="btn google-btn" (click)="connectGoogle()">
@@ -47,6 +150,8 @@
           </span>
           <span>{{ i18n.t("mail.connect.button") }}</span>
         </button>
+        <div class="connect-alt-title">{{ i18n.t("mail.connect.others") }}</div>
+        <button class="btn ghost" (click)="openImapForm()">{{ i18n.t("mail.connect.addImap") }}</button>
       </div>
       <div *ngIf="connected">
         <div class="sidebar-section">
@@ -70,12 +175,11 @@
 
         <div class="sidebar-section">
           <div class="sidebar-title">{{ i18n.t("mail.sidebar.labels") }}</div>
-          <div class="label-create">
+          <div class="label-create" *ngIf="selectedAccount?.provider === 'gmail'">
             <input type="text" [placeholder]="i18n.t('mail.sidebar.newLabel')" [(ngModel)]="labelDraft" />
             <button class="btn ghost small" (click)="createLabel()">{{ i18n.t("common.create") }}</button>
           </div>
-          <button class="btn ghost"
-            class="sidebar-item"
+          <button class="btn ghost sidebar-item"
             *ngFor="let label of labels"
             (click)="selectLabel(label)"
           >
@@ -136,10 +240,9 @@
           <button class="btn ghost" (click)="applyAction('archive')">{{ i18n.t("mail.action.archive") }}</button>
           <button class="btn ghost" (click)="applyAction('trash')">{{ i18n.t("common.delete") }}</button>
         </div>
-        <div class="thread-labels">
+        <div class="thread-labels" *ngIf="selectedAccount?.provider === 'gmail'">
           <span>{{ i18n.t("mail.labels") }}:</span>
-          <button class="btn ghost"
-            class="label-pill"
+          <button class="btn ghost label-pill"
             *ngFor="let label of labels"
             [class.active]="activeLabelIds.has(label.id)"
             (click)="toggleLabelOnThread(label)"
@@ -156,8 +259,7 @@
           <div class="msg-subject">{{ msg.subject }}</div>
           <div class="msg-body" [innerHTML]="msg.bodyHtml || msg.bodyText"></div>
           <div class="msg-attachments" *ngIf="msg.attachments?.length">
-            <button class="btn ghost"
-              class="ghost small"
+            <button class="btn ghost small"
               *ngFor="let att of msg.attachments"
               (click)="downloadAttachment(msg.id, att.attachmentId, att.filename)"
             >
@@ -168,6 +270,8 @@
       </div>
     </div>
   </div>
+
+  <div class="imap-backdrop" *ngIf="showImapForm" (click)="closeImapForm()"></div>
 
   <div class="compose-modal" *ngIf="composeOpen">
     <div class="compose-card">
@@ -187,8 +291,9 @@
         </div>
       </div>
       <div class="compose-actions">
-        <button class="btn" (click)="sendCompose()">{{ i18n.t("mail.compose.send") }}</button>
-        <button class="btn ghost" (click)="saveDraft()">{{ i18n.t("mail.compose.saveDraft") }}</button>
+        <span class="compose-status" *ngIf="composeStatus">{{ composeStatus }}</span>
+        <button class="btn" [disabled]="sending" (click)="sendCompose()">{{ i18n.t("mail.compose.send") }}</button>
+        <button class="btn ghost" [disabled]="sending" (click)="saveDraft()">{{ i18n.t("mail.compose.saveDraft") }}</button>
       </div>
     </div>
   </div>

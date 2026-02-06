@@ -11,13 +11,17 @@ export const endpoints = {
   drive: {
     folders: "/drive/folders",
     files: "/drive/files",
+    volumes: "/drive/volumes",
+    volumesUsage: "/drive/volumes/usage",
     fileDownload: (id: string) => `/drive/files/${id}/download`,
     fileRestore: (id: string) => `/drive/files/${id}/restore`,
-    file: (id: string) => `/drive/files/${id}`
+    file: (id: string) => `/drive/files/${id}`,
+    fileVolume: (id: string) => `/drive/files/${id}/volume`
   },
   photos: {
     timeline: "/photos/timeline",
     upload: "/photos/upload",
+    scan: "/photos/scan",
     photo: (id: string) => `/photos/${id}`,
     download: (id: string) => `/photos/${id}/download`,
     file: (id: string) => `/photos/${id}/file`,
@@ -30,12 +34,14 @@ export const endpoints = {
   albums: {
     root: "/albums",
     album: (id: string) => `/albums/${id}`,
-    items: (id: string) => `/albums/${id}/items`
+    images: (id: string) => `/albums/${id}/images`,
+    image: (id: string, imageId: string) => `/albums/${id}/images/${imageId}`
   },
   shares: {
     root: "/shares",
     share: (id: string) => `/shares/${id}`,
-    publicShare: (token: string) => `/public/shares/${token}`
+    reactivate: (id: string) => `/shares/${id}/reactivate`,
+    publicShare: (token: string) => `/s/${token}`
   },
   welcome: {
     summary: "/welcome/summary",
@@ -56,6 +62,24 @@ export const endpoints = {
   mail: {
     googleAuth: "/mail/google",
     csrf: "/mail/csrf",
+    accounts: "/mail/accounts",
+    accountsImap: "/mail/accounts/imap",
+    accountsImapSmtpTest: "/mail/accounts/imap-smtp/test",
+    accountsImapSmtp: "/mail/accounts/imap-smtp",
+    accountDefault: (id: string) => `/mail/accounts/${id}/default`,
+    accountDelete: (id: string) => `/mail/accounts/${id}`,
+    unifiedLabels: "/mail/unified/labels",
+    unifiedMessages: "/mail/unified/messages",
+    unifiedThread: (id: string) => `/mail/unified/thread/${id}`,
+    unifiedAttachment: (messageId: string, attachmentId: string) =>
+      `/mail/unified/attachments/${messageId}/${attachmentId}`,
+    unifiedSend: "/mail/unified/send",
+    unifiedReply: "/mail/unified/reply",
+    unifiedForward: "/mail/unified/forward",
+    unifiedModify: "/mail/unified/modify",
+    unifiedDrafts: "/mail/unified/drafts",
+    unifiedDraft: (id: string) => `/mail/unified/drafts/${id}`,
+    unifiedDraftSend: (id: string) => `/mail/unified/drafts/${id}/send`,
     labels: "/mail/gmail/labels",
     labelsCreate: "/mail/gmail/labels",
     messages: "/mail/gmail/messages",
@@ -79,7 +103,14 @@ export const endpoints = {
   admin: {
     users: "/admin/users",
     groups: "/admin/groups",
-    acl: "/admin/acl"
+    acl: "/admin/acl",
+    stats: "/admin/stats",
+    user: (id: string) => `/admin/users/${id}`,
+    userReset: (id: string) => `/admin/users/${id}/reset-password`,
+    userToggle: (id: string) => `/admin/users/${id}/toggle-active`,
+    group: (id: string) => `/admin/groups/${id}`,
+    groupMembers: (id: string) => `/admin/groups/${id}/members`,
+    aclRule: (id: string) => `/admin/acl/${id}`
   },
   raw: {
     presets: "/raw/presets",
@@ -95,8 +126,16 @@ export const endpoints = {
     tags: "/notes/tags",
     revisions: (id: string) => `/notes/${id}/revisions`,
     revisionRestore: (id: string, revId: string) => `/notes/${id}/revisions/${revId}/restore`,
-    share: (id: string) => `/notes/${id}/share`,
-    shareDelete: (id: string) => `/notes/share/${id}`,
-    publicNote: (token: string) => `/public/notes/${token}`
+    // Sharing handled via /shares
+  },
+  storage: {
+    volumes: "/storage/volumes",
+    tree: "/storage/tree",
+    file: "/storage/file",
+    ensureTarget: "/storage/ensure-target"
+  },
+  monitoring: {
+    summary: "/monitoring/summary",
+    port: (id: string) => `/monitoring/ports/${id}`
   }
 };

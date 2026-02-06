@@ -1,24 +1,68 @@
-<section>
+<section class="shares">
   <div class="header">
-    <h2>{{ i18n.t("shares.title") }}</h2>
-    <button class="btn ghost" (click)="create()">{{ i18n.t("shares.action.create") }}</button>
+    <h2>{{ i18n.t("share.list.title") }}</h2>
   </div>
 
-  <div *ngIf="message" class="message">{{ message }}</div>
-  <div *ngIf="unavailable" class="empty">{{ i18n.t("shares.unavailable") }}</div>
+  <div class="status" *ngIf="loading">{{ i18n.t("common.loading") }}</div>
+  <div class="status error" *ngIf="error">{{ error }}</div>
 
-  <div class="list" *ngIf="!unavailable">
-    <article class="share" *ngFor="let share of shares">
-      <div>
-        <div class="title">{{ share.resourceType }} - {{ share.resourceId }}</div>
-        <div class="meta">{{ i18n.t("shares.url") }}: {{ origin }}/s/{{ share.token }}</div>
-        <div class="meta">{{ i18n.t("shares.expiration") }}: {{ share.expiresAt || i18n.t("shares.expirationNone") }}</div>
+  <div class="table" *ngIf="!loading && shares.length">
+    <div class="row header">
+      <div>{{ i18n.t("share.list.type") }}</div>
+      <div>{{ i18n.t("share.list.name") }}</div>
+      <div>{{ i18n.t("share.list.link") }}</div>
+      <div>{{ i18n.t("share.list.status") }}</div>
+      <div>{{ i18n.t("share.list.expires") }}</div>
+      <div>{{ i18n.t("share.list.actions") }}</div>
+    </div>
+
+    <div class="row" *ngFor="let share of shares">
+      <div class="cell">{{ typeLabel(share.targetType) }}</div>
+      <div class="cell">{{ share.targetName || i18n.t("common.na") }}</div>
+      <div class="cell link-cell">
+        <input class="link" type="text" [value]="shareUrl(share)" readonly />
+        <button class="btn ghost" type="button" (click)="copyLink(share)">
+          {{ i18n.t("common.copy") }}
+        </button>
       </div>
-      <div class="actions">
-        <button class="btn ghost" (click)="copyUrl(share)">{{ i18n.t("common.copy") }}</button>
-        <button class="btn ghost" (click)="revoke(share)">{{ i18n.t("shares.action.revoke") }}</button>
+      <div class="cell">
+        <span class="status-pill" [class.inactive]="isInactive(share)">{{ statusLabel(share) }}</span>
       </div>
-    </article>
-    <div *ngIf="!shares.length" class="empty">{{ i18n.t("shares.empty") }}</div>
+      <div class="cell">
+        <span *ngIf="share.expiresAt; else never">{{ share.expiresAt | date:'mediumDate' }}</span>
+        <ng-template #never>{{ i18n.t("share.expires.never") }}</ng-template>
+      </div>
+      <div class="cell actions">
+        <button class="btn ghost" type="button" (click)="openManage(share)">
+          {{ i18n.t("share.list.manage") }}
+        </button>
+        <button
+          class="btn ghost"
+          type="button"
+          *ngIf="!isInactive(share)"
+          (click)="revoke(share)"
+        >
+          {{ i18n.t("share.panel.deactivate") }}
+        </button>
+        <button
+          class="btn ghost"
+          type="button"
+          *ngIf="isInactive(share)"
+          (click)="reactivate(share)"
+        >
+          {{ i18n.t("share.panel.reactivate") }}
+        </button>
+      </div>
+    </div>
   </div>
+
+  <div class="empty" *ngIf="!loading && !shares.length">{{ i18n.t("share.list.empty") }}</div>
+
+  <app-share-panel
+    [open]="sharePanelOpen"
+    [targetType]="shareTargetType"
+    [targetId]="shareTargetId"
+    [targetName]="shareTargetName"
+    (close)="closeSharePanel()"
+  ></app-share-panel>
 </section>

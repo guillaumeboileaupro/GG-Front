@@ -1,0 +1,381 @@
+<div class="monitoring-page">
+  <header class="page-header">
+    <div class="title-block">
+      <div class="title-icon">
+        <span class="material-symbols-rounded">dns</span>
+      </div>
+      <div>
+        <h2>{{ i18n.t("monitoring.title") }}</h2>
+        <p>{{ i18n.t("monitoring.subtitle") }}</p>
+      </div>
+    </div>
+    <div class="header-meta">
+      <div
+        class="status-pill"
+        [class.online]="connection.status === 'online'"
+        [class.degraded]="connection.status === 'degraded'"
+        [class.offline]="connection.status === 'offline'"
+      >
+        <span class="dot"></span>
+        {{ statusLabel() }}
+      </div>
+      <div class="last-update">
+        <span>{{ i18n.t("monitoring.lastUpdate") }}</span>
+        <strong>{{ formatLastUpdate() }}</strong>
+      </div>
+      <button class="btn ghost" type="button" [disabled]="loading" (click)="refresh()">
+        {{ i18n.t("monitoring.action.refresh") }}
+      </button>
+    </div>
+  </header>
+
+  <div class="source-controls">
+    <label class="source-field">
+      <span>{{ i18n.t("monitoring.source.label") }}</span>
+      <select [(ngModel)]="source" (ngModelChange)="onSourceChange()">
+        <option value="local">{{ i18n.t("monitoring.source.local") }}</option>
+        <option value="docker">{{ i18n.t("monitoring.source.docker") }}</option>
+      </select>
+    </label>
+    <label class="source-field" *ngIf="source === 'docker'">
+      <span>{{ i18n.t("monitoring.source.dockerUrl") }}</span>
+      <input type="text" [(ngModel)]="dockerBaseUrl" (blur)="onDockerUrlBlur()" />
+    </label>
+    <label class="debug-toggle">
+      <input type="checkbox" [(ngModel)]="debugOpen" />
+      <span>{{ i18n.t("monitoring.debug.toggle") }}</span>
+    </label>
+  </div>
+
+  <div class="monitoring-status" *ngIf="loading">{{ i18n.t("common.loading") }}</div>
+  <div class="monitoring-status error" *ngIf="error">{{ error }}</div>
+  <div class="debug-panel" *ngIf="debugOpen && lastSummary">
+    <div class="debug-title">{{ i18n.t("monitoring.debug.title") }}</div>
+    <div class="debug-section">
+      <div class="debug-label">{{ i18n.t("monitoring.debug.nulls") }}</div>
+      <div class="debug-empty" *ngIf="!missingMetrics.length">—</div>
+      <div class="debug-list" *ngIf="missingMetrics.length">
+        <div *ngFor="let item of missingMetrics">{{ item }}</div>
+      </div>
+    </div>
+    <div class="debug-section">
+      <div class="debug-label">{{ i18n.t("monitoring.debug.raw") }}</div>
+      <pre class="debug-raw">{{ lastSummary | json }}</pre>
+    </div>
+  </div>
+
+  <section class="monitoring-grid">
+    <article class="card connection-card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">{{ i18n.t("monitoring.connection.title") }}</div>
+          <div class="card-subtitle">{{ i18n.t("monitoring.connection.subtitle") }}</div>
+        </div>
+        <span class="material-symbols-rounded">network_check</span>
+      </div>
+      <div class="connection-body">
+        <div class="availability">
+          <div class="value">{{ formatAvailability(connection.availability) }}</div>
+          <div class="label">{{ i18n.t("monitoring.connection.availability") }}</div>
+        </div>
+        <svg class="sparkline" viewBox="0 0 120 40" aria-hidden="true">
+          <polyline [attr.points]="sparklinePoints(connection.history)"></polyline>
+        </svg>
+      </div>
+      <div class="kv-grid">
+        <div class="kv">
+          <span>{{ i18n.t("monitoring.connection.latency") }}</span>
+          <strong>{{ formatMs(connection.latencyMs) }}</strong>
+        </div>
+        <div class="kv">
+          <span>{{ i18n.t("monitoring.connection.jitter") }}</span>
+          <strong>{{ formatMs(connection.jitterMs) }}</strong>
+        </div>
+        <div class="kv">
+          <span>{{ i18n.t("monitoring.connection.ping") }}</span>
+          <strong>{{ formatMs(connection.pingMs) }}</strong>
+        </div>
+        <div class="kv">
+          <span>{{ i18n.t("monitoring.connection.uptime") }}</span>
+          <strong>{{ formatUptime(connection.uptimeHours) }}</strong>
+        </div>
+      </div>
+    </article>
+
+    <article class="card network-card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">{{ i18n.t("monitoring.network.title") }}</div>
+          <div class="card-subtitle">{{ i18n.t("monitoring.network.subtitle") }}</div>
+        </div>
+        <span class="material-symbols-rounded">swap_vert</span>
+      </div>
+      <div class="metric-grid">
+        <div class="metric">
+          <div class="metric-head">
+            <span>{{ i18n.t("monitoring.network.download") }}</span>
+            <strong>{{ formatMbps(download.current) }}</strong>
+          </div>
+          <div class="metric-sub">
+            <span>{{ i18n.t("monitoring.network.peak") }}</span>
+            <strong>{{ formatMbps(download.peak) }}</strong>
+          </div>
+          <svg class="sparkline download" viewBox="0 0 120 40" aria-hidden="true">
+            <polyline [attr.points]="sparklinePoints(download.data)"></polyline>
+          </svg>
+        </div>
+        <div class="metric">
+          <div class="metric-head">
+            <span>{{ i18n.t("monitoring.network.upload") }}</span>
+            <strong>{{ formatMbps(upload.current) }}</strong>
+          </div>
+          <div class="metric-sub">
+            <span>{{ i18n.t("monitoring.network.peak") }}</span>
+            <strong>{{ formatMbps(upload.peak) }}</strong>
+          </div>
+          <svg class="sparkline upload" viewBox="0 0 120 40" aria-hidden="true">
+            <polyline [attr.points]="sparklinePoints(upload.data)"></polyline>
+          </svg>
+        </div>
+      </div>
+      <div class="info-row">
+        <div class="kv">
+          <span>{{ i18n.t("monitoring.network.sessions") }}</span>
+          <strong>{{ formatSessions(activeSessions) }}</strong>
+        </div>
+        <div class="kv">
+          <span>{{ i18n.t("monitoring.network.loss") }}</span>
+          <strong>{{ formatPercent(networkLoss) }}</strong>
+        </div>
+        <div class="kv">
+          <span>{{ i18n.t("monitoring.network.totalSpeed") }}</span>
+          <strong>{{ formatMbps(totalSpeed()) }}</strong>
+        </div>
+        <div class="kv">
+          <span>{{ i18n.t("monitoring.network.avgSpeed") }}</span>
+          <strong>{{ formatMbps(averageTotalSpeed()) }}</strong>
+        </div>
+      </div>
+    </article>
+
+    <article class="card system-card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">{{ i18n.t("monitoring.system.title") }}</div>
+          <div class="card-subtitle">{{ i18n.t("monitoring.system.subtitle") }}</div>
+        </div>
+        <span class="material-symbols-rounded">memory</span>
+      </div>
+      <div class="resource">
+        <div class="resource-head">
+          <span>{{ i18n.t("monitoring.system.cpu") }}</span>
+          <strong>{{ formatUsagePercent(cpu.usage, 100) }}</strong>
+        </div>
+        <div class="resource-meta">
+          <span>{{ i18n.t("monitoring.system.temp") }}</span>
+          <strong>{{ formatTemp(cpu.temp) }}</strong>
+        </div>
+        <div class="progress">
+          <span [style.width.%]="progressPercent(cpu.usage, 100)"></span>
+        </div>
+        <div class="resource-sub">
+          <span>{{ i18n.t("monitoring.system.load") }}</span>
+          <strong>{{ cpu.load }}</strong>
+        </div>
+        <svg class="sparkline" viewBox="0 0 120 40" aria-hidden="true">
+          <polyline [attr.points]="sparklinePoints(cpu.history)"></polyline>
+        </svg>
+      </div>
+      <div class="resource">
+        <div class="resource-head">
+          <span>{{ i18n.t("monitoring.system.ram") }}</span>
+          <strong>{{ formatUsagePercent(ram.usedGb, ram.totalGb) }}</strong>
+        </div>
+        <div class="resource-meta">
+          <span>{{ i18n.t("monitoring.system.cached") }}</span>
+          <strong>{{ formatSize(ram.cachedGb) }}</strong>
+        </div>
+        <div class="progress">
+          <span [style.width.%]="progressPercent(ram.usedGb, ram.totalGb)"></span>
+        </div>
+        <div class="resource-sub">
+          <span>{{ i18n.t("monitoring.system.used") }}</span>
+          <strong>{{ formatSize(ram.usedGb) }} / {{ formatSize(ram.totalGb) }}</strong>
+        </div>
+      </div>
+      <div class="health-section">
+        <div class="health-title">{{ i18n.t("monitoring.health.title") }}</div>
+        <div class="health-grid">
+          <div class="health-item">
+            <span>{{ i18n.t("monitoring.health.cpu") }}</span>
+            <strong class="health-chip" [class.warning]="cpuHealth() === 'warning'" [class.critical]="cpuHealth() === 'critical'">
+              {{ healthLabel(cpuHealth()) }}
+            </strong>
+          </div>
+          <div class="health-item">
+            <span>{{ i18n.t("monitoring.health.ram") }}</span>
+            <strong class="health-chip" [class.warning]="ramHealth() === 'warning'" [class.critical]="ramHealth() === 'critical'">
+              {{ healthLabel(ramHealth()) }}
+            </strong>
+          </div>
+          <div class="health-item">
+            <span>{{ i18n.t("monitoring.health.disks") }}</span>
+            <strong class="health-chip" [class.warning]="diskHealth() === 'warning'" [class.critical]="diskHealth() === 'critical'">
+              {{ healthLabel(diskHealth()) }}
+            </strong>
+          </div>
+          <div class="health-item">
+            <span>{{ i18n.t("monitoring.health.network") }}</span>
+            <strong class="health-chip" [class.warning]="networkHealth() === 'warning'" [class.critical]="networkHealth() === 'critical'">
+              {{ healthLabel(networkHealth()) }}
+            </strong>
+          </div>
+          <div class="health-item">
+            <span>{{ i18n.t("monitoring.health.uptime") }}</span>
+            <strong>{{ formatUptime(connection.uptimeHours) }}</strong>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="card storage-card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">{{ i18n.t("monitoring.storage.title") }}</div>
+          <div class="card-subtitle">{{ i18n.t("monitoring.storage.subtitle") }}</div>
+        </div>
+        <span class="material-symbols-rounded">hard_drive</span>
+      </div>
+      <div class="resource">
+        <div class="resource-head">
+          <span>{{ i18n.t("monitoring.storage.volume") }}</span>
+          <strong>{{ formatUsagePercent(disk.usedGb, disk.totalGb) }}</strong>
+        </div>
+        <div class="resource-meta">
+          <span>{{ i18n.t("monitoring.storage.iops") }}</span>
+          <strong>{{ disk.iops === null || disk.iops === undefined ? "—" : disk.iops }}</strong>
+        </div>
+        <div class="progress">
+          <span [style.width.%]="progressPercent(disk.usedGb, disk.totalGb)"></span>
+        </div>
+        <div class="resource-sub">
+          <span>{{ i18n.t("monitoring.system.used") }}</span>
+          <strong>{{ formatSize(disk.usedGb) }} / {{ formatSize(disk.totalGb) }}</strong>
+        </div>
+        <svg class="sparkline" viewBox="0 0 120 40" aria-hidden="true">
+          <polyline [attr.points]="sparklinePoints(disk.history)"></polyline>
+        </svg>
+      </div>
+      <div class="disk-summary">
+        <div class="kv">
+          <span>{{ i18n.t("monitoring.storage.disksCount") }}</span>
+          <strong>{{ diskCountLabel() }}</strong>
+        </div>
+      </div>
+      <div class="disk-section-title">{{ i18n.t("monitoring.storage.disksTitle") }}</div>
+      <div class="disk-list">
+        <div class="disk-row" *ngFor="let item of disks">
+          <div class="disk-title">
+            <div class="disk-name">{{ item.name }}</div>
+            <span class="disk-health" [class.warning]="item.health === 'warning'" [class.critical]="item.health === 'critical'">
+              {{ diskHealthLabel(item.health) }}
+            </span>
+          </div>
+          <div class="disk-meta">
+            <div>
+              <span>{{ i18n.t("monitoring.storage.model") }}</span>
+              <strong>{{ item.model }}</strong>
+            </div>
+            <div>
+              <span>{{ i18n.t("monitoring.storage.serial") }}</span>
+              <strong class="mono">{{ item.serial }}</strong>
+            </div>
+            <div>
+              <span>{{ i18n.t("monitoring.storage.capacity") }}</span>
+              <strong>{{ formatSize(item.sizeGb) }}</strong>
+            </div>
+            <div>
+              <span>{{ i18n.t("monitoring.storage.used") }}</span>
+              <strong>{{ formatUsagePercent(item.usedGb, item.sizeGb) }}</strong>
+            </div>
+            <div>
+              <span>{{ i18n.t("monitoring.storage.free") }}</span>
+              <strong>{{ formatSize(diskFreeGb(item)) }}</strong>
+            </div>
+            <div>
+              <span>{{ i18n.t("monitoring.storage.temp") }}</span>
+              <strong>{{ formatTemp(item.temp) }}</strong>
+            </div>
+            <div>
+              <span>{{ i18n.t("monitoring.storage.mount") }}</span>
+              <strong>{{ item.mount }}</strong>
+            </div>
+            <div>
+              <span>{{ i18n.t("monitoring.storage.fs") }}</span>
+              <strong>{{ item.fs }}</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="card ports-card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">{{ i18n.t("monitoring.ports.title") }}</div>
+          <div class="card-subtitle">{{ i18n.t("monitoring.ports.subtitle") }}</div>
+        </div>
+        <span class="material-symbols-rounded">hub</span>
+      </div>
+      <div class="ports-list">
+        <div class="port-row" *ngFor="let port of ports">
+          <div class="port-info">
+            <div>
+              <div class="port-name">{{ port.name }}</div>
+              <div class="port-desc">{{ port.description }}</div>
+            </div>
+            <span class="scope" [class.wan]="port.scope === 'WAN'">
+              {{
+                port.scope === "WAN"
+                  ? i18n.t("monitoring.ports.scope.wan")
+                  : i18n.t("monitoring.ports.scope.lan")
+              }}
+            </span>
+          </div>
+          <div class="port-controls">
+            <label class="port-field">
+              <span>{{ i18n.t("monitoring.ports.port") }}</span>
+              <input
+                type="number"
+                min="1"
+                max="65535"
+                [(ngModel)]="port.port"
+                (ngModelChange)="markDirty(port)"
+              />
+            </label>
+            <label class="port-field">
+              <span>{{ i18n.t("monitoring.ports.protocol") }}</span>
+              <select [(ngModel)]="port.protocol" (ngModelChange)="markDirty(port)">
+                <option value="TCP">TCP</option>
+                <option value="UDP">UDP</option>
+              </select>
+            </label>
+            <label class="switch">
+              <input type="checkbox" [(ngModel)]="port.open" (ngModelChange)="markDirty(port)" />
+              <span class="switch-ui"></span>
+              <span class="switch-label">
+                {{ port.open ? i18n.t("monitoring.ports.open") : i18n.t("monitoring.ports.closed") }}
+              </span>
+            </label>
+            <div class="port-actions">
+              <span class="pending" *ngIf="isDirty(port)">{{ i18n.t("monitoring.ports.pending") }}</span>
+              <button class="btn ghost" type="button" [disabled]="!isDirty(port) || isSaving(port)" (click)="applyPort(port)">
+                {{ isSaving(port) ? i18n.t("common.loading") : i18n.t("monitoring.ports.apply") }}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+  </section>
+</div>

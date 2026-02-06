@@ -6,7 +6,6 @@ import {
   NoteDto,
   NoteFolderDto,
   NoteRevisionDto,
-  NoteShareDto,
   NoteTagCountDto,
   UpdateNoteRequestDto
 } from "personal-cloud-shared";
@@ -130,21 +129,7 @@ export class NotesApiService {
       .pipe(catchError(this.handleError));
   }
 
-  createShare(noteId: string, payload: { visibility?: "private" | "public" | "link"; expiresAt?: string }) {
-    return this.http
-      .post<NoteShareDto>(this.url(endpoints.notes.share(noteId)), payload)
-      .pipe(catchError(this.handleError));
-  }
-
-  deleteShare(shareId: string) {
-    return this.http.delete<void>(this.url(endpoints.notes.shareDelete(shareId))).pipe(catchError(this.handleError));
-  }
-
-  getPublicNote(token: string) {
-    return this.http
-      .get<NoteDto>(this.url(endpoints.notes.publicNote(token)))
-      .pipe(catchError(this.handleError));
-  }
+  // Sharing handled via /shares
 
   private handleError(error: unknown) {
     return throwError(() => error);
