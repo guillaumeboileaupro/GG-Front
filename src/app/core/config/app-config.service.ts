@@ -2,7 +2,7 @@ import { Injectable } from "@angular/core";
 import { HttpClient } from "@angular/common/http";
 import { firstValueFrom } from "rxjs";
 
-export type AppConfig = { apiUrl: string; googleMapsApiKey?: string };
+export type AppConfig = { apiUrl: string; googleMapsApiKey?: string; ftpEnabled?: boolean };
 
 @Injectable({ providedIn: "root" })
 export class AppConfigService {
@@ -20,6 +20,9 @@ export class AppConfigService {
         if (typeof window !== "undefined" && window.location.hostname === "localhost") {
             this.cfg.apiUrl = "";
         }
+        if (typeof this.cfg.ftpEnabled !== "boolean") {
+            this.cfg.ftpEnabled = true;
+        }
     }
 
     get apiUrl(): string {
@@ -31,6 +34,10 @@ export class AppConfigService {
 
     get googleMapsApiKey(): string {
         return this.cfg.googleMapsApiKey ?? "";
+    }
+
+    get ftpEnabled(): boolean {
+        return this.cfg.ftpEnabled === true;
     }
 
 }

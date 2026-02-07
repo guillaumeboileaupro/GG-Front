@@ -5,6 +5,8 @@ export const endpoints = {
     refresh: "/auth/refresh",
     me: "/auth/me",
     googleStart: "/auth/google/start",
+    googleStatus: "/auth/google/status",
+    googleDisconnect: "/auth/google/disconnect",
     forgotRequest: "/auth/forgot/request",
     forgotConfirm: "/auth/forgot/confirm"
   },
@@ -17,6 +19,14 @@ export const endpoints = {
     fileRestore: (id: string) => `/drive/files/${id}/restore`,
     file: (id: string) => `/drive/files/${id}`,
     fileVolume: (id: string) => `/drive/files/${id}/volume`
+  },
+  files: {
+    upload: "/files/upload",
+    list: "/files",
+    download: "/files/download",
+    folders: "/folders",
+    move: "/files/move",
+    delete: "/files"
   },
   photos: {
     timeline: "/photos/timeline",
@@ -95,10 +105,33 @@ export const endpoints = {
       `/mail/gmail/attachments/${messageId}/${attachmentId}`,
     upload: "/mail/upload"
   },
+  contacts: {
+    root: "/contacts",
+    item: (id: string) => `/contacts/${id}`,
+    googleStart: "/contacts/google/start",
+    googleCallback: "/contacts/google/callback",
+    googleStatus: "/contacts/google/status",
+    googleSync: "/contacts/google/sync",
+    googleDisconnect: "/contacts/google/disconnect"
+  },
   cv: {
     root: "/cv",
+    me: "/cv/me",
     item: (id: string) => `/cv/${id}`,
-    publicItem: (id: string) => `/public/cv/${id}`
+    publicBySlug: (slug: string) => `/cv/${slug}`,
+    publicItem: (id: string) => `/public/cv/${id}`,
+    importOrcid: "/cv/import/orcid",
+    importLinkedin: "/cv/import/linkedin",
+    importResearchGate: "/cv/import/researchgate",
+    refresh: "/cv/refresh",
+    github: "/cv/github",
+    hal: "/cv/hal",
+    thesis: "/cv/thesis"
+  },
+  public: {
+    contact: "/public/contact",
+    orcidWorks: "/public/orcid/works",
+    orcidProfile: "/public/orcid/profile"
   },
   admin: {
     users: "/admin/users",
@@ -130,12 +163,41 @@ export const endpoints = {
   },
   storage: {
     volumes: "/storage/volumes",
+    disks: "/storage/disks",
     tree: "/storage/tree",
     file: "/storage/file",
+    download: "/storage/download",
+    upload: "/storage/upload",
+    folders: "/storage/folders",
+    item: "/storage/item",
+    move: "/storage/move",
+    rename: "/storage/rename",
     ensureTarget: "/storage/ensure-target"
   },
   monitoring: {
     summary: "/monitoring/summary",
+    disks: "/monitoring/disks",
+    network: "/monitoring/network",
+    health: "/monitoring/health",
     port: (id: string) => `/monitoring/ports/${id}`
+  },
+  weather: {
+    root: "/weather"
+  },
+  googleCalendar: {
+    list: "/google/calendar/list",
+    events: "/google/calendar/events",
+    upcoming: "/google/calendar/upcoming"
+  },
+  googleGmail: {
+    messages: "/google/gmail/messages",
+    message: (id: string) => `/google/gmail/message/${id}`,
+    send: "/google/gmail/send"
+  },
+  googleDrive: {
+    files: "/google/drive/files"
+  },
+  googlePeople: {
+    contacts: "/google/people/contacts"
   }
 };

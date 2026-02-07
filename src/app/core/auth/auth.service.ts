@@ -1,5 +1,5 @@
 import { Injectable, computed, signal } from "@angular/core";
-import { tap, throwError } from "rxjs";
+import { catchError, firstValueFrom, of, tap, throwError } from "rxjs";
 import { ApiService } from "../api/api.service";
 import { TokenStorageService } from "./token-storage.service";
 import { AuthSessionDto, AuthTokenDto, LoginRequestDto, MeDto, RegisterRequestDto, UserDto } from "personal-cloud-shared";
@@ -7,14 +7,28 @@ import { AuthSessionDto, AuthTokenDto, LoginRequestDto, MeDto, RegisterRequestDt
 @Injectable({ providedIn: "root" })
 export class AuthService {
   private userSignal = signal<UserDto | null>(null);
+  private accessTokenSignal = signal<string | null>(null);
+  private refreshTokenSignal = signal<string | null>(null);
   user = computed(() => this.userSignal());
 
-  constructor(private api: ApiService, private tokens: TokenStorageService) {}
+  constructor(private api: ApiService, private tokens: TokenStorageService) {
+    this.accessTokenSignal.set(this.tokens.getAccessToken());
+    this.refreshTokenSignal.set(this.tokens.getRefreshToken());
+    this.syncAccessTokenCookie(this.accessTokenSignal());
+  }
 
-  initFromStorage() {
-    if (this.tokens.getAccessToken() && !this.userSignal()) {
-      this.fetchMe().subscribe();
+  async initFromStorage(): Promise<void> {
+    if (!this.tokens.getAccessToken() || this.userSignal()) {
+      return;
     }
+    await firstValueFrom(
+      this.fetchMe().pipe(
+        catchError(() => {
+          this.logout();
+          return of(null);
+        })
+      )
+    );
   }
 
   login(payload: LoginRequestDto) {
@@ -44,6 +58,10 @@ export class AuthService {
   logout() {
     this.tokens.clear();
     this.userSignal.set(null);
+    this.accessTokenSignal.set(null);
+    this.refreshTokenSignal.set(null);
+    this.syncAccessTokenCookie(null);
+    this.clearCsrfCookie();
   }
 
   refreshToken(refreshToken: string | null) {
@@ -75,7 +93,15 @@ export class AuthService {
   }
 
   isAuthenticated(): boolean {
-    return !!this.tokens.getAccessToken();
+    return !!this.accessTokenSignal();
+  }
+
+  getAccessToken(): string | null {
+    return this.accessTokenSignal();
+  }
+
+  getRefreshToken(): string | null {
+    return this.refreshTokenSignal();
   }
 
   hasAdminRole(): boolean {
@@ -87,9 +113,34 @@ export class AuthService {
 
   private persistSession(session: AuthSessionDto) {
     this.tokens.setTokens(session.token);
+    this.accessTokenSignal.set(session.token?.accessToken || null);
+    this.refreshTokenSignal.set(session.token?.refreshToken || null);
+    this.syncAccessTokenCookie(session.token?.accessToken || null);
   }
 
   private persistTokens(tokens: AuthTokenDto) {
     this.tokens.setTokens(tokens);
+    if (tokens.accessToken) {
+      this.accessTokenSignal.set(tokens.accessToken);
+      this.syncAccessTokenCookie(tokens.accessToken);
+    }
+    if (tokens.refreshToken) {
+      this.refreshTokenSignal.set(tokens.refreshToken);
+    }
+  }
+
+  private syncAccessTokenCookie(token: string | null) {
+    if (typeof document === "undefined") return;
+    if (!token) {
+      document.cookie = "pc_at=; Path=/; Max-Age=0; SameSite=Lax";
+      return;
+    }
+    const secure = typeof window !== "undefined" && window.location.protocol === "https:" ? "; Secure" : "";
+    document.cookie = `pc_at=${encodeURIComponent(token)}; Path=/; SameSite=Lax${secure}`;
+  }
+
+  private clearCsrfCookie() {
+    if (typeof document === "undefined") return;
+    document.cookie = "pc_csrf=; Path=/; Max-Age=0; SameSite=Lax";
   }
 }

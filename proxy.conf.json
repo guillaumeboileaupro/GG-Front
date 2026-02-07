@@ -1,4 +1,13 @@
 {
+  "/api": {
+    "target": "http://localhost:6000",
+    "secure": false,
+    "changeOrigin": true,
+    "logLevel": "debug",
+    "pathRewrite": {
+      "^/api": ""
+    }
+  },
   "/auth": {
     "target": "http://localhost:6000",
     "secure": false,
@@ -65,6 +74,18 @@
     "changeOrigin": true,
     "logLevel": "debug"
   },
+  "/contacts": {
+    "target": "http://localhost:6000",
+    "secure": false,
+    "changeOrigin": true,
+    "logLevel": "debug"
+  },
+  "/google": {
+    "target": "http://localhost:6000",
+    "secure": false,
+    "changeOrigin": true,
+    "logLevel": "debug"
+  },
   "/cv": {
     "target": "http://localhost:6000",
     "secure": false,
@@ -90,6 +111,30 @@
     "logLevel": "debug"
   },
   "/admin": {
+    "target": "http://localhost:6000",
+    "secure": false,
+    "changeOrigin": true,
+    "logLevel": "debug"
+  },
+  "/monitoring": {
+    "target": "http://localhost:6000",
+    "secure": false,
+    "changeOrigin": true,
+    "logLevel": "debug"
+  },
+  "/storage": {
+    "target": "http://localhost:6000",
+    "secure": false,
+    "changeOrigin": true,
+    "logLevel": "debug"
+  },
+  "/files": {
+    "target": "http://localhost:6000",
+    "secure": false,
+    "changeOrigin": true,
+    "logLevel": "debug"
+  },
+  "/folders": {
     "target": "http://localhost:6000",
     "secure": false,
     "changeOrigin": true,

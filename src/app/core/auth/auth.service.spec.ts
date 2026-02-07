@@ -18,6 +18,7 @@ class MockTokenStorageService {
   setTokens = jasmine.createSpy();
   clear = jasmine.createSpy();
   getAccessToken = jasmine.createSpy().and.returnValue("token");
+  getRefreshToken = jasmine.createSpy().and.returnValue("refresh");
 }
 
 describe("AuthService", () => {

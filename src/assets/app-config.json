@@ -1,4 +1,5 @@
 {
-    "apiUrl": "",
-    "googleMapsApiKey": ""
+    "apiUrl": "/api",
+    "googleMapsApiKey": "",
+    "ftpEnabled": true
 }

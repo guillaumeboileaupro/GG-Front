@@ -1,5 +1,5 @@
 import { Injectable } from "@angular/core";
-import { HttpClient, HttpErrorResponse, HttpParams } from "@angular/common/http";
+import { HttpClient, HttpErrorResponse, HttpEvent, HttpParams } from "@angular/common/http";
 import { Observable, catchError, map, throwError } from "rxjs";
 import {
   AlbumDetailDto,
@@ -7,20 +7,31 @@ import {
   AuthSessionDto,
   AuthTokenDto,
   CalendarEventDto,
+  ContactDto,
+  ContactsGoogleStatusDto,
+  ContactsGoogleSyncDto,
+  CreateUserFolderRequestDto,
   CreateAlbumRequestDto,
+  CreateContactRequestDto,
   CreateFolderRequestDto,
   CreateShareRequestDto,
   CvDto,
+  DeleteUserFileRequestDto,
   DriveFileDto,
+  FileListResponse,
   GmailDraftDto,
   GmailLabelDto,
   GmailListResponseDto,
+  GmailMessageDto,
   GmailThreadDto,
   LoginRequestDto,
   MailUploadDto,
   MailAccountDto,
+  MoveFileRequest,
   CreateImapAccountDto,
   MeDto,
+  OrcidPublicProfileResponseDto,
+  OrcidPublicWorksResponseDto,
   PhotoDto,
   PhotoScanResultDto,
   RegisterRequestDto,
@@ -30,7 +41,9 @@ import {
   ShareListItemDto,
   UpdateAlbumRequestDto,
   UpdateCalendarEventRequestDto,
+  UpdateContactRequestDto,
   UpdateCvRequestDto,
+  UploadResponse,
   UpdateFolderRequestDto,
   UpdatePhotoRequestDto
 } from "personal-cloud-shared";
@@ -58,11 +71,65 @@ type WelcomeLocationDto = {
   timezone?: string;
 };
 
+export type GoogleAuthStatusDto = {
+  connected: boolean;
+  email?: string;
+  googleSub?: string;
+  scopes?: string[];
+  updatedAt?: string;
+};
+
+export type GoogleCalendarDto = {
+  id: string;
+  summary: string;
+  description?: string;
+  primary: boolean;
+  timeZone?: string;
+  accessRole?: string;
+  backgroundColor?: string;
+  foregroundColor?: string;
+};
+
+export type GoogleCalendarEventDto = {
+  id: string;
+  calendarId: string;
+  summary: string;
+  description?: string;
+  location?: string;
+  status?: string;
+  htmlLink?: string;
+  start?: string;
+  end?: string;
+  allDay: boolean;
+};
+
+export type GoogleDriveFileDto = {
+  id: string;
+  name: string;
+  mimeType: string;
+  modifiedTime?: string;
+  size?: number;
+};
+
+export type GooglePeopleContactDto = {
+  name: string;
+  emails: string[];
+  phones: string[];
+};
+
 export type StorageVolumeDto = {
   id: string;
   label: string;
   isDefault: boolean;
   storageType?: "nas" | "ftp" | "local";
+};
+
+export type StorageDiskDto = {
+  diskId: string;
+  label: string;
+  type: "nas" | "local";
+  capacity?: number;
+  free?: number;
 };
 
 export type StorageVolumeUsageDto = StorageVolumeDto & {
@@ -87,6 +154,12 @@ export type StorageTargetResponseDto = {
   targetType: "file" | "folder";
   targetId: string;
   targetName: string;
+};
+
+export type StorageUploadItemDto = {
+  name: string;
+  path: string;
+  size: number;
 };
 
 export type AdminUserDto = {
@@ -155,6 +228,224 @@ type MonitoringDiskDto = {
   health: "ok" | "warning" | "critical";
 };
 
+export type MonitoringDiskListItemDto = {
+  id: string;
+  name: string;
+  mount: string;
+  fs: string;
+  totalGb: number;
+  usedGb: number;
+  freeGb: number;
+  percent: number;
+  model: string;
+  serial: string;
+  temp: number | null;
+  health: "ok" | "warning" | "critical";
+};
+
+export type MonitoringDisksResponseDto = {
+  generatedAt: string;
+  items: MonitoringDiskListItemDto[];
+  warnings: string[];
+};
+
+export type MonitoringNetworkResponseDto = {
+  generatedAt: string;
+  status: "online" | "degraded" | "offline";
+  pingMs: number | null;
+  jitterMs: number | null;
+  loss: number | null;
+  sessions: number;
+  downloadMbps: number;
+  uploadMbps: number;
+};
+
+export type MonitoringHealthResponseDto = {
+  status: "ok";
+  time: string;
+  hostname: string;
+  uptimeSec: number;
+};
+
+export type PublicContactInfoDto = {
+  email: string;
+  phone?: string;
+  location?: string;
+  availability?: string;
+  github?: string;
+  linkedin?: string;
+};
+
+export type PublicContactSubmitDto = {
+  name: string;
+  email: string;
+  subject: string;
+  message: string;
+};
+
+export type WeatherHourDto = {
+  time: string;
+  hour: number;
+  tempC: number;
+  feelslikeC: number;
+  condition: string;
+  conditionCode: number;
+  windKph: number;
+  windDir: string;
+  gustKph: number;
+  humidity: number;
+  precipMm: number;
+  chanceOfRain: number;
+  pressureMb: number;
+  cloud: number;
+  uv: number;
+  visKm: number;
+};
+
+export type WeatherForecastDayDto = {
+  date: string;
+  day: {
+    minC: number;
+    maxC: number;
+    avgC: number;
+    condition: string;
+    conditionCode: number;
+    maxWindKph: number;
+    totalPrecipMm: number;
+    chanceOfRain: number;
+    chanceOfSnow: number;
+    avgHumidity: number;
+    uv: number;
+  };
+  astro?: {
+    sunrise: string;
+    sunset: string;
+  };
+  hours: WeatherHourDto[];
+};
+
+export type WeatherResponseDto = {
+  provider: string;
+  query: string;
+  location: {
+    name: string;
+    region: string;
+    country: string;
+    tz: string;
+    lat: number;
+    lon: number;
+    localTime: string;
+  };
+  current: {
+    tempC: number;
+    feelslikeC: number;
+    humidity: number;
+    windKph: number;
+    windDir: string;
+    gustKph: number;
+    precipMm: number;
+    pressureMb: number;
+    uv: number;
+    condition: string;
+    conditionCode: number;
+  };
+  forecast: {
+    days: WeatherForecastDayDto[];
+  };
+  cache: {
+    hit: boolean;
+    expiresAt: string;
+  };
+};
+
+export type CvExternalLinksDto = {
+  linkedinUrl?: string;
+  researchGateUrl?: string;
+  orcidUrl?: string;
+  githubUrl?: string;
+};
+
+export type CvGithubProfileDto = {
+  login: string;
+  name?: string;
+  avatarUrl?: string;
+  bio?: string;
+  htmlUrl: string;
+  followers: number;
+  following: number;
+  publicRepos: number;
+};
+
+export type CvGithubRepositoryDto = {
+  name: string;
+  fullName: string;
+  htmlUrl: string;
+  description?: string;
+  language?: string;
+  stars: number;
+  forks: number;
+  updatedAt?: string;
+};
+
+export type CvGithubResponseDto = {
+  enabled: boolean;
+  username?: string;
+  fetchedAt: string;
+  cache: {
+    hit: boolean;
+    expiresAt: string;
+  };
+  links: CvExternalLinksDto;
+  profile?: CvGithubProfileDto;
+  repositories: CvGithubRepositoryDto[];
+  languages: Array<{ language: string; count: number }>;
+  totalStars: number;
+};
+
+export type CvHalPublicationDto = {
+  title: string;
+  year?: string;
+  journal?: string;
+  doi?: string;
+  authors: string[];
+  url?: string;
+  type?: string;
+};
+
+export type CvHalResponseDto = {
+  enabled: boolean;
+  query?: string;
+  queryMode?: "orcid" | "author";
+  fetchedAt: string;
+  cache: {
+    hit: boolean;
+    expiresAt: string;
+  };
+  links: CvExternalLinksDto;
+  publications: CvHalPublicationDto[];
+};
+
+export type CvThesisItemDto = {
+  title: string;
+  year?: string;
+  institution?: string;
+  supervisor?: string;
+  abstract?: string;
+  url?: string;
+};
+
+export type CvThesisResponseDto = {
+  enabled: boolean;
+  author?: string;
+  fetchedAt: string;
+  cache: {
+    hit: boolean;
+    expiresAt: string;
+  };
+  links: CvExternalLinksDto;
+  theses: CvThesisItemDto[];
+};
+
 type MonitoringSummaryDto = {
   generatedAt: string;
   connection: {
@@ -208,10 +499,26 @@ export class ApiService {
 
   private forceProxyInLocal(): boolean {
     try {
-      return window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
+      const host = window.location.hostname;
+      return host === "localhost" || host === "127.0.0.1" || host.endsWith(".localhost");
     } catch {
       return false;
     }
+  }
+
+  private monitoringUrl(path: string) {
+    if (this.forceProxyInLocal()) {
+      const localBase = (environment.apiBaseUrl || "/api").trim();
+      const normalized = localBase.endsWith("/") ? localBase.slice(0, -1) : localBase;
+      return `${normalized}${path}`;
+    }
+    return this.url(path);
+  }
+
+  private googleAuthUrl(path: string) {
+    const base = (environment.apiBaseUrl || "/api").trim();
+    const normalized = base.endsWith("/") ? base.slice(0, -1) : base;
+    return `${normalized}${path}`;
   }
 
   // Auth
@@ -249,7 +556,122 @@ export class ApiService {
   }
 
   startGoogleOAuth() {
-    return this.http.get<{ url: string }>(this.url(endpoints.auth.googleStart)).pipe(catchError(this.handleError));
+    return this.http
+      .get<{ url: string }>(this.googleAuthUrl(endpoints.auth.googleStart))
+      .pipe(catchError(this.handleError));
+  }
+
+  getGoogleAuthStatus() {
+    return this.http
+      .get<GoogleAuthStatusDto>(this.googleAuthUrl(endpoints.auth.googleStatus))
+      .pipe(catchError(this.handleError));
+  }
+
+  disconnectGoogleAuth() {
+    return this.http
+      .post<{ ok: true }>(this.googleAuthUrl(endpoints.auth.googleDisconnect), {})
+      .pipe(catchError(this.handleError));
+  }
+
+  googleAuthStartPath() {
+    return this.googleAuthUrl(endpoints.auth.googleStart);
+  }
+
+  // Contacts
+  listContacts() {
+    return this.http
+      .get<ContactDto[]>(this.url(endpoints.contacts.root))
+      .pipe(catchError(this.handleError));
+  }
+
+  createContact(payload: CreateContactRequestDto) {
+    return this.http
+      .post<ContactDto>(this.url(endpoints.contacts.root), payload)
+      .pipe(catchError(this.handleError));
+  }
+
+  updateContact(id: string, payload: UpdateContactRequestDto) {
+    return this.http
+      .patch<ContactDto>(this.url(endpoints.contacts.item(id)), payload)
+      .pipe(catchError(this.handleError));
+  }
+
+  deleteContact(id: string) {
+    return this.http
+      .delete<{ ok: true }>(this.url(endpoints.contacts.item(id)))
+      .pipe(catchError(this.handleError));
+  }
+
+  startGoogleContactsOAuth() {
+    return this.http
+      .get<{ url: string }>(this.url(endpoints.contacts.googleStart))
+      .pipe(catchError(this.handleError));
+  }
+
+  getGoogleContactsStatus() {
+    return this.http
+      .get<ContactsGoogleStatusDto>(this.url(endpoints.contacts.googleStatus))
+      .pipe(catchError(this.handleError));
+  }
+
+  syncGoogleContacts() {
+    return this.http
+      .post<ContactsGoogleSyncDto>(this.url(endpoints.contacts.googleSync), {})
+      .pipe(catchError(this.handleError));
+  }
+
+  disconnectGoogleContacts() {
+    return this.http
+      .post<{ ok: true }>(this.url(endpoints.contacts.googleDisconnect), {})
+      .pipe(catchError(this.handleError));
+  }
+
+  // Files (NAS-like)
+  listUserFiles(path = "") {
+    let httpParams = new HttpParams();
+    if (path) {
+      httpParams = httpParams.set("path", path);
+    }
+    return this.http
+      .get<FileListResponse>(this.url(endpoints.files.list), { params: httpParams })
+      .pipe(catchError(this.handleError));
+  }
+
+  uploadUserFile(file: File, path?: string) {
+    const form = new FormData();
+    form.append("file", file);
+    if (path) {
+      form.append("path", path);
+    }
+    return this.http
+      .post<UploadResponse>(this.url(endpoints.files.upload), form, { observe: "events", reportProgress: true })
+      .pipe(catchError(this.handleError));
+  }
+
+  createUserFolder(payload: CreateUserFolderRequestDto) {
+    return this.http
+      .post<UploadResponse>(this.url(endpoints.files.folders), payload)
+      .pipe(catchError(this.handleError));
+  }
+
+  deleteUserFilePath(payload: DeleteUserFileRequestDto) {
+    const httpParams = new HttpParams().set("path", payload.path);
+    return this.http
+      .delete<UploadResponse>(this.url(endpoints.files.delete), { params: httpParams })
+      .pipe(catchError(this.handleError));
+  }
+
+  moveUserFile(payload: MoveFileRequest) {
+    return this.http
+      .put<UploadResponse>(this.url(endpoints.files.move), payload)
+      .pipe(catchError(this.handleError));
+  }
+
+  downloadUserFile(path: string) {
+    const httpParams = new HttpParams().set("path", path);
+    return this.http
+      .get(this.url(endpoints.files.download), { responseType: "blob", observe: "response", params: httpParams })
+      .pipe(catchError(this.handleError));
   }
 
 
@@ -273,27 +695,86 @@ export class ApiService {
       .pipe(catchError(this.handleError));
   }
 
+  listStorageDisks() {
+    return this.http
+      .get<StorageDiskDto[]>(this.url(endpoints.storage.disks))
+      .pipe(catchError(this.handleError));
+  }
+
   listStorageEntries(volumeId: string, path?: string) {
-    let httpParams = new HttpParams().set("volumeId", volumeId);
+    let httpParams = new HttpParams().set("diskId", volumeId);
     if (path) {
       httpParams = httpParams.set("path", path);
     }
     return this.http
-      .get<{ items: StorageEntryDto[] }>(this.url(endpoints.storage.tree), { params: httpParams })
+      .get<{ diskId: string; path: string; items: StorageEntryDto[] }>(this.url(endpoints.storage.tree), { params: httpParams })
       .pipe(catchError(this.handleError));
   }
 
   storageFileUrl(volumeId: string, path: string, download?: boolean) {
-    let httpParams = new HttpParams().set("volumeId", volumeId).set("path", path);
+    let httpParams = new HttpParams().set("diskId", volumeId).set("path", path);
     if (download) {
       httpParams = httpParams.set("download", "1");
     }
     return `${this.url(endpoints.storage.file)}?${httpParams.toString()}`;
   }
 
+  storageDownloadUrl(volumeId: string, path: string) {
+    const httpParams = new HttpParams().set("diskId", volumeId).set("path", path);
+    return `${this.url(endpoints.storage.download)}?${httpParams.toString()}`;
+  }
+
+  uploadStorageFiles(volumeId: string, files: File[], path?: string): Observable<HttpEvent<{ ok: true; uploaded: StorageUploadItemDto[] }>> {
+    const formData = new FormData();
+    formData.append("diskId", volumeId);
+    if (path) {
+      formData.append("path", path);
+    }
+    files.forEach((file) => formData.append("files", file, file.webkitRelativePath || file.name));
+
+    return this.http.post<{ ok: true; uploaded: StorageUploadItemDto[] }>(this.url(endpoints.storage.upload), formData, {
+      reportProgress: true,
+      observe: "events"
+    }).pipe(catchError(this.handleError));
+  }
+
+  createStorageFolder(payload: { volumeId: string; parentPath?: string; name?: string; path?: string }) {
+    return this.http
+      .post<{ ok: true; path: string }>(this.url(endpoints.storage.folders), {
+        diskId: payload.volumeId,
+        parentPath: payload.parentPath,
+        name: payload.name,
+        path: payload.path
+      })
+      .pipe(catchError(this.handleError));
+  }
+
+  deleteStorageItem(payload: { volumeId: string; path: string }) {
+    return this.http.request<{ ok: true; path: string }>("delete", this.url(endpoints.storage.item), {
+      body: {
+        diskId: payload.volumeId,
+        path: payload.path
+      }
+    }).pipe(catchError(this.handleError));
+  }
+
+  moveStorageItem(payload: { volumeId: string; from: string; to: string }) {
+    return this.http
+      .put<{ ok: true; path: string }>(this.url(endpoints.storage.move), {
+        diskId: payload.volumeId,
+        from: payload.from,
+        to: payload.to
+      })
+      .pipe(catchError(this.handleError));
+  }
+
   ensureStorageTarget(payload: { volumeId: string; path: string; type: "file" | "folder" }) {
     return this.http
-      .post<StorageTargetResponseDto>(this.url(endpoints.storage.ensureTarget), payload)
+      .post<StorageTargetResponseDto>(this.url(endpoints.storage.ensureTarget), {
+        diskId: payload.volumeId,
+        path: payload.path,
+        type: payload.type
+      })
       .pipe(catchError(this.handleError));
   }
 
@@ -576,19 +1057,106 @@ export class ApiService {
   // Monitoring
   getMonitoringSummary() {
     return this.http
-      .get<MonitoringSummaryDto>(this.url(endpoints.monitoring.summary))
+      .get<MonitoringSummaryDto>(this.monitoringUrl(endpoints.monitoring.summary))
+      .pipe(catchError(this.handleError));
+  }
+
+  getMonitoringDisks() {
+    return this.http
+      .get<MonitoringDisksResponseDto>(this.monitoringUrl(endpoints.monitoring.disks))
+      .pipe(catchError(this.handleError));
+  }
+
+  getMonitoringNetwork() {
+    return this.http
+      .get<MonitoringNetworkResponseDto>(this.monitoringUrl(endpoints.monitoring.network))
+      .pipe(catchError(this.handleError));
+  }
+
+  getMonitoringHealth() {
+    return this.http
+      .get<MonitoringHealthResponseDto>(this.monitoringUrl(endpoints.monitoring.health))
+      .pipe(catchError(this.handleError));
+  }
+
+  getWeather(params: { city?: string; country?: string; q?: string } = {}) {
+    let httpParams = new HttpParams();
+    if (params.q) httpParams = httpParams.set("q", params.q);
+    if (params.city) httpParams = httpParams.set("city", params.city);
+    if (params.country) httpParams = httpParams.set("country", params.country);
+    return this.http
+      .get<WeatherResponseDto>(this.monitoringUrl(endpoints.weather.root), { params: httpParams })
+      .pipe(catchError(this.handleError));
+  }
+
+  getPublicContactInfo() {
+    return this.http
+      .get<PublicContactInfoDto>(this.url(endpoints.public.contact))
+      .pipe(catchError(this.handleError));
+  }
+
+  submitPublicContact(payload: PublicContactSubmitDto) {
+    return this.http
+      .post<{ ok: true; stored: boolean; delivered: boolean }>(this.url(endpoints.public.contact), payload)
       .pipe(catchError(this.handleError));
   }
 
   updateMonitoringPort(id: string, payload: Partial<MonitoringPortDto>) {
     return this.http
-      .patch<MonitoringPortDto>(this.url(endpoints.monitoring.port(id)), payload)
+      .patch<MonitoringPortDto>(this.monitoringUrl(endpoints.monitoring.port(id)), payload)
       .pipe(catchError(this.handleError));
   }
 
   // Calendar
   listEvents() {
     return this.http.get<CalendarEventDto[]>(this.url(endpoints.calendar.root)).pipe(catchError(this.handleError));
+  }
+
+  listGoogleCalendars() {
+    return this.http
+      .get<{ connected: true; items: GoogleCalendarDto[] }>(this.url(endpoints.googleCalendar.list))
+      .pipe(catchError(this.handleError));
+  }
+
+  listGoogleDriveFiles(folderId = "root") {
+    const params = new HttpParams().set("folderId", folderId);
+    return this.http
+      .get<GoogleDriveFileDto[]>(this.url(endpoints.googleDrive.files), { params })
+      .pipe(catchError(this.handleError));
+  }
+
+  listGooglePeopleContacts(max = 50) {
+    const params = new HttpParams().set("max", String(max));
+    return this.http
+      .get<GooglePeopleContactDto[]>(this.url(endpoints.googlePeople.contacts), { params })
+      .pipe(catchError(this.handleError));
+  }
+
+  listGoogleCalendarEvents(params: { calendarId?: string; timeMin?: string; timeMax?: string; maxResults?: number } = {}) {
+    let httpParams = new HttpParams();
+    Object.entries(params).forEach(([key, value]) => {
+      if (value !== undefined && value !== null && value !== "") {
+        httpParams = httpParams.set(key, String(value));
+      }
+    });
+    return this.http
+      .get<{ connected: true; items: GoogleCalendarEventDto[] }>(this.url(endpoints.googleCalendar.events), { params: httpParams })
+      .pipe(catchError(this.handleError));
+  }
+
+  createGoogleCalendarEvent(payload: {
+    calendarId?: string;
+    summary: string;
+    description?: string;
+    location?: string;
+    start: string;
+    end: string;
+    timeZone?: string;
+    allDay?: boolean;
+  }) {
+    return this.http
+      .post<GoogleCalendarEventDto>(this.url(endpoints.googleCalendar.events), payload)
+      .pipe(catchError(this.handleError));
   }
 
   createEvent(payload: CalendarEventDto) {
@@ -804,6 +1372,30 @@ export class ApiService {
       .pipe(catchError(this.handleError));
   }
 
+  listGoogleGmailMessages(params: { label?: string; pageToken?: string; q?: string; max?: number } = {}) {
+    let httpParams = new HttpParams();
+    Object.entries(params).forEach(([key, value]) => {
+      if (value !== undefined && value !== null && value !== "") httpParams = httpParams.set(key, String(value));
+    });
+    return this.http
+      .get<GmailListResponseDto>(this.url(endpoints.googleGmail.messages), { params: httpParams })
+      .pipe(catchError(this.handleError));
+  }
+
+  getGoogleGmailMessage(id: string) {
+    return this.http
+      .get<GmailMessageDto>(this.url(endpoints.googleGmail.message(id)))
+      .pipe(catchError(this.handleError));
+  }
+
+  sendGoogleGmail(payload: Record<string, unknown>) {
+    return this.http
+      .post(this.url(endpoints.googleGmail.send), payload, {
+        headers: this.mailHeaders()
+      })
+      .pipe(catchError(this.handleError));
+  }
+
   getGmailThread(threadId: string) {
     return this.http.get<GmailThreadDto>(this.url(endpoints.mail.thread(threadId))).pipe(catchError(this.handleError));
   }
@@ -888,23 +1480,84 @@ export class ApiService {
 
   // CV
   listCv() {
-    return this.http.get<CvDto[]>(this.url(endpoints.cv.root)).pipe(catchError(this.handleError));
+    return this.http
+      .get<CvDto>(this.url(endpoints.cv.me))
+      .pipe(
+        map((item) => [item]),
+        catchError(this.handleError)
+      );
   }
 
   getCv(id: string) {
-    return this.http.get<CvDto>(this.url(endpoints.cv.item(id))).pipe(catchError(this.handleError));
+    return this.http.get<CvDto>(this.url(endpoints.cv.me)).pipe(catchError(this.handleError));
   }
 
-  createCv(payload: CvDto) {
-    return this.http.post<CvDto>(this.url(endpoints.cv.root), payload).pipe(catchError(this.handleError));
+  createCv(payload: UpdateCvRequestDto) {
+    return this.http.patch<CvDto>(this.url(endpoints.cv.me), payload).pipe(catchError(this.handleError));
   }
 
   updateCv(id: string, payload: UpdateCvRequestDto) {
-    return this.http.patch<CvDto>(this.url(endpoints.cv.item(id)), payload).pipe(catchError(this.handleError));
+    return this.http.patch<CvDto>(this.url(endpoints.cv.me), payload).pipe(catchError(this.handleError));
   }
 
-  getPublicCv(id: string) {
+  getCvMe() {
+    return this.http.get<CvDto>(this.url(endpoints.cv.me)).pipe(catchError(this.handleError));
+  }
+
+  updateCvMe(payload: UpdateCvRequestDto) {
+    return this.http.patch<CvDto>(this.url(endpoints.cv.me), payload).pipe(catchError(this.handleError));
+  }
+
+  importCvOrcid(payload: { orcidId?: string }) {
+    return this.http.post<CvDto>(this.url(endpoints.cv.importOrcid), payload).pipe(catchError(this.handleError));
+  }
+
+  importCvLinkedin(payload: Record<string, unknown>) {
+    return this.http.post<CvDto>(this.url(endpoints.cv.importLinkedin), payload).pipe(catchError(this.handleError));
+  }
+
+  importCvResearchGate(payload: Record<string, unknown>) {
+    return this.http
+      .post<CvDto>(this.url(endpoints.cv.importResearchGate), payload)
+      .pipe(catchError(this.handleError));
+  }
+
+  refreshCv() {
+    return this.http.post<CvDto>(this.url(endpoints.cv.refresh), {}).pipe(catchError(this.handleError));
+  }
+
+  getPublicCv(slug: string) {
+    return this.http.get<CvDto>(this.url(endpoints.cv.publicBySlug(slug))).pipe(catchError(this.handleError));
+  }
+
+  getLegacyPublicCv(id: string) {
     return this.http.get<CvDto>(this.url(endpoints.cv.publicItem(id))).pipe(catchError(this.handleError));
+  }
+
+  getPublicOrcidWorks(orcidId?: string) {
+    const params = orcidId ? new HttpParams().set("orcid", orcidId) : undefined;
+    return this.http
+      .get<OrcidPublicWorksResponseDto>(this.url(endpoints.public.orcidWorks), { params })
+      .pipe(catchError(this.handleError));
+  }
+
+  getPublicOrcidProfile(orcidId?: string) {
+    const params = orcidId ? new HttpParams().set("orcid", orcidId) : undefined;
+    return this.http
+      .get<OrcidPublicProfileResponseDto>(this.url(endpoints.public.orcidProfile), { params })
+      .pipe(catchError(this.handleError));
+  }
+
+  getCvGithubData() {
+    return this.http.get<CvGithubResponseDto>(this.url(endpoints.cv.github)).pipe(catchError(this.handleError));
+  }
+
+  getCvHalData() {
+    return this.http.get<CvHalResponseDto>(this.url(endpoints.cv.hal)).pipe(catchError(this.handleError));
+  }
+
+  getCvThesisData() {
+    return this.http.get<CvThesisResponseDto>(this.url(endpoints.cv.thesis)).pipe(catchError(this.handleError));
   }
 
   private mailHeaders() {
@@ -1012,6 +1665,13 @@ export class ApiService {
 
 
   private handleError = (error: HttpErrorResponse) => {
+    const apiCode =
+      (typeof error.error?.error === "string" && error.error.error) ||
+      (typeof error.error?.code === "string" && error.error.code) ||
+      "";
+    if (apiCode) {
+      return throwError(() => new Error(apiCode));
+    }
     if (error.status === 0) {
       return throwError(() => new Error(this.i18n.t("error.network")));
     }
