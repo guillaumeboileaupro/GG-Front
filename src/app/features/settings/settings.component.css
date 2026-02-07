@@ -1,32 +1,54 @@
 .settings-page {
   --settings-bg: var(--bg);
-  --settings-panel: var(--card);
-  --settings-surface: var(--surface);
-  --settings-border: var(--border);
+  --settings-panel: color-mix(in srgb, var(--card), black 4%);
+  --settings-surface: color-mix(in srgb, var(--surface), black 6%);
+  --settings-border: color-mix(in srgb, var(--border), white 8%);
+  --settings-border-strong: color-mix(in srgb, var(--border), var(--accent) 42%);
   --settings-text: var(--text);
-  --settings-muted: var(--muted);
+  --settings-muted: color-mix(in srgb, var(--muted), white 10%);
   --settings-accent: var(--accent);
-  padding: 18px 0 40px;
+  --settings-radius-s: 10px;
+  --settings-radius-m: 14px;
+  --settings-radius-l: 18px;
+  --settings-shadow-sm: 0 6px 20px rgba(0, 0, 0, 0.16);
+  --settings-shadow-md: 0 12px 30px rgba(0, 0, 0, 0.2);
+  padding: 20px 0 40px;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 24px;
   color: var(--settings-text);
 }
 
+.settings-header {
+  border: 1px solid var(--settings-border);
+  border-radius: var(--settings-radius-l);
+  background: linear-gradient(
+      120deg,
+      color-mix(in srgb, var(--settings-accent), transparent 92%),
+      transparent 48%
+    ),
+    var(--settings-panel);
+  box-shadow: var(--settings-shadow-sm);
+  padding: 20px 22px;
+}
+
 .settings-header h2 {
-  margin: 0 0 4px;
+  margin: 0 0 6px;
+  font-size: clamp(1.35rem, 1.7vw, 1.7rem);
+  letter-spacing: 0.01em;
 }
 
 .settings-header p {
   margin: 0;
   color: var(--settings-muted);
-  font-size: 13px;
+  font-size: 14px;
+  line-height: 1.5;
 }
 
 .settings-layout {
   display: grid;
-  grid-template-columns: 220px 1fr;
-  gap: 22px;
+  grid-template-columns: minmax(220px, 250px) minmax(0, 1fr);
+  gap: 18px;
   align-items: start;
 }
 
@@ -34,33 +56,51 @@
   display: grid;
   gap: 8px;
   border: 1px solid var(--settings-border);
-  border-radius: 14px;
+  border-radius: var(--settings-radius-m);
   padding: 10px;
   background: var(--settings-panel);
+  box-shadow: var(--settings-shadow-sm);
+  position: sticky;
+  top: 14px;
 }
 
 .menu-item {
   border: 1px solid transparent;
-  border-radius: 10px;
+  border-radius: var(--settings-radius-s);
   background: transparent;
   color: var(--settings-text);
   padding: 10px 12px;
   cursor: pointer;
   text-align: left;
   font-size: 14px;
+  font-weight: 500;
+  transition: border-color 120ms ease, background 120ms ease, transform 120ms ease;
+}
+
+.menu-item:hover {
+  border-color: var(--settings-border);
+  background: var(--settings-surface);
 }
 
 .menu-item.active {
-  border-color: var(--settings-accent);
+  border-color: var(--settings-border-strong);
   color: var(--settings-text);
-  background: var(--accent-soft);
+  background: color-mix(in srgb, var(--settings-accent), transparent 84%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--settings-accent), transparent 62%);
+}
+
+.menu-item:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--settings-accent), white 14%);
+  outline-offset: 2px;
 }
 
 .settings-content {
   border: 1px solid var(--settings-border);
-  border-radius: 16px;
+  border-radius: var(--settings-radius-l);
   padding: 20px;
   background: var(--settings-panel);
+  box-shadow: var(--settings-shadow-md);
+  min-height: 520px;
 }
 
 .settings-page .btn {
@@ -68,10 +108,31 @@
 }
 
 @media (max-width: 900px) {
+  .settings-header {
+    padding: 16px;
+  }
+
   .settings-layout {
     grid-template-columns: 1fr;
+    gap: 12px;
   }
+
   .settings-menu {
-    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    position: static;
+  }
+
+  .menu-item {
+    text-align: center;
+  }
+}
+
+@media (max-width: 620px) {
+  .settings-menu {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .settings-content {
+    padding: 14px;
   }
 }

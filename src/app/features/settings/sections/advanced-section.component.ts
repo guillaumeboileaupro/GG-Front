@@ -11,173 +11,22 @@ import { I18nService } from "../../../core/utils/i18n.service";
   selector: "app-settings-advanced",
   standalone: true,
   imports: [CommonModule, FormsModule],
-  templateUrl: './advanced-section.component.html',
-  styles: [
-    `
-      .section {
-        display: flex;
-        flex-direction: column;
-        gap: 16px;
-      }
-      .muted {
-        color: var(--settings-muted);
-        font-size: 13px;
-        margin: 0;
-      }
-      .field-grid {
-        display: grid;
-        gap: 12px;
-        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      }
-      label span {
-        display: block;
-        font-size: 12px;
-        color: var(--settings-muted);
-        margin-bottom: 6px;
-      }
-      select {
-        width: 100%;
-        border-radius: 10px;
-        border: 1px solid var(--settings-border);
-        background: var(--settings-surface);
-        color: var(--settings-text);
-        padding: 10px 12px;
-      }
-      .actions {
-        display: flex;
-        gap: 12px;
-        flex-wrap: wrap;
-      }
-      .modal {
-        position: fixed;
-        inset: 0;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        z-index: 60;
-      }
-      .modal-backdrop {
-        position: absolute;
-        inset: 0;
-        background: var(--overlay);
-      }
-      .modal-card {
-        position: relative;
-        background: var(--settings-panel);
-        border-radius: 14px;
-        border: 1px solid var(--settings-border);
-        padding: 18px;
-        width: min(440px, 90vw);
-        z-index: 1;
-      }
-      .modal-actions {
-        display: flex;
-        justify-content: flex-end;
-        gap: 8px;
-        margin-top: 16px;
-      }
-      .preview {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        color: var(--settings-muted);
-        font-size: 12px;
-      }
-      .preview-label {
-        font-weight: 600;
-      }
-      .troubleshoot {
-        margin-top: 10px;
-        border-top: 1px solid var(--settings-border);
-        padding-top: 16px;
-        display: flex;
-        flex-direction: column;
-        gap: 12px;
-      }
-      .trouble-head {
-        display: flex;
-        justify-content: space-between;
-        gap: 12px;
-        flex-wrap: wrap;
-      }
-      .trouble-title {
-        font-weight: 600;
-        margin-bottom: 2px;
-      }
-      .trouble-actions {
-        display: flex;
-        gap: 8px;
-        flex-wrap: wrap;
-      }
-      .trouble-actions .btn[disabled] {
-        opacity: 0.6;
-        cursor: not-allowed;
-      }
-      .trouble-cmd {
-        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-        font-size: 12px;
-        padding: 8px 10px;
-        border-radius: 10px;
-        border: 1px dashed var(--settings-border);
-        background: var(--settings-panel);
-        color: var(--settings-text);
-      }
-      .api-check {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        padding: 10px 12px;
-        border-radius: 12px;
-        border: 1px solid var(--settings-border);
-        background: var(--settings-surface);
-      }
-      .api-check .label {
-        font-weight: 600;
-        font-size: 12px;
-      }
-      .report {
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
-      }
-      textarea {
-        width: 100%;
-        border-radius: 10px;
-        border: 1px solid var(--settings-border);
-        background: var(--settings-surface);
-        color: var(--settings-text);
-        padding: 10px 12px;
-        resize: vertical;
-      }
-      .report-list {
-        display: grid;
-        gap: 10px;
-      }
-      .report-section {
-        border: 1px solid var(--settings-border);
-        background: var(--settings-panel);
-        border-radius: 10px;
-        padding: 10px 12px;
-      }
-      .report-title {
-        font-weight: 600;
-        margin-bottom: 6px;
-      }
-      pre {
-        margin: 0;
-        font-size: 11px;
-        white-space: pre;
-        overflow-x: auto;
-        color: var(--settings-text);
-      }
-      .error {
-        color: var(--danger);
-      }
-    `
-  ]
+  templateUrl: "./advanced-section.component.html",
+  styleUrls: ["./advanced-section.component.css"]
 })
 export class AdvancedSectionComponent {
+  navItems = [
+    { id: "general", labelKey: "settings.advanced.nav.general" },
+    { id: "storage", labelKey: "settings.advanced.nav.storage" },
+    { id: "security", labelKey: "settings.advanced.nav.security" },
+    { id: "monitoring", labelKey: "settings.advanced.nav.monitoring" },
+    { id: "notifications", labelKey: "settings.advanced.nav.notifications" },
+    { id: "integrations", labelKey: "settings.advanced.nav.integrations" },
+    { id: "developer", labelKey: "settings.advanced.nav.developer" },
+    { id: "danger", labelKey: "settings.advanced.nav.danger" }
+  ] as const;
+  activeNavId: (typeof this.navItems)[number]["id"] = "general";
+  mobileNavId: (typeof this.navItems)[number]["id"] = "general";
   language = this.settings.snapshot.advanced.language;
   timezone = this.settings.snapshot.advanced.timezone;
   dateFormat: DateFormat = this.settings.snapshot.advanced.dateFormat;
@@ -192,30 +41,79 @@ export class AdvancedSectionComponent {
   healthError = "";
   doctorLoading = false;
   doctorError = "";
+  preferencesSaving = false;
+  private savingTimer: ReturnType<typeof setTimeout> | null = null;
   doctorMeta: { ok: boolean; exitCode: number; durationMs: number } | null = null;
 
   constructor(private settings: SettingsService, private http: HttpClient, public i18n: I18nService) {}
 
+  get preferencesDirty() {
+    const advanced = this.settings.snapshot.advanced;
+    return (
+      this.language !== advanced.language ||
+      this.timezone !== advanced.timezone ||
+      this.dateFormat !== advanced.dateFormat
+    );
+  }
+
+  selectNav(navId: (typeof this.navItems)[number]["id"]) {
+    this.activeNavId = navId;
+    this.mobileNavId = navId;
+    this.scrollToSection(navId);
+  }
+
+  onMobileNavChange(navId: string) {
+    const entry = this.navItems.find((item) => item.id === navId);
+    if (!entry) return;
+    this.selectNav(entry.id);
+  }
+
+  saveAllPreferences() {
+    const changedLanguage = this.language !== this.settings.snapshot.advanced.language;
+    const changedTimezone = this.timezone !== this.settings.snapshot.advanced.timezone;
+    const changedDateFormat = this.dateFormat !== this.settings.snapshot.advanced.dateFormat;
+
+    if (changedLanguage) this.settings.setLanguage(this.language);
+    if (changedTimezone) this.settings.setTimezone(this.timezone);
+    if (changedDateFormat) this.settings.setDateFormat(this.dateFormat);
+
+    if (changedLanguage || changedTimezone || changedDateFormat) {
+      this.refreshPreview();
+      this.showSaveFeedback(this.i18n.t("settings.status.updated"));
+      return;
+    }
+    this.setStatus(this.i18n.t("settings.advanced.status.noChanges"));
+  }
+
   saveLanguage() {
-    this.settings.setLanguage(this.language);
+    if (this.language !== this.settings.snapshot.advanced.language) {
+      this.settings.setLanguage(this.language);
+      this.showSaveFeedback(this.i18n.t("settings.status.updated"));
+    }
     this.refreshPreview();
-    this.setStatus(this.i18n.t("settings.status.updated"));
   }
 
   saveTimezone() {
-    this.settings.setTimezone(this.timezone);
+    if (this.timezone !== this.settings.snapshot.advanced.timezone) {
+      this.settings.setTimezone(this.timezone);
+      this.showSaveFeedback(this.i18n.t("settings.status.updated"));
+    }
     this.refreshPreview();
-    this.setStatus(this.i18n.t("settings.status.updated"));
   }
 
   saveDateFormat() {
-    this.settings.setDateFormat(this.dateFormat);
+    if (this.dateFormat !== this.settings.snapshot.advanced.dateFormat) {
+      this.settings.setDateFormat(this.dateFormat);
+      this.showSaveFeedback(this.i18n.t("settings.status.updated"));
+    }
     this.refreshPreview();
-    this.setStatus(this.i18n.t("settings.status.updated"));
   }
 
   resetUi() {
     this.settings.resetUi();
+    this.language = this.settings.snapshot.advanced.language;
+    this.timezone = this.settings.snapshot.advanced.timezone;
+    this.dateFormat = this.settings.snapshot.advanced.dateFormat;
     this.refreshPreview();
     this.setStatus(this.i18n.t("settings.advanced.status.resetUi"));
   }
@@ -335,6 +233,25 @@ export class AdvancedSectionComponent {
         this.healthError = this.i18n.t("settings.advanced.error.apiUnavailable");
       }
     });
+  }
+
+  private scrollToSection(sectionId: string) {
+    if (typeof document === "undefined") return;
+    const target = document.getElementById(`advanced-${sectionId}`);
+    if (!target) return;
+    target.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  private showSaveFeedback(message: string) {
+    this.preferencesSaving = true;
+    if (this.savingTimer) {
+      clearTimeout(this.savingTimer);
+      this.savingTimer = null;
+    }
+    this.setStatus(message);
+    this.savingTimer = setTimeout(() => {
+      this.preferencesSaving = false;
+    }, 650);
   }
 
   private setStatus(message: string) {

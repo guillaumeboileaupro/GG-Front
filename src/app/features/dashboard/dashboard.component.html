@@ -1,41 +1,23 @@
 <section class="home">
   <div class="home-container">
-    <div class="home-main">
-      <app-weather-card></app-weather-card>
-
-      <div class="drive-tree-panel">
-        <drive-tree></drive-tree>
+    <header class="home-hero card">
+      <div class="hero-copy">
+        <p class="hero-kicker">{{ i18n.t("dashboard.page.kicker") }}</p>
+        <h1>{{ i18n.t("dashboard.page.title") }}</h1>
+        <p class="hero-subtitle">{{ i18n.t("dashboard.page.subtitle") }}</p>
       </div>
+      <button class="btn primary" type="button" (click)="loadSuggested()" [disabled]="loading">
+        {{ loading ? i18n.t("common.loading") : i18n.t("dashboard.page.primaryAction") }}
+      </button>
+    </header>
 
-      <div class="volumes-panel">
-        <div class="panel-header">
-          <div class="panel-title">{{ i18n.t("dashboard.volumes.title") }}</div>
+    <article class="controls card">
+      <div class="controls-head">
+        <div>
+          <h2>{{ i18n.t("dashboard.controls.title") }}</h2>
+          <p>{{ i18n.t("dashboard.controls.subtitle") }}</p>
         </div>
-        <div class="volumes-loading" *ngIf="volumesLoading">{{ i18n.t("common.loading") }}</div>
-        <div class="volumes-error" *ngIf="volumesError">
-          <span>{{ volumesError }}</span>
-          <button class="btn ghost" (click)="loadVolumesUsage()">{{ i18n.t("common.retry") }}</button>
-        </div>
-        <div class="volumes-list" *ngIf="!volumesLoading && volumes.length">
-          <div class="volume-card" *ngFor="let volume of volumes">
-            <div class="volume-header">
-              <div class="volume-name">{{ volume.label }}</div>
-              <span class="volume-default" *ngIf="volume.isDefault">{{ i18n.t("drive.volume.default") }}</span>
-            </div>
-            <div class="volume-mount">{{ volume.mountPath }}</div>
-            <div class="volume-usage">
-              <div class="usage-line">
-                <span>{{ usageLine(volume) }}</span>
-                <span>{{ formatPercent(volume.percent) }}</span>
-              </div>
-              <ui-progress [value]="volume.percent ?? 0"></ui-progress>
-              <div class="usage-sub">{{ freeLine(volume) }}</div>
-            </div>
-          </div>
-        </div>
-        <div class="volumes-empty" *ngIf="!volumesLoading && !volumesError && !volumes.length">
-          {{ i18n.t("dashboard.volumes.empty") }}
-        </div>
+        <button class="btn ghost" type="button" (click)="loadVolumesUsage()">{{ i18n.t("common.retry") }}</button>
       </div>
 
       <div class="drive-search">
@@ -94,21 +76,74 @@
           </ui-menu>
         </div>
       </div>
+    </article>
 
-      <div class="banner" *ngIf="errorFriendly">
-        <div class="banner-main">
-          <div class="banner-title">{{ errorFriendly }}</div>
+    <section class="home-main-grid">
+      <app-weather-card></app-weather-card>
+
+      <article class="volumes-panel card">
+        <div class="panel-header">
+          <div>
+            <h2>{{ i18n.t("dashboard.volumes.title") }}</h2>
+            <p>{{ i18n.t("dashboard.volumes.subtitle") }}</p>
+          </div>
         </div>
-        <div class="banner-actions">
-          <button class="btn ghost" (click)="loadSuggested()">{{ i18n.t("common.retry") }}</button>
+        <div class="volumes-loading" *ngIf="volumesLoading">{{ i18n.t("common.loading") }}</div>
+        <div class="volumes-error" *ngIf="volumesError">
+          <span>{{ volumesError }}</span>
+          <button class="btn ghost" (click)="loadVolumesUsage()">{{ i18n.t("common.retry") }}</button>
+        </div>
+        <div class="volumes-list" *ngIf="!volumesLoading && volumes.length">
+          <div class="volume-card" *ngFor="let volume of volumes">
+            <div class="volume-header">
+              <div class="volume-name">{{ volume.label }}</div>
+              <span class="volume-default" *ngIf="volume.isDefault">{{ i18n.t("drive.volume.default") }}</span>
+            </div>
+            <div class="volume-mount">{{ volume.mountPath }}</div>
+            <div class="volume-usage">
+              <div class="usage-line">
+                <span>{{ usageLine(volume) }}</span>
+                <span>{{ formatPercent(volume.percent) }}</span>
+              </div>
+              <ui-progress [value]="volume.percent ?? 0"></ui-progress>
+              <div class="usage-sub">{{ freeLine(volume) }}</div>
+            </div>
+          </div>
+        </div>
+        <div class="volumes-empty" *ngIf="!volumesLoading && !volumesError && !volumes.length">
+          {{ i18n.t("dashboard.volumes.empty") }}
+        </div>
+      </article>
+    </section>
+
+    <article class="drive-tree-panel card">
+      <div class="panel-header">
+        <div>
+          <h2>{{ i18n.t("dashboard.tree.title") }}</h2>
+          <p>{{ i18n.t("dashboard.tree.subtitle") }}</p>
+        </div>
+      </div>
+      <drive-tree></drive-tree>
+    </article>
+
+    <div class="banner card" *ngIf="errorFriendly">
+      <div class="banner-main">
+        <div class="banner-title">{{ errorFriendly }}</div>
+      </div>
+      <div class="banner-actions">
+        <button class="btn ghost" (click)="loadSuggested()">{{ i18n.t("common.retry") }}</button>
+      </div>
+    </div>
+
+    <section class="suggested card">
+      <div class="suggested-header">
+        <div>
+          <h2>{{ i18n.t("dashboard.suggested.title") }}</h2>
+          <p>{{ i18n.t("dashboard.suggested.subtitle") }}</p>
         </div>
       </div>
 
-      <section class="suggested">
-        <div class="suggested-header">
-          <h3>{{ i18n.t("dashboard.suggested.title") }}</h3>
-        </div>
-
+      <div class="table-wrap">
         <table class="suggested-table">
           <thead>
             <tr>
@@ -150,11 +185,11 @@
             </tr>
           </tbody>
         </table>
+      </div>
 
-        <div class="table-footer">
-          <button class="btn ghost" (click)="loadSuggested()">{{ i18n.t("common.viewMore") }}</button>
-        </div>
-      </section>
-    </div>
+      <div class="table-footer">
+        <button class="btn ghost" (click)="loadSuggested()">{{ i18n.t("common.viewMore") }}</button>
+      </div>
+    </section>
   </div>
 </section>
