@@ -59,6 +59,27 @@
   </div>
 
   <div class="lang-switcher">
+    <div class="theme-switcher" role="group" [attr.aria-label]="i18n.t('settings.appearance.title')">
+      <button
+        class="theme-btn"
+        [class.active]="isThemeActive('light')"
+        (click)="setTheme('light')"
+        [attr.aria-label]="i18n.t('settings.appearance.theme.light')"
+        [attr.title]="i18n.t('settings.appearance.theme.light')"
+      >
+        <span class="material-symbols-rounded">light_mode</span>
+      </button>
+      <button
+        class="theme-btn"
+        [class.active]="isThemeActive('dark')"
+        (click)="setTheme('dark')"
+        [attr.aria-label]="i18n.t('settings.appearance.theme.dark')"
+        [attr.title]="i18n.t('settings.appearance.theme.dark')"
+      >
+        <span class="material-symbols-rounded">dark_mode</span>
+      </button>
+    </div>
+    <span class="switch-separator" aria-hidden="true"></span>
     <button
       class="lang-btn"
       [class.active]="currentLang === 'fr'"

@@ -33,6 +33,7 @@
   right: 18px;
   bottom: 18px;
   display: inline-flex;
+  align-items: center;
   gap: 8px;
   padding: 8px;
   background: var(--surface);
@@ -40,6 +41,42 @@
   border-radius: 999px;
   box-shadow: var(--shadow);
   z-index: 55;
+}
+
+.theme-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.theme-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+  color: var(--muted);
+}
+
+.theme-btn .material-symbols-rounded {
+  font-size: 18px;
+}
+
+.theme-btn.active {
+  border-color: var(--accent);
+  color: var(--text);
+  box-shadow: 0 0 0 2px rgba(255, 112, 161, 0.25);
+}
+
+.switch-separator {
+  width: 1px;
+  height: 22px;
+  background: var(--border);
+  opacity: 0.75;
 }
 
 .lang-btn {

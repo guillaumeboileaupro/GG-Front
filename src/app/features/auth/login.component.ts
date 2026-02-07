@@ -22,6 +22,7 @@ export class LoginComponent implements OnDestroy {
   registerOpen = false;
   showLoginPassword = false;
   currentLang = "fr";
+  currentTheme = this.settings.snapshot.theme;
   private langSub?: Subscription;
 
   form = this.fb.nonNullable.group({
@@ -49,6 +50,7 @@ export class LoginComponent implements OnDestroy {
     this.currentLang = this.settings.snapshot.advanced.language === "en" ? "en" : "fr";
     this.langSub = this.settings.state$.subscribe((state) => {
       this.currentLang = state.advanced.language === "en" ? "en" : "fr";
+      this.currentTheme = state.theme;
     });
   }
 
@@ -58,6 +60,17 @@ export class LoginComponent implements OnDestroy {
 
   setLang(lang: "fr" | "en") {
     this.settings.setLanguage(lang);
+  }
+
+  setTheme(mode: "light" | "dark") {
+    this.settings.setTheme(mode);
+  }
+
+  isThemeActive(mode: "light" | "dark") {
+    if (this.currentTheme === "system") {
+      return document.documentElement.dataset["theme"] === mode;
+    }
+    return this.currentTheme === mode;
   }
 
   toggleRegister() {

@@ -19,11 +19,13 @@ import { Subscription } from "rxjs";
 export class ShellComponent implements OnDestroy {
   sidebarOpen = this.layout.sidebarOpen;
   currentLang = this.settings.snapshot.advanced.language === "en" ? "en" : "fr";
+  currentTheme = this.settings.snapshot.theme;
   private sub: Subscription;
 
   constructor(private layout: LayoutService, private settings: SettingsService, public i18n: I18nService) {
     this.sub = this.settings.state$.subscribe((state) => {
       this.currentLang = state.advanced.language === "en" ? "en" : "fr";
+      this.currentTheme = state.theme;
     });
   }
 
@@ -33,5 +35,16 @@ export class ShellComponent implements OnDestroy {
 
   setLang(lang: "fr" | "en") {
     this.settings.setLanguage(lang);
+  }
+
+  setTheme(mode: "light" | "dark") {
+    this.settings.setTheme(mode);
+  }
+
+  isThemeActive(mode: "light" | "dark") {
+    if (this.currentTheme === "system") {
+      return document.documentElement.dataset["theme"] === mode;
+    }
+    return this.currentTheme === mode;
   }
 }
