@@ -1,0 +1,84 @@
+<section class="public-contact-page">
+  <header class="hero">
+    <div>
+      <h1>{{ i18n.t("publicContact.title") }}</h1>
+      <p>{{ i18n.t("publicContact.subtitle") }}</p>
+    </div>
+    <nav class="hero-nav" aria-label="Public navigation">
+      <a routerLink="/about">{{ i18n.t("publicAbout.title") }}</a>
+      <a routerLink="/cv">CV</a>
+    </nav>
+  </header>
+
+  <div class="layout">
+    <article class="card contact-card">
+      <h2>{{ i18n.t("publicContact.card.title") }}</h2>
+      <p class="muted">{{ i18n.t("publicContact.card.subtitle") }}</p>
+
+      <div class="loading" *ngIf="infoLoading">{{ i18n.t("common.loading") }}</div>
+      <div class="error" *ngIf="infoError">{{ infoError }}</div>
+
+      <div class="rows" *ngIf="!infoLoading && !infoError">
+        <a class="row" *ngIf="info.email" [href]="'mailto:' + info.email">
+          <span>{{ i18n.t("publicContact.field.email") }}</span>
+          <strong>{{ info.email }}</strong>
+        </a>
+        <div class="row" *ngIf="info.phone">
+          <span>{{ i18n.t("publicContact.field.phone") }}</span>
+          <strong>{{ info.phone }}</strong>
+        </div>
+        <div class="row" *ngIf="info.location">
+          <span>{{ i18n.t("publicContact.field.location") }}</span>
+          <strong>{{ info.location }}</strong>
+        </div>
+        <div class="row" *ngIf="info.availability">
+          <span>{{ i18n.t("publicContact.field.availability") }}</span>
+          <strong>{{ info.availability }}</strong>
+        </div>
+      </div>
+
+      <div class="links" *ngIf="info.github || info.linkedin">
+        <a *ngIf="info.github" [href]="info.github" target="_blank" rel="noreferrer">GitHub</a>
+        <a *ngIf="info.linkedin" [href]="info.linkedin" target="_blank" rel="noreferrer">LinkedIn</a>
+      </div>
+    </article>
+
+    <article class="card form-card">
+      <h2>{{ i18n.t("publicContact.form.title") }}</h2>
+      <p class="muted">{{ i18n.t("publicContact.form.subtitle") }}</p>
+
+      <div class="status success" *ngIf="success">{{ success }}</div>
+      <div class="status error" *ngIf="error">{{ error }}</div>
+
+      <form (ngSubmit)="submit()" novalidate>
+        <label>
+          <span>{{ i18n.t("publicContact.form.name") }}</span>
+          <input type="text" [(ngModel)]="form.name" name="name" [class.invalid]="isNameInvalid" />
+          <small class="error" *ngIf="isNameInvalid">{{ i18n.t("publicContact.validation.name") }}</small>
+        </label>
+
+        <label>
+          <span>{{ i18n.t("publicContact.form.email") }}</span>
+          <input type="email" [(ngModel)]="form.email" name="email" [class.invalid]="isEmailInvalid" />
+          <small class="error" *ngIf="isEmailInvalid">{{ i18n.t("publicContact.validation.email") }}</small>
+        </label>
+
+        <label>
+          <span>{{ i18n.t("publicContact.form.subject") }}</span>
+          <input type="text" [(ngModel)]="form.subject" name="subject" [class.invalid]="isSubjectInvalid" />
+          <small class="error" *ngIf="isSubjectInvalid">{{ i18n.t("publicContact.validation.subject") }}</small>
+        </label>
+
+        <label>
+          <span>{{ i18n.t("publicContact.form.message") }}</span>
+          <textarea rows="6" [(ngModel)]="form.message" name="message" [class.invalid]="isMessageInvalid"></textarea>
+          <small class="error" *ngIf="isMessageInvalid">{{ i18n.t("publicContact.validation.message") }}</small>
+        </label>
+
+        <button class="btn" type="submit" [disabled]="submitting">
+          {{ submitting ? i18n.t("common.loading") : i18n.t("publicContact.form.send") }}
+        </button>
+      </form>
+    </article>
+  </div>
+</section>

@@ -1,0 +1,30 @@
+<section class="public-about-page">
+  <header class="hero">
+    <h1>{{ i18n.t("publicAbout.title") }}</h1>
+    <p>{{ i18n.t("publicAbout.subtitle") }}</p>
+    <div class="hero-actions">
+      <a routerLink="/public/cv" class="btn ghost">{{ i18n.t("publicAbout.action.cv") }}</a>
+      <a routerLink="/contact" class="btn">{{ i18n.t("publicAbout.action.contact") }}</a>
+    </div>
+  </header>
+
+  <article class="card">
+    <h2>{{ i18n.t("publicAbout.section.project") }}</h2>
+    <p>{{ i18n.t("publicAbout.projectText") }}</p>
+  </article>
+
+  <article class="card">
+    <h2>{{ i18n.t("publicAbout.section.features") }}</h2>
+    <ul>
+      <li>{{ i18n.t("publicAbout.feature.files") }}</li>
+      <li>{{ i18n.t("publicAbout.feature.monitoring") }}</li>
+      <li>{{ i18n.t("publicAbout.feature.calendar") }}</li>
+      <li>{{ i18n.t("publicAbout.feature.cv") }}</li>
+    </ul>
+  </article>
+
+  <article class="card">
+    <h2>{{ i18n.t("publicAbout.section.privacy") }}</h2>
+    <p>{{ i18n.t("publicAbout.privacyText") }}</p>
+  </article>
+</section>

@@ -5,6 +5,7 @@ import { AuthService } from "../auth/auth.service";
 import { LayoutService } from "./layout.service";
 import { I18nService } from "../utils/i18n.service";
 import { ApiService, StorageVolumeDto, StorageEntryDto } from "../api/api.service";
+import { AppConfigService } from "../config/app-config.service";
 
 type NavItem = { labelKey: string; path: string; icon?: string; adminOnly?: boolean };
 type NavSection = { titleKey: string; items?: NavItem[]; type?: "storage" };
@@ -50,9 +51,10 @@ export class SidebarComponent {
       titleKey: "sidebar.section.cloud",
       items: [
         { labelKey: "sidebar.item.drive", path: "/drive", icon: "folder" },
+        { labelKey: "sidebar.item.files", path: "/files", icon: "folder_open" },
         { labelKey: "sidebar.item.photos", path: "/photos", icon: "image" },
         { labelKey: "sidebar.item.albums", path: "/albums", icon: "photo_library" },
-        { labelKey: "sidebar.item.shares", path: "/shares", icon: "share" }
+        { labelKey: "sidebar.item.shares", path: "/shared", icon: "share" }
       ]
     },
     {
@@ -66,14 +68,27 @@ export class SidebarComponent {
     {
       titleKey: "sidebar.section.productivity",
       items: [
+        { labelKey: "sidebar.item.contacts", path: "/contacts", icon: "contacts" },
         { labelKey: "sidebar.item.calendar", path: "/calendar", icon: "calendar_month" },
+        { labelKey: "sidebar.item.weather", path: "/weather", icon: "partly_cloudy_day" },
         { labelKey: "sidebar.item.notes", path: "/notes", icon: "sticky_note_2" },
         { labelKey: "sidebar.item.mail", path: "/mail", icon: "mail" }
       ]
     },
     {
       titleKey: "sidebar.section.profile",
-      items: [{ labelKey: "sidebar.item.cv", path: "/cv", icon: "person" }]
+      items: [
+        { labelKey: "sidebar.item.account", path: "/user", icon: "account_circle" },
+        { labelKey: "sidebar.item.settings", path: "/settings", icon: "settings" },
+        { labelKey: "sidebar.item.contactPublic", path: "/contact", icon: "alternate_email" },
+        { labelKey: "sidebar.item.about", path: "/about", icon: "info" },
+        { labelKey: "sidebar.item.cv", path: "/cv", icon: "person" },
+        { labelKey: "sidebar.item.cvPublic", path: "/public/cv", icon: "public" }
+      ]
+    },
+    {
+      titleKey: "sidebar.section.help",
+      items: [{ labelKey: "sidebar.item.help", path: "/help", icon: "help" }]
     },
     {
       titleKey: "sidebar.section.admin",
@@ -85,8 +100,13 @@ export class SidebarComponent {
     private auth: AuthService,
     private layout: LayoutService,
     public i18n: I18nService,
-    private api: ApiService
-  ) {}
+    private api: ApiService,
+    private cfg: AppConfigService
+  ) {
+    if (!this.cfg.ftpEnabled) {
+      this.storageRoots = this.storageRoots.filter((item) => item.storageType !== "ftp");
+    }
+  }
 
   closeSidebar() {
     if (this.isMobile) {

@@ -1,0 +1,42 @@
+.help-page {
+  display: grid;
+  gap: 14px;
+}
+
+.hero,
+.card {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 14px;
+  padding: 16px;
+}
+
+.hero h2,
+.card h3 {
+  margin: 0;
+}
+
+.hero p {
+  margin: 8px 0 0;
+  color: var(--muted);
+}
+
+ol,
+ul {
+  margin: 10px 0 0;
+  padding-left: 18px;
+  color: var(--text);
+  display: grid;
+  gap: 6px;
+}
+
+.actions {
+  margin-top: 10px;
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.links .btn {
+  text-decoration: none;
+}

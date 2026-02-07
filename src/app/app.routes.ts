@@ -1,4 +1,5 @@
-import { Routes } from "@angular/router";
+import { inject } from "@angular/core";
+import { CanMatchFn, Routes } from "@angular/router";
 import { ShellComponent } from "./core/layout/shell.component";
 import { LoginComponent } from "./features/auth/login.component";
 import { DashboardComponent } from "./features/dashboard/dashboard.component";
@@ -13,12 +14,16 @@ import { MailComponent } from "./features/mail/mail.component";
 import { MyCvListComponent } from "./features/cv/my-cv-list.component";
 import { CvEditComponent } from "./features/cv/cv-edit.component";
 import { PublicCvComponent } from "./features/public/public-cv.component";
+import { PublicCvSiteComponent } from "./features/public/public-cv-site.component";
+import { PublicContactComponent } from "./features/public/public-contact.component";
+import { PublicAboutComponent } from "./features/public/public-about.component";
 import { AdminComponent } from "./features/admin/admin.component";
 import { AdminUsersPageComponent } from "./features/admin/admin-users-page.component";
 import { AdminGroupsPageComponent } from "./features/admin/admin-groups-page.component";
 import { AdminAclPageComponent } from "./features/admin/admin-acl-page.component";
 import { AuthGuard } from "./core/auth/auth.guard";
 import { AdminGuard } from "./core/auth/admin.guard";
+import { AuthService } from "./core/auth/auth.service";
 import { RegisterComponent } from "./features/auth/register.component";
 import { ForgotPasswordComponent } from "./features/auth/forgot-password.component";
 import { ResetPasswordComponent } from "./features/auth/reset-password.component";
@@ -28,7 +33,16 @@ import { UserComponent } from "./features/user/user.component";
 import { NotesComponent } from "./features/notes/notes.component";
 import { MonitoringComponent } from "./features/monitoring/monitoring.component";
 import { StorageExplorerComponent } from "./features/storage/storage-explorer.component";
+import { FilesComponent } from "./features/files/files.component";
+import { ContactsComponent } from "./features/contacts/contacts.component";
+import { HelpComponent } from "./features/help/help.component";
+import { WeatherPageComponent } from "./features/weather/weather-page.component";
 
+
+const PublicCvLoggedOutOnlyMatch: CanMatchFn = () => {
+  const auth = inject(AuthService);
+  return !auth.isAuthenticated();
+};
 
 export const routes: Routes = [
   { path: "register", component: RegisterComponent },
@@ -36,6 +50,12 @@ export const routes: Routes = [
   { path: "forgot-password", component: ForgotPasswordComponent },
   { path: "reset-password", component: ResetPasswordComponent },
   { path: "auth/google/callback", component: GoogleCallbackComponent },
+  { path: "cv", component: PublicCvSiteComponent, pathMatch: "full", canMatch: [PublicCvLoggedOutOnlyMatch] },
+  { path: "contact", component: PublicContactComponent, pathMatch: "full", canMatch: [PublicCvLoggedOutOnlyMatch] },
+  { path: "about", component: PublicAboutComponent, pathMatch: "full", canMatch: [PublicCvLoggedOutOnlyMatch] },
+  { path: "public/cv", component: PublicCvSiteComponent, pathMatch: "full" },
+  { path: "u/:username", component: PublicCvComponent },
+  { path: "cv/:username", component: PublicCvComponent },
   { path: "public/cv/:id", component: PublicCvComponent },
   { path: "s/:token", component: ShareViewerComponent },
   {
@@ -47,20 +67,29 @@ export const routes: Routes = [
       { path: "accueil", component: DashboardComponent },
       { path: "home", redirectTo: "accueil", pathMatch: "full" },
       { path: "drive", component: DriveComponent },
+      { path: "files", component: FilesComponent },
       { path: "photos", component: PhotosComponent },
       { path: "photos/:id/raw", component: RawDevelopComponent },
       { path: "albums", component: AlbumsComponent },
       { path: "shares", component: SharesComponent },
+      { path: "shared", component: SharesComponent },
       { path: "storage/:type", component: StorageExplorerComponent },
       { path: "storage/:type/:volumeId", component: StorageExplorerComponent },
       { path: "calendar", component: CalendarComponent },
+      { path: "weather", component: WeatherPageComponent },
       { path: "notes", component: NotesComponent },
       { path: "notes/:id", component: NotesComponent },
       { path: "mail", component: MailComponent },
+      { path: "contacts", component: ContactsComponent },
+      { path: "contact", component: PublicContactComponent },
+      { path: "about", component: PublicAboutComponent },
+      { path: "help", component: HelpComponent },
       { path: "cv", component: MyCvListComponent },
+      { path: "app/cv", component: MyCvListComponent },
       { path: "cv/edit/:id", component: CvEditComponent },
       { path: "settings", component: SettingsComponent, data: { title: "Settings" } },
       { path: "user", component: UserComponent, data: { title: "User" } },
+      { path: "compte", component: UserComponent, data: { title: "User" } },
       { path: "monitoring", component: MonitoringComponent, data: { title: "Monitoring" } },
       { path: "admin/users", component: AdminUsersPageComponent, canActivate: [AdminGuard] },
       { path: "admin/groups", component: AdminGroupsPageComponent, canActivate: [AdminGuard] },

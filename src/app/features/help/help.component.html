@@ -1,0 +1,36 @@
+<section class="help-page">
+  <header class="hero">
+    <h2>{{ i18n.t("help.title") }}</h2>
+    <p>{{ i18n.t("help.subtitle") }}</p>
+  </header>
+
+  <article class="card">
+    <h3>{{ i18n.t("help.quickStart.title") }}</h3>
+    <ol>
+      <li>{{ i18n.t("help.quickStart.step1") }}</li>
+      <li>{{ i18n.t("help.quickStart.step2") }}</li>
+      <li>{{ i18n.t("help.quickStart.step3") }}</li>
+      <li>{{ i18n.t("help.quickStart.step4") }}</li>
+    </ol>
+  </article>
+
+  <article class="card">
+    <h3>{{ i18n.t("help.troubleshoot.title") }}</h3>
+    <ul>
+      <li>{{ i18n.t("help.troubleshoot.refresh401") }}</li>
+      <li>{{ i18n.t("help.troubleshoot.monitoring") }}</li>
+      <li>{{ i18n.t("help.troubleshoot.storage") }}</li>
+      <li>{{ i18n.t("help.troubleshoot.google") }}</li>
+    </ul>
+  </article>
+
+  <article class="card links">
+    <h3>{{ i18n.t("help.links.title") }}</h3>
+    <div class="actions">
+      <a class="btn ghost" routerLink="/settings">{{ i18n.t("help.links.settings") }}</a>
+      <a class="btn ghost" routerLink="/monitoring">{{ i18n.t("help.links.monitoring") }}</a>
+      <a class="btn ghost" routerLink="/storage/local">{{ i18n.t("help.links.storage") }}</a>
+      <a class="btn ghost" routerLink="/contact">{{ i18n.t("help.links.contact") }}</a>
+    </div>
+  </article>
+</section>

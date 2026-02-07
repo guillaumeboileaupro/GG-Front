@@ -1,24 +1,404 @@
-<section>
-  <div class="header">
-    <h2>{{ i18n.t("cv.title") }}</h2>
-    <button class="btn ghost" (click)="create()">{{ i18n.t("cv.action.new") }}</button>
-  </div>
-
-  <div *ngIf="unavailable" class="empty">{{ i18n.t("cv.unavailable") }}</div>
-
-  <div class="list" *ngIf="!unavailable">
-    <article class="cv" *ngFor="let cv of items">
-      <div>
-        <div class="title">{{ cv.title }}</div>
-        <div class="meta">{{ i18n.t("cv.publicLabel") }}: {{ cv.isPublic ? i18n.t("common.yes") : i18n.t("common.no") }}</div>
-      </div>
-      <div class="actions">
-        <button class="btn ghost" (click)="edit(cv)">{{ i18n.t("common.edit") }}</button>
-        <button class="btn ghost" (click)="toggle(cv)">
-          {{ cv.isPublic ? i18n.t("cv.action.makePrivate") : i18n.t("cv.action.makePublic") }}
+<section class="cv-page" *ngIf="!loading; else loadingTpl">
+  <header class="cv-header">
+    <div class="profile-avatar" aria-hidden="true">{{ initials }}</div>
+    <div class="profile-copy">
+      <h1>{{ profileName }}</h1>
+      <p>{{ profileHeadline || i18n.t("cv.private.subtitle") }}</p>
+      <p class="profile-affiliation" *ngIf="profileAffiliation">{{ profileAffiliation }}</p>
+      <div class="profile-links-row">
+        <a class="icon-pill" *ngIf="profileEmail" [href]="'mailto:' + profileEmail" rel="noopener noreferrer" [title]="profileEmail">
+          <span class="material-symbols-rounded">mail</span>
+          <span>{{ profileEmail }}</span>
+        </a>
+        <button class="icon-btn" type="button" *ngIf="profileEmail" [title]="i18n.t('common.copy')" (click)="copyEmail()">
+          <span class="material-symbols-rounded">content_copy</span>
         </button>
+        <a
+          class="icon-btn"
+          *ngIf="(form.get('links.linkedinUrl')?.value || '').trim()"
+          [href]="form.get('links.linkedinUrl')?.value"
+          target="_blank"
+          rel="noopener noreferrer"
+          title="LinkedIn"
+        >
+          <span class="material-symbols-rounded">work</span>
+        </a>
+        <a
+          class="icon-btn"
+          *ngIf="(form.get('links.researchGateUrl')?.value || '').trim()"
+          [href]="form.get('links.researchGateUrl')?.value"
+          target="_blank"
+          rel="noopener noreferrer"
+          title="ResearchGate"
+        >
+          <span class="material-symbols-rounded">hub</span>
+        </a>
+        <a
+          class="icon-btn"
+          *ngIf="(form.get('links.orcidId')?.value || '').trim()"
+          [href]="'https://orcid.org/' + form.get('links.orcidId')?.value"
+          target="_blank"
+          rel="noopener noreferrer"
+          title="ORCID"
+        >
+          <span class="material-symbols-rounded">badge</span>
+        </a>
+      </div>
+    </div>
+    <div class="profile-actions">
+      <a class="btn primary" *ngIf="cvPdfAvailable" [href]="cvPdfUrl" download target="_blank" rel="noopener noreferrer">
+        {{ i18n.t("cv.site.downloadPdf") }}
+      </a>
+      <span class="pdf-meta" *ngIf="cvPdfAvailable && cvPdfSizeLabel">{{ cvPdfSizeLabel }}</span>
+      <a class="btn ghost" *ngIf="profileEmail" [href]="'mailto:' + profileEmail" rel="noopener noreferrer">
+        {{ i18n.t("cv.public.contact") }}
+      </a>
+    </div>
+  </header>
+
+  <form [formGroup]="form" (ngSubmit)="save()" class="cv-form">
+    <section class="cv-top-grid">
+      <article class="cv-card">
+        <header class="card-head">
+          <h2>{{ i18n.t("cv.private.visibilityTitle") }}</h2>
+        </header>
+
+        <label class="field checkbox-field">
+          <span>{{ i18n.t("cv.private.visibility") }}</span>
+          <span class="checkbox-value">
+            <input type="checkbox" formControlName="isPublic" />
+            {{ i18n.t("cv.private.publicEnabled") }}
+          </span>
+        </label>
+
+        <label class="field">
+          <span>{{ i18n.t("cv.private.slug") }}</span>
+          <input type="text" formControlName="slug" />
+        </label>
+
+        <div class="public-links" *ngIf="publicUrl">
+          <a [href]="publicUrl" target="_blank" rel="noreferrer">{{ publicUrl }}</a>
+          <a [href]="publicAltUrl" target="_blank" rel="noreferrer">{{ publicAltUrl }}</a>
+          <a *ngIf="cvPdfAvailable" [href]="cvPdfUrl" download target="_blank" rel="noreferrer">{{ i18n.t("cv.site.downloadPdf") }}</a>
+        </div>
+      </article>
+
+      <article class="cv-card">
+        <header class="card-head">
+          <h2>{{ i18n.t("cv.private.identityTitle") }}</h2>
+        </header>
+
+        <div class="field-grid two-columns">
+          <label class="field">
+            <span>{{ i18n.t("cv.private.fullName") }}</span>
+            <input type="text" formControlName="fullName" />
+          </label>
+
+          <label class="field">
+            <span>{{ i18n.t("cv.private.headline") }}</span>
+            <input type="text" formControlName="headline" />
+          </label>
+
+          <label class="field">
+            <span>{{ i18n.t("cv.private.affiliation") }}</span>
+            <input type="text" formControlName="affiliation" />
+          </label>
+
+          <label class="field">
+            <span>{{ i18n.t("cv.private.language") }}</span>
+            <select formControlName="language">
+              <option value="en">English</option>
+              <option value="fr">Français</option>
+            </select>
+          </label>
+
+          <label class="field field-full">
+            <span>{{ i18n.t("cv.private.bio") }}</span>
+            <textarea rows="4" formControlName="bio"></textarea>
+          </label>
+        </div>
+
+        <div formGroupName="links">
+          <label class="field">
+            <span>{{ i18n.t("cv.private.publicEmail") }}</span>
+            <input type="email" formControlName="email" />
+          </label>
+        </div>
+      </article>
+    </section>
+
+    <article class="cv-card">
+      <header class="card-head">
+        <h2>{{ i18n.t("cv.private.sourcesTitle") }}</h2>
+      </header>
+
+      <div class="source-list">
+        <div class="source-card">
+          <div class="source-main" formGroupName="links">
+            <label class="field">
+              <span>ORCID iD</span>
+              <input type="text" formControlName="orcidId" />
+            </label>
+            <div class="link-actions" *ngIf="(form.get('links.orcidId')?.value || '').trim()">
+              <button class="btn tiny" type="button" (click)="openProfileLink('https://orcid.org/' + form.get('links.orcidId')?.value)">
+                {{ i18n.t("cv.public.openLink") }}
+              </button>
+              <button class="btn tiny" type="button" (click)="copyProfileLink('https://orcid.org/' + form.get('links.orcidId')?.value)">
+                {{ i18n.t("common.copy") }}
+              </button>
+              <button class="btn tiny" type="button" (click)="refreshOrcidWorks()">
+                {{ i18n.t("cv.public.refreshPublications") }}
+              </button>
+            </div>
+          </div>
+          <div class="source-actions" formGroupName="sourceSettings">
+            <button class="btn ghost" type="button" (click)="importOrcid()">{{ i18n.t("cv.private.connect") }}</button>
+            <label class="small-check">
+              <input type="checkbox" formControlName="orcid" />
+              {{ i18n.t("cv.private.sourceEnabled") }}
+            </label>
+          </div>
+        </div>
+
+        <div class="source-card">
+          <div class="source-main" formGroupName="links">
+            <label class="field">
+              <span>LinkedIn URL</span>
+              <input type="text" formControlName="linkedinUrl" />
+            </label>
+            <div class="link-actions" *ngIf="(form.get('links.linkedinUrl')?.value || '').trim()">
+              <button class="btn tiny" type="button" (click)="openProfileLink(form.get('links.linkedinUrl')?.value)">
+                {{ i18n.t("cv.public.openLink") }}
+              </button>
+              <button class="btn tiny" type="button" (click)="copyProfileLink(form.get('links.linkedinUrl')?.value)">
+                {{ i18n.t("common.copy") }}
+              </button>
+            </div>
+          </div>
+          <div class="source-actions" formGroupName="sourceSettings">
+            <button
+              class="btn ghost"
+              type="button"
+              (click)="importLinkedin()"
+              [disabled]="!(form.get('links.linkedinUrl')?.value || '').trim()"
+            >
+              {{ i18n.t("cv.private.import") }}
+            </button>
+            <label class="small-check">
+              <input type="checkbox" formControlName="linkedin" />
+              {{ i18n.t("cv.private.sourceEnabled") }}
+            </label>
+          </div>
+        </div>
+
+        <div class="source-card">
+          <div class="source-main" formGroupName="links">
+            <label class="field">
+              <span>ResearchGate</span>
+              <input type="text" formControlName="researchGateUrl" />
+            </label>
+            <div class="link-actions" *ngIf="(form.get('links.researchGateUrl')?.value || '').trim()">
+              <button class="btn tiny" type="button" (click)="openProfileLink(form.get('links.researchGateUrl')?.value)">
+                {{ i18n.t("cv.public.openLink") }}
+              </button>
+              <button class="btn tiny" type="button" (click)="copyProfileLink(form.get('links.researchGateUrl')?.value)">
+                {{ i18n.t("common.copy") }}
+              </button>
+            </div>
+          </div>
+          <div class="source-actions" formGroupName="sourceSettings">
+            <button
+              class="btn ghost"
+              type="button"
+              (click)="importResearchGate()"
+              [disabled]="!(form.get('links.researchGateUrl')?.value || '').trim()"
+            >
+              {{ i18n.t("cv.private.import") }}
+            </button>
+            <label class="small-check">
+              <input type="checkbox" formControlName="researchgate" />
+              {{ i18n.t("cv.private.sourceEnabled") }}
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="source-footer">
+        <button class="btn ghost" type="button" (click)="refresh()">{{ i18n.t("cv.private.refresh") }}</button>
+        <p class="hint">{{ i18n.t("cv.private.manualHint") }}</p>
       </div>
     </article>
-    <div *ngIf="!items.length" class="empty">{{ i18n.t("cv.empty") }}</div>
-  </div>
+
+    <article class="cv-card">
+      <header class="card-head card-head-row">
+        <h2>{{ i18n.t("cv.public.orcidPublications") }}</h2>
+        <button class="btn ghost" type="button" (click)="refreshOrcidWorks()">
+          {{ i18n.t("cv.public.refreshPublications") }}
+        </button>
+      </header>
+
+      <div class="pub-toolbar">
+        <div class="pub-filters">
+          <button type="button" class="chip" [class.active]="selectedPublicationType === 'all'" (click)="setPublicationType('all')">
+            {{ publicationTypeLabel("all") }}
+          </button>
+          <button type="button" class="chip" [class.active]="selectedPublicationType === 'journal'" (click)="setPublicationType('journal')">
+            {{ publicationTypeLabel("journal") }}
+          </button>
+          <button
+            type="button"
+            class="chip"
+            [class.active]="selectedPublicationType === 'conference'"
+            (click)="setPublicationType('conference')"
+          >
+            {{ publicationTypeLabel("conference") }}
+          </button>
+          <button type="button" class="chip" [class.active]="selectedPublicationType === 'preprint'" (click)="setPublicationType('preprint')">
+            {{ publicationTypeLabel("preprint") }}
+          </button>
+        </div>
+        <div class="pub-controls">
+          <select
+            class="field-control"
+            [value]="selectedPublicationYear"
+            (change)="selectedPublicationYear = $any($event.target).value || 'all'"
+          >
+            <option value="all">{{ i18n.t("cv.public.filter.allYears") }}</option>
+            <option *ngFor="let year of publicationYears" [value]="year">{{ year }}</option>
+          </select>
+          <input
+            class="field-control"
+            type="search"
+            [value]="publicationQuery"
+            [placeholder]="i18n.t('cv.public.searchPlaceholder')"
+            (input)="publicationQuery = $any($event.target).value || ''"
+          />
+        </div>
+      </div>
+
+      <div class="skeleton-list" *ngIf="orcidWorksLoading">
+        <div class="skeleton-item" *ngFor="let _ of [1, 2, 3, 4]"></div>
+      </div>
+      <div class="error-inline" *ngIf="orcidWorksError">
+        <span>{{ orcidWorksError }}</span>
+        <button type="button" class="retry-btn" (click)="refreshOrcidWorks()">{{ i18n.t("common.retry") }}</button>
+      </div>
+
+      <div class="publication-groups" *ngIf="!orcidWorksLoading && groupedOrcidWorks.length; else noOrcidWorksTpl">
+        <article class="publication-group" *ngFor="let group of groupedOrcidWorks">
+          <h3>{{ group.year }}</h3>
+          <ul class="publication-preview">
+            <li *ngFor="let work of group.items">
+              <div class="pub-title-row">
+                <strong>{{ work.title }}</strong>
+                <span class="type-badge">{{ publicationTypeLabel(work.kind) }}</span>
+              </div>
+              <div class="meta-line">
+                <span *ngIf="work.journal">{{ work.journal }}</span>
+                <a *ngIf="work.doi" [href]="'https://doi.org/' + work.doi" target="_blank" rel="noreferrer noopener">
+                  DOI: {{ work.doi }}
+                </a>
+                <a *ngIf="!work.doi && work.url" [href]="work.url" target="_blank" rel="noreferrer noopener">
+                  {{ i18n.t("cv.public.openLink") }}
+                </a>
+              </div>
+            </li>
+          </ul>
+        </article>
+      </div>
+      <ng-template #noOrcidWorksTpl>
+        <p class="hint">{{ i18n.t("cv.public.noPublications") }}</p>
+      </ng-template>
+    </article>
+
+    <article class="cv-card" formGroupName="sectionsVisibility">
+      <header class="card-head">
+        <h2>{{ i18n.t("cv.private.sectionsTitle") }}</h2>
+      </header>
+      <div class="checks">
+        <label><input type="checkbox" formControlName="about" /> {{ i18n.t("cv.public.about") }}</label>
+        <label><input type="checkbox" formControlName="experience" /> {{ i18n.t("cv.public.experience") }}</label>
+        <label><input type="checkbox" formControlName="publications" /> {{ i18n.t("cv.public.publications") }}</label>
+        <label><input type="checkbox" formControlName="education" /> {{ i18n.t("cv.public.education") }}</label>
+        <label><input type="checkbox" formControlName="skills" /> {{ i18n.t("cv.public.skills") }}</label>
+        <label><input type="checkbox" formControlName="contact" /> {{ i18n.t("cv.public.contact") }}</label>
+      </div>
+    </article>
+
+    <article class="cv-card">
+      <div class="list-header">
+        <h2>{{ i18n.t("cv.public.experience") }}</h2>
+        <button class="btn ghost" type="button" (click)="addExperience()">{{ i18n.t("common.add") }}</button>
+      </div>
+      <div formArrayName="experiences" class="list">
+        <div class="row row-experience" *ngFor="let group of experiencesArray.controls; let i = index" [formGroupName]="i">
+          <input type="text" formControlName="title" [placeholder]="i18n.t('cv.private.exp.title')" />
+          <input type="text" formControlName="organization" [placeholder]="i18n.t('cv.private.exp.org')" />
+          <input type="text" formControlName="startDate" [placeholder]="i18n.t('cv.private.exp.start')" />
+          <input type="text" formControlName="endDate" [placeholder]="i18n.t('cv.private.exp.end')" />
+          <button class="btn danger" type="button" (click)="removeExperience(i)">×</button>
+        </div>
+      </div>
+    </article>
+
+    <article class="cv-card">
+      <div class="list-header">
+        <h2>{{ i18n.t("cv.public.education") }}</h2>
+        <button class="btn ghost" type="button" (click)="addEducation()">{{ i18n.t("common.add") }}</button>
+      </div>
+      <div formArrayName="education" class="list">
+        <div class="row row-education" *ngFor="let group of educationArray.controls; let i = index" [formGroupName]="i">
+          <input type="text" formControlName="degree" [placeholder]="i18n.t('cv.private.edu.degree')" />
+          <input type="text" formControlName="institution" [placeholder]="i18n.t('cv.private.edu.inst')" />
+          <input type="text" formControlName="year" [placeholder]="i18n.t('cv.private.edu.year')" />
+          <button class="btn danger" type="button" (click)="removeEducation(i)">×</button>
+        </div>
+      </div>
+    </article>
+
+    <article class="cv-card">
+      <div class="list-header">
+        <h2>{{ i18n.t("cv.public.publications") }}</h2>
+        <button class="btn ghost" type="button" (click)="addPublication()">{{ i18n.t("common.add") }}</button>
+      </div>
+      <div formArrayName="publications" class="list">
+        <div class="row row-publication" *ngFor="let group of publicationsArray.controls; let i = index" [formGroupName]="i">
+          <input type="text" formControlName="title" [placeholder]="i18n.t('cv.private.pub.title')" />
+          <input type="text" formControlName="venue" [placeholder]="i18n.t('cv.private.pub.venue')" />
+          <input type="text" formControlName="year" [placeholder]="i18n.t('cv.private.pub.year')" />
+          <input type="text" formControlName="doi" [placeholder]="i18n.t('cv.private.pub.doi')" />
+          <input type="text" formControlName="url" [placeholder]="i18n.t('cv.private.pub.url')" />
+          <button class="btn danger" type="button" (click)="removePublication(i)">×</button>
+        </div>
+      </div>
+    </article>
+
+    <article class="cv-card">
+      <div class="list-header">
+        <h2>{{ i18n.t("cv.public.skills") }}</h2>
+        <button class="btn ghost" type="button" (click)="addSkill()">{{ i18n.t("common.add") }}</button>
+      </div>
+      <div formArrayName="skills" class="list">
+        <div class="row row-skills" *ngFor="let group of skillsArray.controls; let i = index" [formGroupName]="i">
+          <input type="text" formControlName="name" [placeholder]="i18n.t('cv.private.skill.name')" />
+          <input type="text" formControlName="level" [placeholder]="i18n.t('cv.private.skill.level')" />
+          <button class="btn danger" type="button" (click)="removeSkill(i)">×</button>
+        </div>
+      </div>
+    </article>
+
+    <footer class="form-actions">
+      <button class="btn primary" type="submit" [disabled]="saving">
+        {{ saving ? i18n.t("common.loading") : i18n.t("common.save") }}
+      </button>
+      <span class="status" *ngIf="status">{{ status }}</span>
+      <span class="error" *ngIf="error">{{ error }}</span>
+    </footer>
+  </form>
 </section>
+
+<ng-template #loadingTpl>
+  <section class="cv-page loading-state">
+    <p>{{ i18n.t("common.loading") }}</p>
+  </section>
+</ng-template>

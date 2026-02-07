@@ -1,0 +1,46 @@
+.public-about-page {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 24px 16px 40px;
+  display: grid;
+  gap: 14px;
+}
+
+.hero,
+.card {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 16px;
+  padding: 18px;
+}
+
+.hero {
+  background: linear-gradient(120deg, color-mix(in srgb, var(--accent), transparent 92%), transparent 52%), var(--surface);
+}
+
+.hero h1,
+.card h2 {
+  margin: 0;
+}
+
+.hero p,
+.card p {
+  margin: 10px 0 0;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.hero-actions {
+  margin-top: 14px;
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+ul {
+  margin: 10px 0 0;
+  padding-left: 18px;
+  color: var(--text);
+  display: grid;
+  gap: 6px;
+}
