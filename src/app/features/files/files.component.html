@@ -1,0 +1,70 @@
+<section class="files-page">
+  <header class="header">
+    <div>
+      <h2>{{ i18n.t("files.title") }}</h2>
+      <div class="breadcrumbs">
+        <button type="button" class="crumb" *ngFor="let crumb of breadcrumbs" (click)="goTo(crumb.path)">
+          {{ crumb.label }}
+        </button>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn ghost" type="button" (click)="goUp()" [disabled]="!canGoUp">{{ i18n.t("files.action.up") }}</button>
+      <button class="btn ghost" type="button" (click)="createFolder()">{{ i18n.t("files.action.newFolder") }}</button>
+      <button class="btn ghost" type="button" (click)="openUploadDialog()" [disabled]="uploading">
+        {{ uploading ? i18n.t("common.loading") : i18n.t("files.action.upload") }}
+      </button>
+      <button class="btn ghost" type="button" (click)="refresh()">{{ i18n.t("common.retry") }}</button>
+      <input #fileInput type="file" hidden multiple (change)="onFileSelected($event)" />
+    </div>
+  </header>
+
+  <section
+    class="dropzone"
+    [class.drag-over]="dragOver"
+    (click)="openUploadDialog()"
+    (dragover)="onDragOver($event)"
+    (dragleave)="onDragLeave($event)"
+    (drop)="onDrop($event)"
+  >
+    {{ i18n.t("files.dropzone") }}
+  </section>
+
+  <section class="progress-wrap" *ngIf="uploading">
+    <div class="progress-label">{{ i18n.t("files.uploadProgress", undefined, { progress: uploadProgress }) }}</div>
+    <div class="progress-bar">
+      <span [style.width.%]="uploadProgress"></span>
+    </div>
+  </section>
+
+  <div class="error" *ngIf="error">{{ error }}</div>
+  <div class="status" *ngIf="status">{{ status }}</div>
+
+  <div class="list" *ngIf="!loading; else loadingTpl">
+    <article class="row" *ngFor="let item of items">
+      <button class="name" type="button" (click)="open(item)" [disabled]="item.type !== 'folder'">
+        <span class="icon">{{ item.type === "folder" ? "[DIR]" : "[FILE]" }}</span>
+        <span>{{ item.name }}</span>
+      </button>
+      <div class="meta">{{ item.type === "file" ? formatSize(item.size) : i18n.t("files.folder") }}</div>
+      <div class="meta">{{ item.updatedAt || "-" }}</div>
+      <div class="row-actions">
+        <button class="btn ghost" type="button" (click)="move(item)">
+          {{ i18n.t("files.action.move") }}
+        </button>
+        <button class="btn ghost" type="button" *ngIf="item.type === 'file'" (click)="download(item)">
+          {{ i18n.t("files.action.download") }}
+        </button>
+        <button class="btn danger" type="button" (click)="remove(item)">{{ i18n.t("files.action.delete") }}</button>
+      </div>
+    </article>
+
+    <div class="empty" *ngIf="!items.length">{{ i18n.t("files.empty") }}</div>
+  </div>
+</section>
+
+<ng-template #loadingTpl>
+  <section class="files-page">
+    <p>{{ i18n.t("common.loading") }}</p>
+  </section>
+</ng-template>

@@ -1,0 +1,464 @@
+import { CommonModule } from "@angular/common";
+import { Component } from "@angular/core";
+import { FormsModule } from "@angular/forms";
+import { WeatherForecastDayDto, WeatherHourDto, WeatherResponseDto } from "../../core/api/api.service";
+import { I18nService } from "../../core/utils/i18n.service";
+import { WeatherPageService, WeatherSearchQuery } from "./weather-page.service";
+
+type DayStats = {
+  avgTempC: number;
+  avgFeelslikeC: number;
+  avgWindKph: number;
+  maxWindKph: number;
+  maxGustKph: number;
+  avgHumidity: number;
+  totalPrecipMm: number;
+  avgPressureMb: number;
+  maxUv: number;
+  avgCloud: number;
+  avgVisibilityKm: number;
+  chanceOfRain: number;
+};
+
+type ChartBar = {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  value: number;
+};
+
+type AxisTick = {
+  x: number;
+  y: number;
+  label: string;
+  anchor?: "start" | "middle" | "end";
+};
+
+type ChartAxisModel = {
+  unit: string;
+  yTicks: AxisTick[];
+  xTicks: AxisTick[];
+};
+
+@Component({
+  selector: "app-weather-page",
+  standalone: true,
+  imports: [CommonModule, FormsModule],
+  templateUrl: "./weather-page.component.html",
+  styleUrls: ["./weather-page.component.css"]
+})
+export class WeatherPageComponent {
+  city = "";
+  country = "";
+
+  loading = false;
+  hasLoaded = false;
+  error = "";
+  weather: WeatherResponseDto | null = null;
+  selectedDay: WeatherForecastDayDto | null = null;
+  selectedDayStats: DayStats | null = null;
+  lastQuery: WeatherSearchQuery = {};
+
+  readonly chartWidth = 860;
+  readonly chartHeight = 220;
+  readonly chartPaddingLeft = 32;
+  readonly chartPaddingRight = 12;
+  readonly chartPaddingTop = 16;
+  readonly chartPaddingBottom = 28;
+  readonly chartAxisLeft = this.chartPaddingLeft;
+  readonly chartAxisRight = this.chartWidth - this.chartPaddingRight;
+  readonly chartAxisTop = this.chartPaddingTop;
+  readonly chartAxisBottom = this.chartHeight - this.chartPaddingBottom;
+
+  temperaturePath = "";
+  feelslikePath = "";
+  windPath = "";
+  gustPath = "";
+  precipChancePath = "";
+  precipitationBars: ChartBar[] = [];
+  temperatureAxis: ChartAxisModel = this.emptyAxis("°C");
+  precipitationAxis: ChartAxisModel = this.emptyAxis("mm");
+  windAxis: ChartAxisModel = this.emptyAxis("km/h");
+
+  temperatureMin = 0;
+  temperatureMax = 0;
+  windMax = 0;
+  precipMax = 0;
+
+  constructor(private weatherService: WeatherPageService, public i18n: I18nService) {}
+
+  ngOnInit() {
+    this.useDefaultLocation();
+  }
+
+  get forecastDays(): WeatherForecastDayDto[] {
+    return this.weather?.forecast?.days || [];
+  }
+
+  search() {
+    const city = this.city.trim();
+    const country = this.country.trim();
+    if (!city) {
+      this.error = this.i18n.t("weatherPage.error.missingQuery");
+      this.weather = null;
+      this.selectedDay = null;
+      this.selectedDayStats = null;
+      this.hasLoaded = false;
+      return;
+    }
+    this.load({ city, country: country || undefined });
+  }
+
+  useDefaultLocation() {
+    this.load({});
+  }
+
+  retry() {
+    this.load(this.lastQuery);
+  }
+
+  trackForecast = (_: number, day: WeatherForecastDayDto) => day.date;
+  trackHour = (_: number, hour: WeatherHourDto) => hour.time;
+
+  selectDay(day: WeatherForecastDayDto) {
+    const days = this.forecastDays;
+    const index = days.findIndex((item) => item.date === day.date);
+    if (index >= 0) {
+      this.selectDayByIndex(index);
+    }
+  }
+
+  onForecastKeydown(event: KeyboardEvent) {
+    if (!this.selectedDay || !this.forecastDays.length) return;
+    const currentIndex = this.forecastDays.findIndex((item) => item.date === this.selectedDay?.date);
+    if (currentIndex < 0) return;
+
+    if (event.key === "ArrowRight") {
+      event.preventDefault();
+      this.selectDayByIndex(Math.min(this.forecastDays.length - 1, currentIndex + 1));
+    } else if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      this.selectDayByIndex(Math.max(0, currentIndex - 1));
+    }
+  }
+
+  isSelectedDay(day: WeatherForecastDayDto): boolean {
+    return this.selectedDay?.date === day.date;
+  }
+
+  formatDay(date: string): string {
+    if (!date) return "-";
+    return new Intl.DateTimeFormat(this.i18n.getLocale(), {
+      weekday: "short",
+      day: "2-digit",
+      month: "short"
+    }).format(new Date(date));
+  }
+
+  formatDayLong(date: string): string {
+    if (!date) return "-";
+    return new Intl.DateTimeFormat(this.i18n.getLocale(), {
+      weekday: "long",
+      day: "2-digit",
+      month: "long",
+      year: "numeric"
+    }).format(new Date(date));
+  }
+
+  formatHour(time: string): string {
+    if (!time) return "--:--";
+    const timePart = time.includes(" ") ? time.split(" ")[1] : time;
+    return timePart.slice(0, 5);
+  }
+
+  iconForCondition(code: number): string {
+    if ([1000].includes(code)) return "light_mode";
+    if ([1003, 1006].includes(code)) return "partly_cloudy_day";
+    if ([1009, 1030, 1135, 1147].includes(code)) return "cloud";
+    if ([1063, 1150, 1153, 1180, 1183, 1186, 1189, 1192, 1195, 1240, 1243].includes(code)) return "rainy";
+    if ([1066, 1069, 1072, 1114, 1117, 1210, 1213, 1216, 1219, 1222, 1225, 1255, 1258].includes(code)) return "ac_unit";
+    if ([1087, 1273, 1276, 1279, 1282].includes(code)) return "thunderstorm";
+    return "wb_cloudy";
+  }
+
+  private load(query: WeatherSearchQuery) {
+    this.loading = true;
+    this.error = "";
+    this.lastQuery = query;
+
+    this.weatherService.load(query).subscribe({
+      next: (resp) => {
+        this.loading = false;
+        this.hasLoaded = true;
+        this.weather = resp;
+
+        const days = resp.forecast?.days || [];
+        if (days.length) {
+          this.selectDayByIndex(0);
+        } else {
+          this.selectedDay = null;
+          this.selectedDayStats = null;
+          this.resetCharts();
+        }
+
+        if (!query.city && !query.q) {
+          this.city = resp.location?.name || "";
+          this.country = resp.location?.country || "";
+        }
+      },
+      error: (err: Error) => {
+        this.loading = false;
+        this.hasLoaded = true;
+        this.weather = null;
+        this.selectedDay = null;
+        this.selectedDayStats = null;
+        this.resetCharts();
+        this.error = this.resolveErrorMessage(err);
+      }
+    });
+  }
+
+  private selectDayByIndex(index: number) {
+    const days = this.forecastDays;
+    if (!days.length || index < 0 || index >= days.length) {
+      this.selectedDay = null;
+      this.selectedDayStats = null;
+      this.resetCharts();
+      return;
+    }
+
+    this.selectedDay = days[index];
+    this.selectedDayStats = this.computeDayStats(days[index]);
+    this.buildCharts(days[index]);
+  }
+
+  private computeDayStats(day: WeatherForecastDayDto): DayStats {
+    const hours = day.hours || [];
+    if (!hours.length) {
+      return {
+        avgTempC: day.day.avgC,
+        avgFeelslikeC: day.day.avgC,
+        avgWindKph: day.day.maxWindKph,
+        maxWindKph: day.day.maxWindKph,
+        maxGustKph: day.day.maxWindKph,
+        avgHumidity: day.day.avgHumidity,
+        totalPrecipMm: day.day.totalPrecipMm,
+        avgPressureMb: 0,
+        maxUv: day.day.uv,
+        avgCloud: 0,
+        avgVisibilityKm: 0,
+        chanceOfRain: day.day.chanceOfRain
+      };
+    }
+
+    return {
+      avgTempC: this.average(hours.map((h) => h.tempC)),
+      avgFeelslikeC: this.average(hours.map((h) => h.feelslikeC)),
+      avgWindKph: this.average(hours.map((h) => h.windKph)),
+      maxWindKph: this.max(hours.map((h) => h.windKph)),
+      maxGustKph: this.max(hours.map((h) => h.gustKph)),
+      avgHumidity: this.average(hours.map((h) => h.humidity)),
+      totalPrecipMm: this.sum(hours.map((h) => h.precipMm)),
+      avgPressureMb: this.average(hours.map((h) => h.pressureMb)),
+      maxUv: this.max(hours.map((h) => h.uv)),
+      avgCloud: this.average(hours.map((h) => h.cloud)),
+      avgVisibilityKm: this.average(hours.map((h) => h.visKm)),
+      chanceOfRain: day.day.chanceOfRain
+    };
+  }
+
+  private buildCharts(day: WeatherForecastDayDto) {
+    const hours = day.hours || [];
+    if (!hours.length) {
+      this.resetCharts();
+      return;
+    }
+
+    const tempValues = hours.map((h) => h.tempC);
+    const feelsValues = hours.map((h) => h.feelslikeC);
+    const windValues = hours.map((h) => h.windKph);
+    const gustValues = hours.map((h) => h.gustKph);
+    const precipValues = hours.map((h) => h.precipMm);
+    const rainChanceValues = hours.map((h) => h.chanceOfRain);
+
+    const tempMin = Math.min(...tempValues, ...feelsValues);
+    const tempMax = Math.max(...tempValues, ...feelsValues);
+    const windMax = Math.max(...windValues, ...gustValues, 1);
+    const precipMax = Math.max(...precipValues, 1);
+
+    this.temperatureMin = Number(tempMin.toFixed(1));
+    this.temperatureMax = Number(tempMax.toFixed(1));
+    this.windMax = Number(windMax.toFixed(1));
+    this.precipMax = Number(precipMax.toFixed(1));
+
+    this.temperaturePath = this.buildLinePath(tempValues, tempMin, tempMax);
+    this.feelslikePath = this.buildLinePath(feelsValues, tempMin, tempMax);
+    this.windPath = this.buildLinePath(windValues, 0, windMax);
+    this.gustPath = this.buildLinePath(gustValues, 0, windMax);
+    this.precipitationBars = this.buildBarSeries(precipValues, precipMax);
+    this.precipChancePath = this.buildLinePath(rainChanceValues, 0, 100);
+    const xTicks = this.buildHourTicks(hours);
+    this.temperatureAxis = this.buildAxis(tempMin, tempMax, "°C", xTicks);
+    this.precipitationAxis = this.buildAxis(0, precipMax, "mm", xTicks);
+    this.windAxis = this.buildAxis(0, windMax, "km/h", xTicks);
+  }
+
+  private buildLinePath(values: number[], min: number, max: number): string {
+    if (!values.length) return "";
+    return values
+      .map((value, index) => {
+        const x = this.xAt(index, values.length);
+        const y = this.yAt(value, min, max);
+        return `${x},${y}`;
+      })
+      .join(" ");
+  }
+
+  private buildBarSeries(values: number[], max: number): ChartBar[] {
+    if (!values.length) return [];
+    const areaWidth = this.chartWidth - this.chartPaddingLeft - this.chartPaddingRight;
+    const areaHeight = this.chartHeight - this.chartPaddingTop - this.chartPaddingBottom;
+    const step = areaWidth / values.length;
+    const barWidth = Math.max(4, Math.min(18, step * 0.65));
+
+    return values.map((value, index) => {
+      const normalized = max <= 0 ? 0 : Math.max(0, value) / max;
+      const height = Math.max(2, normalized * areaHeight);
+      return {
+        x: this.chartPaddingLeft + index * step + (step - barWidth) / 2,
+        y: this.chartPaddingTop + areaHeight - height,
+        width: barWidth,
+        height,
+        value
+      };
+    });
+  }
+
+  private buildHourTicks(hours: WeatherHourDto[]): AxisTick[] {
+    if (!hours.length) return [];
+    const ratios = [0, 0.17, 0.33, 0.5, 0.67, 0.83, 1];
+    const indexes = ratios.map((ratio) => Math.round((hours.length - 1) * ratio));
+    const unique = [...new Set(indexes)];
+    return unique.map((index, position, array) => {
+      const anchor: "start" | "middle" | "end" =
+        position === 0 ? "start" : position === array.length - 1 ? "end" : "middle";
+      return {
+        x: this.xAt(index, hours.length),
+        y: this.chartAxisBottom,
+        label: this.formatHour(hours[index]?.time || ""),
+        anchor
+      };
+    });
+  }
+
+  private buildAxis(minRaw: number, maxRaw: number, unit: string, xTicks: AxisTick[]): ChartAxisModel {
+    const min = Number.isFinite(minRaw) ? minRaw : 0;
+    const max = Number.isFinite(maxRaw) ? maxRaw : 1;
+    const yTicks = this.buildYTicks(min, max, unit);
+    return {
+      unit,
+      yTicks,
+      xTicks
+    };
+  }
+
+  private buildYTicks(min: number, max: number, unit: string): AxisTick[] {
+    const total = 5;
+    const safeMax = max <= min ? min + 1 : max;
+    const ticks: AxisTick[] = [];
+    for (let index = 0; index < total; index += 1) {
+      const ratio = index / (total - 1);
+      const value = safeMax - (safeMax - min) * ratio;
+      ticks.push({
+        x: this.chartAxisLeft,
+        y: this.chartAxisTop + (this.chartAxisBottom - this.chartAxisTop) * ratio,
+        label: this.formatAxisValue(value, unit)
+      });
+    }
+    return ticks;
+  }
+
+  private formatAxisValue(value: number, unit: string): string {
+    if (unit === "°C") {
+      return `${value.toFixed(0)}°`;
+    }
+    if (unit === "km/h") {
+      return `${value.toFixed(0)}`;
+    }
+    if (unit === "mm") {
+      return value < 10 ? value.toFixed(1) : value.toFixed(0);
+    }
+    return value.toFixed(1);
+  }
+
+  private xAt(index: number, total: number): number {
+    const areaWidth = this.chartWidth - this.chartPaddingLeft - this.chartPaddingRight;
+    if (total <= 1) {
+      return this.chartPaddingLeft + areaWidth / 2;
+    }
+    return this.chartPaddingLeft + (areaWidth * index) / (total - 1);
+  }
+
+  private yAt(value: number, min: number, max: number): number {
+    const areaHeight = this.chartHeight - this.chartPaddingTop - this.chartPaddingBottom;
+    const range = max - min;
+    if (range <= 0.0001) {
+      return this.chartPaddingTop + areaHeight / 2;
+    }
+    const ratio = (value - min) / range;
+    return this.chartPaddingTop + areaHeight - ratio * areaHeight;
+  }
+
+  private resetCharts() {
+    this.temperaturePath = "";
+    this.feelslikePath = "";
+    this.windPath = "";
+    this.gustPath = "";
+    this.precipChancePath = "";
+    this.precipitationBars = [];
+    this.temperatureAxis = this.emptyAxis("°C");
+    this.precipitationAxis = this.emptyAxis("mm");
+    this.windAxis = this.emptyAxis("km/h");
+    this.temperatureMin = 0;
+    this.temperatureMax = 0;
+    this.windMax = 0;
+    this.precipMax = 0;
+  }
+
+  private emptyAxis(unit: string): ChartAxisModel {
+    return {
+      unit,
+      yTicks: [],
+      xTicks: []
+    };
+  }
+
+  private resolveErrorMessage(err: Error): string {
+    const code = (err?.message || "").trim();
+    if (code === "weather_not_configured") {
+      return this.i18n.t("weatherPage.error.notConfigured");
+    }
+    if (code === "weather_location_not_found") {
+      return this.i18n.t("weatherPage.error.notFound");
+    }
+    if (code === "weather_provider_error") {
+      return this.i18n.t("weatherPage.error.provider");
+    }
+    return code || this.i18n.t("weatherPage.error.unavailable");
+  }
+
+  private average(values: number[]): number {
+    if (!values.length) return 0;
+    return Number((values.reduce((sum, value) => sum + (Number.isFinite(value) ? value : 0), 0) / values.length).toFixed(1));
+  }
+
+  private max(values: number[]): number {
+    if (!values.length) return 0;
+    return Number(Math.max(...values).toFixed(1));
+  }
+
+  private sum(values: number[]): number {
+    return Number(values.reduce((sum, value) => sum + (Number.isFinite(value) ? value : 0), 0).toFixed(1));
+  }
+}

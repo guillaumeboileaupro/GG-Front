@@ -1,5 +1,5 @@
 import { CommonModule } from "@angular/common";
-import { Component, OnInit } from "@angular/core";
+import { Component, OnDestroy, OnInit } from "@angular/core";
 import { HttpClient } from "@angular/common/http";
 import { FormsModule } from "@angular/forms";
 import { ApiService } from "../../core/api/api.service";
@@ -84,6 +84,25 @@ type MonitoringSummary = {
 type MonitoringSource = "local" | "docker";
 type StorageTotals = Pick<MonitoringSummary["storage"], "usedGb" | "totalGb" | "iops" | "history">;
 
+type ChartPoint = {
+  x: number;
+  y: number;
+};
+
+type ChartTick = {
+  x: number;
+  y: number;
+  label: string;
+  anchor?: "start" | "middle" | "end";
+};
+
+type ChartModel = {
+  unit: string;
+  path: string;
+  yTicks: ChartTick[];
+  xTicks: ChartTick[];
+};
+
 @Component({
   selector: "app-monitoring",
   standalone: true,
@@ -91,7 +110,12 @@ type StorageTotals = Pick<MonitoringSummary["storage"], "usedGb" | "totalGb" | "
   templateUrl: "./monitoring.component.html",
   styleUrls: ["./monitoring.component.css"]
 })
-export class MonitoringComponent implements OnInit {
+export class MonitoringComponent implements OnInit, OnDestroy {
+  readonly chartWidth = 960;
+  readonly chartHeight = 260;
+  private readonly yTickCount = 6;
+  private readonly xTickRatios = [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1];
+
   lastUpdated: Date | null = null;
   loading = false;
   error: string | null = null;
@@ -152,9 +176,18 @@ export class MonitoringComponent implements OnInit {
 
   ports: PortConfig[] = [];
 
+  connectionChart: ChartModel = this.buildChartModel([], "%");
+  downloadChart: ChartModel = this.buildChartModel([], "Mb/s");
+  uploadChart: ChartModel = this.buildChartModel([], "Mb/s");
+  cpuChart: ChartModel = this.buildChartModel([], "%");
+  storageChart: ChartModel = this.buildChartModel([], "GB");
+
   private dirtyPorts = new Set<string>();
 
   private savingPorts = new Set<string>();
+  private autoRefreshTimer: number | null = null;
+  private refreshInFlight = false;
+  private readonly refreshIntervalMs = 20; // 50 Hz
 
   constructor(
     private api: ApiService,
@@ -164,7 +197,19 @@ export class MonitoringComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
+    if (this.source === "docker" && this.shouldUseLocalApiFallback()) {
+      this.source = "local";
+      this.saveSource();
+    }
     this.loadSummary();
+    this.startAutoRefresh();
+  }
+
+  ngOnDestroy(): void {
+    if (this.autoRefreshTimer !== null) {
+      window.clearInterval(this.autoRefreshTimer);
+      this.autoRefreshTimer = null;
+    }
   }
 
   refresh() {
@@ -183,12 +228,15 @@ export class MonitoringComponent implements OnInit {
     }
   }
 
-  private loadSummary(showToast = false) {
-    this.loading = true;
+  private loadSummary(showToast = false, silent = false) {
+    if (this.refreshInFlight) return;
+    this.refreshInFlight = true;
+    if (!silent) this.loading = true;
     this.error = null;
     this.getSummaryRequest().subscribe({
       next: (summary) => {
         this.loading = false;
+        this.refreshInFlight = false;
         this.applySummary(summary);
         this.dirtyPorts.clear();
         this.savingPorts.clear();
@@ -196,15 +244,25 @@ export class MonitoringComponent implements OnInit {
       },
       error: (err: Error) => {
         this.loading = false;
+        this.refreshInFlight = false;
         this.resetData();
         const message = err?.message || this.i18n.t("monitoring.error.loadFailed");
         this.error = message;
-        this.snack.show(message, "error");
-        // Surface error details for debugging in console
-        // eslint-disable-next-line no-console
-        console.error("[monitoring] load failed", err);
+        if (!silent) {
+          this.snack.show(message, "error");
+          // Surface error details for debugging in console
+          // eslint-disable-next-line no-console
+          console.error("[monitoring] load failed", err);
+        }
       }
     });
+  }
+
+  private startAutoRefresh() {
+    if (this.autoRefreshTimer !== null) return;
+    this.autoRefreshTimer = window.setInterval(() => {
+      this.loadSummary(false, true);
+    }, this.refreshIntervalMs);
   }
 
   private applySummary(summary: MonitoringSummary) {
@@ -229,6 +287,11 @@ export class MonitoringComponent implements OnInit {
       ...port,
       description: port.description ?? ""
     }));
+    this.connectionChart = this.buildChartModel(summary.connection.history ?? [], "%");
+    this.downloadChart = this.buildChartModel(summary.network.download?.data ?? [], "Mb/s");
+    this.uploadChart = this.buildChartModel(summary.network.upload?.data ?? [], "Mb/s");
+    this.cpuChart = this.buildChartModel(summary.cpu.history ?? [], "%");
+    this.storageChart = this.buildChartModel(summary.storage.history ?? [], "GB");
     this.missingMetrics = this.collectMissingMetrics(summary);
   }
 
@@ -254,6 +317,11 @@ export class MonitoringComponent implements OnInit {
     this.disk = { usedGb: 0, totalGb: 0, iops: null, history: [] };
     this.disks = [];
     this.ports = [];
+    this.connectionChart = this.buildChartModel([], "%");
+    this.downloadChart = this.buildChartModel([], "Mb/s");
+    this.uploadChart = this.buildChartModel([], "Mb/s");
+    this.cpuChart = this.buildChartModel([], "%");
+    this.storageChart = this.buildChartModel([], "GB");
     this.missingMetrics = [];
   }
 
@@ -491,7 +559,7 @@ export class MonitoringComponent implements OnInit {
   }
 
   private getSummaryRequest(): Observable<MonitoringSummary> {
-    if (this.source === "docker") {
+    if (this.source === "docker" && !this.shouldUseLocalApiFallback()) {
       return this.http.get<MonitoringSummary>(this.buildUrl("/monitoring/summary"));
     }
     return this.api.getMonitoringSummary() as Observable<MonitoringSummary>;
@@ -504,7 +572,7 @@ export class MonitoringComponent implements OnInit {
       open: port.open,
       scope: port.scope
     };
-    if (this.source === "docker") {
+    if (this.source === "docker" && !this.shouldUseLocalApiFallback()) {
       return this.http.patch<PortConfig>(this.buildUrl(`/monitoring/ports/${port.id}`), payload);
     }
     return this.api.updateMonitoringPort(port.id, payload) as Observable<PortConfig>;
@@ -521,17 +589,106 @@ export class MonitoringComponent implements OnInit {
     return trimmed.endsWith("/") ? trimmed.slice(0, -1) : trimmed;
   }
 
-  sparklinePoints(data: number[], width = 120, height = 40) {
-    if (!data.length) return "";
-    const min = Math.min(...data);
-    const max = Math.max(...data);
+  private shouldUseLocalApiFallback() {
+    const base = this.normalizeBaseUrl(this.dockerBaseUrl);
+    if (!base) return true;
+    try {
+      const parsed = new URL(base, window.location.origin);
+      const current = new URL(window.location.origin);
+      const sameHost = parsed.hostname === current.hostname;
+      const isAngularDevPort = parsed.port === "4200";
+      return sameHost && isAngularDevPort;
+    } catch {
+      return true;
+    }
+  }
+
+  private buildChartModel(data: number[], unit: string): ChartModel {
+    const values = data.length ? data : [0, 0];
+    const minRaw = Math.min(...values);
+    const maxRaw = Math.max(...values);
+    const spread = maxRaw - minRaw;
+    const basePadding = spread > 0 ? spread * 0.12 : Math.max(Math.abs(maxRaw) * 0.08, 1);
+    const min = minRaw - basePadding;
+    const max = maxRaw + basePadding;
     const range = max - min || 1;
-    return data
-      .map((value, index) => {
-        const x = data.length === 1 ? width / 2 : (index / (data.length - 1)) * width;
-        const y = height - ((value - min) / range) * height;
-        return `${x.toFixed(1)},${y.toFixed(1)}`;
-      })
-      .join(" ");
+
+    const points: ChartPoint[] = values.map((value, index) => ({
+      x: values.length === 1 ? this.chartWidth / 2 : (index / (values.length - 1)) * this.chartWidth,
+      y: this.chartHeight - ((value - min) / range) * this.chartHeight
+    }));
+
+    const yTicks = this.buildYTicks(min, max, unit);
+    const xTicks = this.buildXTicks(values.length);
+    const path = this.buildSmoothPath(points);
+
+    return { unit, path, yTicks, xTicks };
+  }
+
+  private buildYTicks(min: number, max: number, unit: string): ChartTick[] {
+    const total = this.yTickCount;
+    const ticks: ChartTick[] = [];
+    for (let index = 0; index < total; index += 1) {
+      const ratio = index / (total - 1);
+      const value = max - (max - min) * ratio;
+      const yRaw = this.chartHeight * ratio;
+      const y = Math.min(this.chartHeight - 4, Math.max(12, yRaw));
+      ticks.push({
+        x: 0,
+        y,
+        label: this.formatChartValue(value, unit)
+      });
+    }
+    return ticks;
+  }
+
+  private buildXTicks(totalPoints: number): ChartTick[] {
+    const count = Math.max(totalPoints, 2);
+    const indexes = this.xTickRatios.map((ratio) => Math.round((count - 1) * ratio));
+    const unique = [...new Set(indexes)];
+    return unique.map((index, position, array) => {
+      const x = count === 1 ? this.chartWidth / 2 : (index / (count - 1)) * this.chartWidth;
+      const remaining = Math.max(0, count - 1 - index);
+      const label = remaining === 0 ? "now" : `-${remaining}s`;
+      const anchor: "start" | "middle" | "end" =
+        position === 0 ? "start" : position === array.length - 1 ? "end" : "middle";
+      return {
+        x,
+        y: this.chartHeight - 6,
+        label,
+        anchor
+      };
+    });
+  }
+
+  private buildSmoothPath(points: ChartPoint[]): string {
+    if (!points.length) return "";
+    if (points.length === 1) {
+      const point = points[0];
+      return `M ${point.x.toFixed(2)} ${point.y.toFixed(2)}`;
+    }
+
+    let path = `M ${points[0].x.toFixed(2)} ${points[0].y.toFixed(2)}`;
+    for (let index = 0; index < points.length - 1; index += 1) {
+      const p0 = points[index - 1] ?? points[index];
+      const p1 = points[index];
+      const p2 = points[index + 1];
+      const p3 = points[index + 2] ?? p2;
+      const cp1x = p1.x + (p2.x - p0.x) / 6;
+      const cp1y = p1.y + (p2.y - p0.y) / 6;
+      const cp2x = p2.x - (p3.x - p1.x) / 6;
+      const cp2y = p2.y - (p3.y - p1.y) / 6;
+      path += ` C ${cp1x.toFixed(2)} ${cp1y.toFixed(2)}, ${cp2x.toFixed(2)} ${cp2y.toFixed(2)}, ${p2.x.toFixed(
+        2
+      )} ${p2.y.toFixed(2)}`;
+    }
+    return path;
+  }
+
+  private formatChartValue(value: number, unit: string): string {
+    if (unit === "%") return `${value.toFixed(0)}%`;
+    if (unit === "Mb/s") return value >= 1000 ? `${(value / 1000).toFixed(1)}G` : `${value.toFixed(0)}M`;
+    if (unit === "GB") return `${value.toFixed(0)}G`;
+    return `${value.toFixed(1)} ${unit}`.trim();
   }
 }

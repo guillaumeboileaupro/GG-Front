@@ -4,7 +4,7 @@
       <div class="title">{{ i18n.t("storage.title") }}</div>
       <div class="subtitle">{{ storageTypeLabel }}</div>
     </div>
-    <div class="breadcrumbs" *ngIf="volumeId">
+    <div class="breadcrumbs" *ngIf="volumeId && breadcrumbs().length">
       <button
         class="crumb"
         type="button"
@@ -17,6 +17,60 @@
     </div>
   </header>
 
+  <section class="toolbar" *ngIf="volumeId">
+    <div class="toolbar-left">
+      <button class="btn ghost" type="button" (click)="openUploadDialog()" [disabled]="uploading">
+        {{ i18n.t("storage.action.upload") }}
+      </button>
+      <button class="btn ghost" type="button" (click)="openUploadFolderDialog()" [disabled]="uploading">
+        {{ i18n.t("storage.action.uploadFolder") }}
+      </button>
+      <button class="btn ghost" type="button" (click)="createFolder()">{{ i18n.t("storage.action.newFolder") }}</button>
+      <button class="btn ghost" type="button" (click)="refresh()">{{ i18n.t("common.retry") }}</button>
+      <input #fileInput type="file" hidden multiple (change)="onFileSelected($event)" />
+      <input #folderInput type="file" hidden multiple webkitdirectory directory (change)="onFolderSelected($event)" />
+    </div>
+    <div class="toolbar-right">
+      <input
+        type="search"
+        class="search"
+        [(ngModel)]="search"
+        [placeholder]="i18n.t('storage.search.placeholder')"
+      />
+    </div>
+  </section>
+
+  <section
+    class="dropzone"
+    *ngIf="volumeId"
+    [class.drag-over]="dragOver"
+    (dragover)="onDragOver($event)"
+    (dragleave)="onDragLeave($event)"
+    (drop)="onDrop($event)"
+    (click)="openUploadDialog()"
+  >
+    {{ i18n.t("storage.dropzone.hint") }}
+  </section>
+
+  <section class="progress-wrap" *ngIf="uploading">
+    <div class="progress-label">{{ i18n.t("storage.uploadProgress", undefined, { progress: uploadProgress }) }}</div>
+    <div class="progress-bar">
+      <span [style.width.%]="uploadProgress"></span>
+    </div>
+  </section>
+
+  <section class="selection-toolbar" *ngIf="volumeId && selectedPaths.size">
+    <div class="selection-count">{{ i18n.t("storage.selection.count", undefined, { count: selectedPaths.size }) }}</div>
+    <div class="selection-actions">
+      <button class="btn ghost" type="button" (click)="deleteSelected()">{{ i18n.t("common.delete") }}</button>
+      <button class="btn ghost" type="button" (click)="clearSelection()">{{ i18n.t("storage.selection.clear") }}</button>
+    </div>
+  </section>
+
+  <div class="banner ok" *ngIf="status">
+    <div class="banner-title">{{ status }}</div>
+  </div>
+
   <div class="banner" *ngIf="error">
     <div class="banner-main">
       <div class="banner-title">{{ error }}</div>
@@ -26,7 +80,89 @@
     </div>
   </div>
 
-  <div class="volume-grid" *ngIf="!volumeId">
+  <div class="local-disks" *ngIf="showLocalDisksView">
+    <div class="local-hint">{{ i18n.t("storage.local.explainer") }}</div>
+
+    <div class="loading" *ngIf="localDisksLoading">{{ i18n.t("common.loading") }}</div>
+
+    <div class="disk-table" *ngIf="!localDisksLoading && localDisks.length">
+      <div class="disk-head">
+        <div>{{ i18n.t("storage.local.table.name") }}</div>
+        <div>{{ i18n.t("storage.local.table.mount") }}</div>
+        <div>{{ i18n.t("storage.local.table.total") }}</div>
+        <div>{{ i18n.t("storage.local.table.used") }}</div>
+        <div>{{ i18n.t("storage.local.table.free") }}</div>
+        <div>{{ i18n.t("storage.local.table.usage") }}</div>
+      </div>
+      <div class="disk-row" *ngFor="let disk of localDisks">
+        <div class="disk-name">{{ disk.name }}</div>
+        <div class="disk-mount">{{ disk.mount || i18n.t("common.na") }}</div>
+        <div>{{ formatDiskSize(disk.totalGb) }}</div>
+        <div>{{ formatDiskSize(disk.usedGb) }}</div>
+        <div>{{ formatDiskSize(disk.freeGb) }}</div>
+        <div class="usage-cell">
+          <span>{{ disk.percent }}%</span>
+          <div class="usage-bar">
+            <span [style.width.%]="disk.percent"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="disk-warnings" *ngIf="!localDisksLoading && localDisksWarnings.length">
+      <div class="warning" *ngFor="let warning of localDisksWarnings">{{ warning }}</div>
+    </div>
+
+    <div class="empty" *ngIf="!localDisksLoading && !localDisks.length">
+      {{ i18n.t("storage.local.empty") }}
+    </div>
+  </div>
+
+  <section class="provider-config" *ngIf="showProviderConfigView">
+    <header class="provider-header">
+      <div>
+        <div class="provider-title">{{ i18n.t(providerTitleKey) }}</div>
+        <div class="provider-status">
+          {{ i18n.t("storage.provider.status.label") }}:
+          <strong>{{ i18n.t(providerStatusKey) }}</strong>
+        </div>
+      </div>
+      <button class="btn ghost" type="button" (click)="saveProviderConfig()">
+        {{ i18n.t("common.save") }}
+      </button>
+    </header>
+
+    <div class="provider-grid">
+      <label>
+        <span>{{ i18n.t("storage.provider.field.host") }}</span>
+        <input type="text" [(ngModel)]="providerDraft.host" [placeholder]="i18n.t('storage.provider.placeholder.host')" />
+      </label>
+      <label *ngIf="storageType === 'nas'">
+        <span>{{ i18n.t("storage.provider.field.share") }}</span>
+        <input type="text" [(ngModel)]="providerDraft.share" [placeholder]="i18n.t('storage.provider.placeholder.share')" />
+      </label>
+      <label *ngIf="storageType === 'ftp'">
+        <span>{{ i18n.t("storage.provider.field.port") }}</span>
+        <input type="text" [(ngModel)]="providerDraft.port" [placeholder]="i18n.t('storage.provider.placeholder.port')" />
+      </label>
+      <label>
+        <span>{{ i18n.t("storage.provider.field.username") }}</span>
+        <input type="text" [(ngModel)]="providerDraft.username" [placeholder]="i18n.t('storage.provider.placeholder.username')" />
+      </label>
+      <label>
+        <span>{{ i18n.t("storage.provider.field.secret") }}</span>
+        <input type="password" [(ngModel)]="providerDraft.secret" [placeholder]="i18n.t('storage.provider.placeholder.secret')" />
+      </label>
+    </div>
+
+    <div class="provider-actions">
+      <button class="btn ghost" type="button" (click)="testProviderConnection()">
+        {{ i18n.t("storage.provider.action.test") }}
+      </button>
+    </div>
+  </section>
+
+  <div class="volume-grid" *ngIf="showVolumeGridView">
     <button
       class="volume-card"
       type="button"
@@ -46,13 +182,18 @@
 
     <div class="table" *ngIf="!loading">
       <div class="table-head">
+        <div>{{ i18n.t("common.select") }}</div>
         <div>{{ i18n.t("storage.table.name") }}</div>
         <div>{{ i18n.t("storage.table.type") }}</div>
         <div>{{ i18n.t("storage.table.size") }}</div>
+        <div>{{ i18n.t("storage.table.modified") }}</div>
         <div>{{ i18n.t("common.actions") }}</div>
       </div>
 
-      <div class="table-row" *ngFor="let entry of entries">
+      <div class="table-row" *ngFor="let entry of filteredEntries">
+        <div class="cell select-cell">
+          <input type="checkbox" [checked]="isSelected(entry)" (change)="toggleSelect(entry)" />
+        </div>
         <div class="cell name-cell" (dblclick)="openEntry(entry)">
           <span class="material-symbols-rounded icon">
             {{ entry.type === "folder" ? "folder" : isImage(entry) ? "image" : "description" }}
@@ -61,6 +202,7 @@
         </div>
         <div class="cell">{{ typeLabel(entry) }}</div>
         <div class="cell">{{ entry.type === "folder" ? i18n.t("common.na") : formatSize(entry.size) }}</div>
+        <div class="cell">{{ entry.updatedAt || i18n.t("common.na") }}</div>
         <div class="cell actions-cell">
           <button class="btn ghost icon-btn" type="button" (click)="toggleMenu(entry)">
             <span class="material-symbols-rounded">more_horiz</span>
@@ -73,6 +215,8 @@
             >
               {{ i18n.t("common.download") }}
             </ui-menu-item>
+            <ui-menu-item (select)="renameEntry(entry); openMenuId = null">{{ i18n.t("common.rename") }}</ui-menu-item>
+            <ui-menu-item (select)="moveEntry(entry); openMenuId = null">{{ i18n.t("storage.action.move") }}</ui-menu-item>
             <ui-menu-item (select)="openShare(entry); openMenuId = null">{{ i18n.t("common.share") }}</ui-menu-item>
             <ui-menu-item
               *ngIf="entry.photoId"
@@ -86,11 +230,12 @@
             >
               {{ i18n.t("storage.action.viewDrive") }}
             </ui-menu-item>
+            <ui-menu-item (select)="deleteEntry(entry); openMenuId = null">{{ i18n.t("common.delete") }}</ui-menu-item>
           </ui-menu>
         </div>
       </div>
 
-      <div class="empty" *ngIf="!entries.length">{{ i18n.t("storage.empty.noItems") }}</div>
+      <div class="empty" *ngIf="!filteredEntries.length">{{ i18n.t("storage.empty.noItems") }}</div>
     </div>
   </div>
 </section>

@@ -1,0 +1,518 @@
+.weather-page {
+  --wp-surface: color-mix(in srgb, var(--surface), white 2%);
+  --wp-surface-strong: color-mix(in srgb, var(--surface-2), var(--accent) 5%);
+  --wp-border: color-mix(in srgb, var(--border), var(--accent) 12%);
+  --wp-text: var(--text);
+  --wp-muted: var(--muted);
+  --wp-accent: var(--accent);
+  --wp-accent-soft: color-mix(in srgb, var(--accent), transparent 82%);
+  --wp-radius: 14px;
+  display: grid;
+  gap: 14px;
+}
+
+.card {
+  border: 1px solid var(--wp-border);
+  background: var(--wp-surface);
+  border-radius: var(--wp-radius);
+  padding: 16px;
+  box-shadow: var(--shadow-sm);
+}
+
+.weather-header h2 {
+  margin: 0;
+  font-size: clamp(1.25rem, 2vw, 1.7rem);
+}
+
+.weather-header p {
+  margin: 6px 0 0;
+  color: var(--wp-muted);
+}
+
+.controls {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+  align-items: end;
+}
+
+label {
+  display: grid;
+  gap: 6px;
+}
+
+label span {
+  font-size: 12px;
+  color: var(--wp-muted);
+  font-weight: 600;
+}
+
+input {
+  height: 42px;
+  border-radius: 10px;
+  border: 1px solid var(--input-border);
+  background: var(--input-bg);
+  color: var(--input-text);
+  padding: 0 12px;
+}
+
+input:focus-visible,
+.btn:focus-visible,
+.forecast-day:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--wp-accent), white 18%);
+  outline-offset: 2px;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.state {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--wp-muted);
+}
+
+.state.error p {
+  margin: 0;
+  color: var(--danger);
+}
+
+.skeleton .line {
+  height: 12px;
+  border-radius: 999px;
+  margin-bottom: 10px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--surface-2), transparent 6%),
+    color-mix(in srgb, var(--surface-2), white 12%),
+    color-mix(in srgb, var(--surface-2), transparent 6%)
+  );
+  background-size: 210% 100%;
+  animation: shimmer 1.3s infinite linear;
+}
+
+.skeleton .line.lg {
+  width: 42%;
+  height: 18px;
+}
+
+.skeleton .line {
+  width: 68%;
+}
+
+.skeleton .grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.skeleton .box {
+  height: 96px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--surface-2), transparent 6%);
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.current-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.current-head h3 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.current-head p {
+  margin: 4px 0 0;
+  color: var(--wp-muted);
+  font-size: 12px;
+}
+
+.cache-pill {
+  border: 1px solid var(--wp-border);
+  background: var(--surface-2);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 11px;
+  color: var(--wp-muted);
+}
+
+.cache-pill.hit {
+  color: var(--success);
+  border-color: color-mix(in srgb, var(--success), var(--wp-border) 45%);
+  background: color-mix(in srgb, var(--success), transparent 88%);
+}
+
+.current-body {
+  margin-top: 14px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 360px);
+  gap: 14px;
+}
+
+.temp-block {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.temp-block .icon {
+  font-size: 36px;
+  color: var(--wp-accent);
+}
+
+.temp {
+  font-size: clamp(2rem, 4.2vw, 2.5rem);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.condition {
+  margin-top: 4px;
+  color: var(--wp-muted);
+}
+
+.metrics {
+  display: grid;
+  gap: 8px;
+}
+
+.metric {
+  border: 1px solid var(--wp-border);
+  border-radius: 10px;
+  background: var(--surface-2);
+  padding: 8px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.metric span {
+  color: var(--wp-muted);
+  font-size: 12px;
+}
+
+.metric strong {
+  color: var(--wp-text);
+}
+
+.forecast {
+  display: grid;
+  gap: 14px;
+}
+
+.forecast-head h3 {
+  margin: 0;
+}
+
+.forecast-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px;
+}
+
+.forecast-day {
+  appearance: none;
+  width: 100%;
+  border: 1px solid var(--wp-border);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--surface-2), transparent 4%);
+  padding: 12px;
+  display: grid;
+  gap: 7px;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+  transition: border-color 130ms ease, background 130ms ease, transform 130ms ease;
+}
+
+.forecast-day:hover {
+  border-color: color-mix(in srgb, var(--wp-accent), var(--wp-border) 40%);
+  background: var(--wp-accent-soft);
+  transform: translateY(-1px);
+}
+
+.forecast-day.selected {
+  border-color: color-mix(in srgb, var(--wp-accent), var(--wp-border) 26%);
+  background: color-mix(in srgb, var(--wp-accent), transparent 82%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--wp-accent), transparent 58%);
+}
+
+.forecast-day .day-title {
+  font-weight: 700;
+  font-size: 12px;
+}
+
+.forecast-day .icon {
+  font-size: 23px;
+  color: var(--wp-accent);
+}
+
+.forecast-day .temps {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 700;
+}
+
+.forecast-day .meta-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--wp-muted);
+}
+
+.day-detail {
+  border: 1px solid var(--wp-border);
+  border-radius: 14px;
+  background: var(--wp-surface-strong);
+  padding: 14px;
+  display: grid;
+  gap: 14px;
+}
+
+.day-detail-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.day-detail-head h4 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.day-detail-head p {
+  margin: 4px 0 0;
+  color: var(--wp-muted);
+}
+
+.astro {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.astro span {
+  font-size: 12px;
+  color: var(--wp-muted);
+  border: 1px solid var(--wp-border);
+  border-radius: 999px;
+  padding: 4px 10px;
+  background: var(--surface-2);
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px;
+}
+
+.stat-card {
+  border: 1px solid var(--wp-border);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--surface-2), transparent 2%);
+  padding: 10px;
+  display: grid;
+  gap: 5px;
+}
+
+.stat-card span {
+  color: var(--wp-muted);
+  font-size: 12px;
+}
+
+.stat-card strong {
+  font-size: 1.15rem;
+}
+
+.stat-card small {
+  color: var(--wp-muted);
+  font-size: 11px;
+}
+
+.charts-grid {
+  display: grid;
+  gap: 10px;
+}
+
+.chart-card {
+  border: 1px solid var(--wp-border);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--surface-2), transparent 2%);
+  padding: 10px;
+}
+
+.chart-card header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.chart-card h5 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.chart-card p {
+  margin: 0;
+  color: var(--wp-muted);
+  font-size: 12px;
+}
+
+.chart-svg {
+  width: 100%;
+  height: 190px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--surface), transparent 2%);
+  border: 1px solid var(--wp-border);
+}
+
+.chart-svg .grid line {
+  stroke: color-mix(in srgb, var(--grid-line), #9fc4ff 18%);
+  stroke-width: 1;
+}
+
+.chart-svg .axis-line {
+  stroke: color-mix(in srgb, var(--wp-border), #dbe9ff 28%);
+  stroke-width: 1.2;
+}
+
+.line {
+  fill: none;
+  stroke-width: 2.8;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.line.temp {
+  stroke: #f97316;
+}
+
+.line.feels {
+  stroke: #fbbf24;
+  stroke-dasharray: 4 3;
+}
+
+.line.chance {
+  stroke: #38bdf8;
+  stroke-width: 2;
+}
+
+.line.wind {
+  stroke: #22d3ee;
+}
+
+.line.gust {
+  stroke: #06b6d4;
+  stroke-dasharray: 4 3;
+}
+
+.bar {
+  fill: color-mix(in srgb, var(--wp-accent), #3b82f6 20%);
+  opacity: 0.8;
+}
+
+.chart-svg .tick-labels text {
+  fill: color-mix(in srgb, var(--wp-muted), #e8efff 22%);
+  font-size: 10px;
+  dominant-baseline: middle;
+}
+
+.chart-svg .axis-unit {
+  fill: color-mix(in srgb, var(--text), #ffffff 10%);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.hourly-table-wrap {
+  border: 1px solid var(--wp-border);
+  border-radius: 12px;
+  overflow: auto;
+  background: color-mix(in srgb, var(--surface-2), transparent 2%);
+}
+
+.hourly-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 930px;
+}
+
+.hourly-table th,
+.hourly-table td {
+  padding: 10px;
+  border-bottom: 1px solid var(--wp-border);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.hourly-table thead th {
+  position: sticky;
+  top: 0;
+  background: color-mix(in srgb, var(--surface-2), black 6%);
+  color: var(--wp-muted);
+  text-align: left;
+  font-weight: 700;
+}
+
+.hourly-table tbody tr:hover {
+  background: color-mix(in srgb, var(--wp-accent), transparent 92%);
+}
+
+.condition-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.detail-empty {
+  margin-top: 0;
+}
+
+@media (max-width: 980px) {
+  .controls {
+    grid-template-columns: 1fr;
+  }
+
+  .actions {
+    justify-content: flex-start;
+  }
+
+  .current-body {
+    grid-template-columns: 1fr;
+  }
+
+  .day-detail-head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .chart-card header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .hourly-table {
+    min-width: 760px;
+  }
+}

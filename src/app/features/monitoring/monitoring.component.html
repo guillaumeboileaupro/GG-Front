@@ -78,8 +78,33 @@
           <div class="value">{{ formatAvailability(connection.availability) }}</div>
           <div class="label">{{ i18n.t("monitoring.connection.availability") }}</div>
         </div>
-        <svg class="sparkline" viewBox="0 0 120 40" aria-hidden="true">
-          <polyline [attr.points]="sparklinePoints(connection.history)"></polyline>
+        <svg
+          class="sparkline"
+          [attr.viewBox]="'0 0 ' + chartWidth + ' ' + chartHeight"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <g class="grid">
+            <line *ngFor="let tick of connectionChart.yTicks" [attr.x1]="0" [attr.x2]="chartWidth" [attr.y1]="tick.y" [attr.y2]="tick.y"></line>
+            <line *ngFor="let tick of connectionChart.xTicks" [attr.x1]="tick.x" [attr.x2]="tick.x" [attr.y1]="0" [attr.y2]="chartHeight"></line>
+          </g>
+          <line class="axis-line" [attr.x1]="0" [attr.x2]="chartWidth" [attr.y1]="chartHeight - 1" [attr.y2]="chartHeight - 1"></line>
+          <line class="axis-line" [attr.x1]="0" [attr.x2]="0" [attr.y1]="0" [attr.y2]="chartHeight"></line>
+          <path class="series-path" [attr.d]="connectionChart.path"></path>
+          <g class="tick-labels y">
+            <text *ngFor="let tick of connectionChart.yTicks" [attr.x]="6" [attr.y]="tick.y - 4">{{ tick.label }}</text>
+          </g>
+          <g class="tick-labels x">
+            <text
+              *ngFor="let tick of connectionChart.xTicks"
+              [attr.x]="tick.x"
+              [attr.y]="chartHeight - 6"
+              [attr.text-anchor]="tick.anchor || 'middle'"
+            >
+              {{ tick.label }}
+            </text>
+          </g>
+          <text class="axis-unit" x="6" y="14">{{ connectionChart.unit }}</text>
         </svg>
       </div>
       <div class="kv-grid">
@@ -120,8 +145,33 @@
             <span>{{ i18n.t("monitoring.network.peak") }}</span>
             <strong>{{ formatMbps(download.peak) }}</strong>
           </div>
-          <svg class="sparkline download" viewBox="0 0 120 40" aria-hidden="true">
-            <polyline [attr.points]="sparklinePoints(download.data)"></polyline>
+          <svg
+            class="sparkline download"
+            [attr.viewBox]="'0 0 ' + chartWidth + ' ' + chartHeight"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            <g class="grid">
+              <line *ngFor="let tick of downloadChart.yTicks" [attr.x1]="0" [attr.x2]="chartWidth" [attr.y1]="tick.y" [attr.y2]="tick.y"></line>
+              <line *ngFor="let tick of downloadChart.xTicks" [attr.x1]="tick.x" [attr.x2]="tick.x" [attr.y1]="0" [attr.y2]="chartHeight"></line>
+            </g>
+            <line class="axis-line" [attr.x1]="0" [attr.x2]="chartWidth" [attr.y1]="chartHeight - 1" [attr.y2]="chartHeight - 1"></line>
+            <line class="axis-line" [attr.x1]="0" [attr.x2]="0" [attr.y1]="0" [attr.y2]="chartHeight"></line>
+            <path class="series-path" [attr.d]="downloadChart.path"></path>
+            <g class="tick-labels y">
+              <text *ngFor="let tick of downloadChart.yTicks" [attr.x]="6" [attr.y]="tick.y - 4">{{ tick.label }}</text>
+            </g>
+            <g class="tick-labels x">
+              <text
+                *ngFor="let tick of downloadChart.xTicks"
+                [attr.x]="tick.x"
+                [attr.y]="chartHeight - 6"
+                [attr.text-anchor]="tick.anchor || 'middle'"
+              >
+                {{ tick.label }}
+              </text>
+            </g>
+            <text class="axis-unit" x="6" y="14">{{ downloadChart.unit }}</text>
           </svg>
         </div>
         <div class="metric">
@@ -133,8 +183,33 @@
             <span>{{ i18n.t("monitoring.network.peak") }}</span>
             <strong>{{ formatMbps(upload.peak) }}</strong>
           </div>
-          <svg class="sparkline upload" viewBox="0 0 120 40" aria-hidden="true">
-            <polyline [attr.points]="sparklinePoints(upload.data)"></polyline>
+          <svg
+            class="sparkline upload"
+            [attr.viewBox]="'0 0 ' + chartWidth + ' ' + chartHeight"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            <g class="grid">
+              <line *ngFor="let tick of uploadChart.yTicks" [attr.x1]="0" [attr.x2]="chartWidth" [attr.y1]="tick.y" [attr.y2]="tick.y"></line>
+              <line *ngFor="let tick of uploadChart.xTicks" [attr.x1]="tick.x" [attr.x2]="tick.x" [attr.y1]="0" [attr.y2]="chartHeight"></line>
+            </g>
+            <line class="axis-line" [attr.x1]="0" [attr.x2]="chartWidth" [attr.y1]="chartHeight - 1" [attr.y2]="chartHeight - 1"></line>
+            <line class="axis-line" [attr.x1]="0" [attr.x2]="0" [attr.y1]="0" [attr.y2]="chartHeight"></line>
+            <path class="series-path" [attr.d]="uploadChart.path"></path>
+            <g class="tick-labels y">
+              <text *ngFor="let tick of uploadChart.yTicks" [attr.x]="6" [attr.y]="tick.y - 4">{{ tick.label }}</text>
+            </g>
+            <g class="tick-labels x">
+              <text
+                *ngFor="let tick of uploadChart.xTicks"
+                [attr.x]="tick.x"
+                [attr.y]="chartHeight - 6"
+                [attr.text-anchor]="tick.anchor || 'middle'"
+              >
+                {{ tick.label }}
+              </text>
+            </g>
+            <text class="axis-unit" x="6" y="14">{{ uploadChart.unit }}</text>
           </svg>
         </div>
       </div>
@@ -182,8 +257,33 @@
           <span>{{ i18n.t("monitoring.system.load") }}</span>
           <strong>{{ cpu.load }}</strong>
         </div>
-        <svg class="sparkline" viewBox="0 0 120 40" aria-hidden="true">
-          <polyline [attr.points]="sparklinePoints(cpu.history)"></polyline>
+        <svg
+          class="sparkline"
+          [attr.viewBox]="'0 0 ' + chartWidth + ' ' + chartHeight"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <g class="grid">
+            <line *ngFor="let tick of cpuChart.yTicks" [attr.x1]="0" [attr.x2]="chartWidth" [attr.y1]="tick.y" [attr.y2]="tick.y"></line>
+            <line *ngFor="let tick of cpuChart.xTicks" [attr.x1]="tick.x" [attr.x2]="tick.x" [attr.y1]="0" [attr.y2]="chartHeight"></line>
+          </g>
+          <line class="axis-line" [attr.x1]="0" [attr.x2]="chartWidth" [attr.y1]="chartHeight - 1" [attr.y2]="chartHeight - 1"></line>
+          <line class="axis-line" [attr.x1]="0" [attr.x2]="0" [attr.y1]="0" [attr.y2]="chartHeight"></line>
+          <path class="series-path" [attr.d]="cpuChart.path"></path>
+          <g class="tick-labels y">
+            <text *ngFor="let tick of cpuChart.yTicks" [attr.x]="6" [attr.y]="tick.y - 4">{{ tick.label }}</text>
+          </g>
+          <g class="tick-labels x">
+            <text
+              *ngFor="let tick of cpuChart.xTicks"
+              [attr.x]="tick.x"
+              [attr.y]="chartHeight - 6"
+              [attr.text-anchor]="tick.anchor || 'middle'"
+            >
+              {{ tick.label }}
+            </text>
+          </g>
+          <text class="axis-unit" x="6" y="14">{{ cpuChart.unit }}</text>
         </svg>
       </div>
       <div class="resource">
@@ -262,8 +362,33 @@
           <span>{{ i18n.t("monitoring.system.used") }}</span>
           <strong>{{ formatSize(disk.usedGb) }} / {{ formatSize(disk.totalGb) }}</strong>
         </div>
-        <svg class="sparkline" viewBox="0 0 120 40" aria-hidden="true">
-          <polyline [attr.points]="sparklinePoints(disk.history)"></polyline>
+        <svg
+          class="sparkline"
+          [attr.viewBox]="'0 0 ' + chartWidth + ' ' + chartHeight"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <g class="grid">
+            <line *ngFor="let tick of storageChart.yTicks" [attr.x1]="0" [attr.x2]="chartWidth" [attr.y1]="tick.y" [attr.y2]="tick.y"></line>
+            <line *ngFor="let tick of storageChart.xTicks" [attr.x1]="tick.x" [attr.x2]="tick.x" [attr.y1]="0" [attr.y2]="chartHeight"></line>
+          </g>
+          <line class="axis-line" [attr.x1]="0" [attr.x2]="chartWidth" [attr.y1]="chartHeight - 1" [attr.y2]="chartHeight - 1"></line>
+          <line class="axis-line" [attr.x1]="0" [attr.x2]="0" [attr.y1]="0" [attr.y2]="chartHeight"></line>
+          <path class="series-path" [attr.d]="storageChart.path"></path>
+          <g class="tick-labels y">
+            <text *ngFor="let tick of storageChart.yTicks" [attr.x]="6" [attr.y]="tick.y - 4">{{ tick.label }}</text>
+          </g>
+          <g class="tick-labels x">
+            <text
+              *ngFor="let tick of storageChart.xTicks"
+              [attr.x]="tick.x"
+              [attr.y]="chartHeight - 6"
+              [attr.text-anchor]="tick.anchor || 'middle'"
+            >
+              {{ tick.label }}
+            </text>
+          </g>
+          <text class="axis-unit" x="6" y="14">{{ storageChart.unit }}</text>
         </svg>
       </div>
       <div class="disk-summary">

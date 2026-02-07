@@ -18,6 +18,7 @@ export type WeatherHourlyItem = {
   time: string;
   temperature: number;
   weatherCode: number;
+  pressure?: number;
 };
 
 export type WeatherDailyItem = {
@@ -82,6 +83,7 @@ type OpenMeteoForecastResponse = {
     time?: string[];
     temperature_2m?: number[];
     weathercode?: number[];
+    surface_pressure?: number[];
   };
   daily?: {
     time?: string[];
@@ -163,7 +165,7 @@ export class WeatherService {
         "current",
         "temperature_2m,apparent_temperature,weathercode,is_day,wind_speed_10m,wind_direction_10m,relative_humidity_2m,surface_pressure"
       )
-      .set("hourly", "temperature_2m,weathercode")
+      .set("hourly", "temperature_2m,weathercode,surface_pressure")
       .set("daily", "weathercode,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset")
       .set("timezone", "auto");
 
@@ -202,7 +204,8 @@ export class WeatherService {
     const hourly: WeatherHourlyItem[] = hourlyTimes.map((time: string, idx: number) => ({
       time,
       temperature: resp?.hourly?.temperature_2m?.[idx] ?? 0,
-      weatherCode: resp?.hourly?.weathercode?.[idx] ?? 0
+      weatherCode: resp?.hourly?.weathercode?.[idx] ?? 0,
+      pressure: resp?.hourly?.surface_pressure?.[idx]
     }));
 
     const dailyTimes = resp?.daily?.time ?? [];

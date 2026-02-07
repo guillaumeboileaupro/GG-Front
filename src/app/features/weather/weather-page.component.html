@@ -1,0 +1,368 @@
+<section class="weather-page">
+  <header class="weather-header card">
+    <div>
+      <h2>{{ i18n.t("weatherPage.title") }}</h2>
+      <p>{{ i18n.t("weatherPage.subtitle") }}</p>
+    </div>
+  </header>
+
+  <section class="card controls" aria-label="Weather search controls">
+    <label>
+      <span>{{ i18n.t("weatherPage.search.city") }}</span>
+      <input
+        type="text"
+        [(ngModel)]="city"
+        [placeholder]="i18n.t('weatherPage.search.cityPlaceholder')"
+        (keyup.enter)="search()"
+      />
+    </label>
+
+    <label>
+      <span>{{ i18n.t("weatherPage.search.country") }}</span>
+      <input
+        type="text"
+        [(ngModel)]="country"
+        [placeholder]="i18n.t('weatherPage.search.countryPlaceholder')"
+        (keyup.enter)="search()"
+      />
+    </label>
+
+    <div class="actions">
+      <button class="btn" type="button" (click)="search()" [disabled]="loading">
+        {{ i18n.t("weatherPage.search.submit") }}
+      </button>
+      <button class="btn ghost" type="button" (click)="useDefaultLocation()" [disabled]="loading">
+        {{ i18n.t("weatherPage.search.default") }}
+      </button>
+    </div>
+  </section>
+
+  <section class="card skeleton" *ngIf="loading" aria-live="polite">
+    <div class="line lg"></div>
+    <div class="line"></div>
+    <div class="line"></div>
+    <div class="grid">
+      <div class="box" *ngFor="let _ of [1,2,3,4,5,6,7]"></div>
+    </div>
+  </section>
+
+  <section class="card state empty" *ngIf="!loading && !weather && !error && !hasLoaded">
+    {{ i18n.t("weatherPage.empty") }}
+  </section>
+
+  <section class="card state error" *ngIf="!loading && error">
+    <p>{{ error }}</p>
+    <button class="btn ghost" type="button" (click)="retry()">{{ i18n.t("weatherPage.retry") }}</button>
+  </section>
+
+  <ng-container *ngIf="!loading && weather as w">
+    <section class="card current">
+      <div class="current-head">
+        <div>
+          <h3>
+            {{ w.location.name }}
+            <span *ngIf="w.location.country">, {{ w.location.country }}</span>
+          </h3>
+          <p>{{ i18n.t("weatherPage.location.time") }}: {{ w.location.localTime || "-" }}</p>
+        </div>
+        <div class="cache-pill" [class.hit]="w.cache.hit">
+          {{ w.cache.hit ? i18n.t("weatherPage.cache.hit") : i18n.t("weatherPage.cache.miss") }}
+        </div>
+      </div>
+
+      <div class="current-body">
+        <div class="temp-block">
+          <span class="material-symbols-rounded icon">{{ iconForCondition(w.current.conditionCode) }}</span>
+          <div>
+            <div class="temp">{{ w.current.tempC | number: "1.0-1" }}°C</div>
+            <div class="condition">{{ w.current.condition }}</div>
+          </div>
+        </div>
+
+        <div class="metrics">
+          <div class="metric">
+            <span>{{ i18n.t("weatherPage.current.feelsLike") }}</span>
+            <strong>{{ w.current.feelslikeC | number: "1.0-1" }}°C</strong>
+          </div>
+          <div class="metric">
+            <span>{{ i18n.t("weatherPage.current.wind") }}</span>
+            <strong>{{ w.current.windKph | number: "1.0-1" }} km/h</strong>
+          </div>
+          <div class="metric">
+            <span>{{ i18n.t("weatherPage.current.humidity") }}</span>
+            <strong>{{ w.current.humidity | number: "1.0-0" }}%</strong>
+          </div>
+          <div class="metric">
+            <span>{{ i18n.t("weatherPage.current.pressure") }}</span>
+            <strong>{{ w.current.pressureMb | number: "1.0-0" }} hPa</strong>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card forecast" *ngIf="forecastDays.length; else noForecast">
+      <div class="forecast-head">
+        <h3>{{ i18n.t("weatherPage.forecast.title") }}</h3>
+      </div>
+
+      <div class="forecast-grid" role="listbox" tabindex="0" (keydown)="onForecastKeydown($event)">
+        <button
+          class="forecast-day"
+          type="button"
+          *ngFor="let day of forecastDays; trackBy: trackForecast"
+          [class.selected]="isSelectedDay(day)"
+          [attr.aria-selected]="isSelectedDay(day)"
+          (click)="selectDay(day)"
+        >
+          <div class="day-title">{{ formatDay(day.date) }}</div>
+          <span class="material-symbols-rounded icon">{{ iconForCondition(day.day.conditionCode) }}</span>
+          <div class="temps">
+            <span>{{ day.day.maxC | number: "1.0-1" }}°</span>
+            <span>{{ day.day.minC | number: "1.0-1" }}°</span>
+          </div>
+          <div class="condition">{{ day.day.condition }}</div>
+          <div class="meta-row">
+            <span>{{ day.day.totalPrecipMm | number: "1.0-1" }} mm</span>
+            <span>{{ day.day.chanceOfRain | number: "1.0-0" }}%</span>
+          </div>
+        </button>
+      </div>
+
+      <section class="day-detail" *ngIf="selectedDay as day">
+        <header class="day-detail-head">
+          <div>
+            <h4>{{ formatDayLong(day.date) }}</h4>
+            <p>{{ day.day.condition }} • {{ day.day.minC | number: "1.0-1" }}° / {{ day.day.maxC | number: "1.0-1" }}°</p>
+          </div>
+          <div class="astro" *ngIf="day.astro">
+            <span>☀ {{ day.astro?.sunrise || "-" }}</span>
+            <span>🌙 {{ day.astro?.sunset || "-" }}</span>
+          </div>
+        </header>
+
+        <div class="stats-grid" *ngIf="selectedDayStats as stats">
+          <article class="stat-card">
+            <span>{{ i18n.t("weatherPage.detail.avgTemp") }}</span>
+            <strong>{{ stats.avgTempC | number: "1.0-1" }}°C</strong>
+            <small>{{ i18n.t("weatherPage.detail.feelsLike") }} {{ stats.avgFeelslikeC | number: "1.0-1" }}°C</small>
+          </article>
+          <article class="stat-card">
+            <span>{{ i18n.t("weatherPage.detail.wind") }}</span>
+            <strong>{{ stats.avgWindKph | number: "1.0-1" }} km/h</strong>
+            <small>{{ i18n.t("weatherPage.detail.windPeak") }} {{ stats.maxGustKph | number: "1.0-1" }} km/h</small>
+          </article>
+          <article class="stat-card">
+            <span>{{ i18n.t("weatherPage.detail.humidity") }}</span>
+            <strong>{{ stats.avgHumidity | number: "1.0-0" }}%</strong>
+            <small>{{ i18n.t("weatherPage.detail.cloud") }} {{ stats.avgCloud | number: "1.0-0" }}%</small>
+          </article>
+          <article class="stat-card">
+            <span>{{ i18n.t("weatherPage.detail.precip") }}</span>
+            <strong>{{ stats.totalPrecipMm | number: "1.0-1" }} mm</strong>
+            <small>{{ i18n.t("weatherPage.detail.rainChance") }} {{ stats.chanceOfRain | number: "1.0-0" }}%</small>
+          </article>
+          <article class="stat-card">
+            <span>{{ i18n.t("weatherPage.detail.pressure") }}</span>
+            <strong>{{ stats.avgPressureMb | number: "1.0-0" }} hPa</strong>
+            <small>{{ i18n.t("weatherPage.detail.visibility") }} {{ stats.avgVisibilityKm | number: "1.0-1" }} km</small>
+          </article>
+          <article class="stat-card">
+            <span>{{ i18n.t("weatherPage.detail.uv") }}</span>
+            <strong>{{ stats.maxUv | number: "1.0-1" }}</strong>
+            <small>{{ i18n.t("weatherPage.detail.windMax") }} {{ stats.maxWindKph | number: "1.0-1" }} km/h</small>
+          </article>
+        </div>
+
+        <div class="charts-grid" *ngIf="day.hours.length; else noHourlyData">
+          <article class="chart-card">
+            <header>
+              <h5>{{ i18n.t("weatherPage.chart.temperature") }}</h5>
+              <p>{{ temperatureMin | number: "1.0-1" }}° → {{ temperatureMax | number: "1.0-1" }}°</p>
+            </header>
+            <svg class="chart-svg" [attr.viewBox]="'0 0 ' + chartWidth + ' ' + chartHeight" role="img" aria-label="Temperature chart">
+              <g class="grid">
+                <line
+                  *ngFor="let tick of temperatureAxis.yTicks"
+                  [attr.x1]="chartAxisLeft"
+                  [attr.x2]="chartAxisRight"
+                  [attr.y1]="tick.y"
+                  [attr.y2]="tick.y"
+                ></line>
+                <line
+                  *ngFor="let tick of temperatureAxis.xTicks"
+                  [attr.x1]="tick.x"
+                  [attr.x2]="tick.x"
+                  [attr.y1]="chartAxisTop"
+                  [attr.y2]="chartAxisBottom"
+                ></line>
+              </g>
+              <line class="axis-line" [attr.x1]="chartAxisLeft" [attr.x2]="chartAxisRight" [attr.y1]="chartAxisBottom" [attr.y2]="chartAxisBottom"></line>
+              <line class="axis-line" [attr.x1]="chartAxisLeft" [attr.x2]="chartAxisLeft" [attr.y1]="chartAxisTop" [attr.y2]="chartAxisBottom"></line>
+              <polyline class="line temp" [attr.points]="temperaturePath"></polyline>
+              <polyline class="line feels" [attr.points]="feelslikePath"></polyline>
+              <g class="tick-labels y">
+                <text *ngFor="let tick of temperatureAxis.yTicks" [attr.x]="chartAxisLeft - 6" [attr.y]="tick.y" text-anchor="end">
+                  {{ tick.label }}
+                </text>
+              </g>
+              <g class="tick-labels x">
+                <text
+                  *ngFor="let tick of temperatureAxis.xTicks"
+                  [attr.x]="tick.x"
+                  [attr.y]="chartHeight - 8"
+                  [attr.text-anchor]="tick.anchor || 'middle'"
+                >
+                  {{ tick.label }}
+                </text>
+              </g>
+              <text class="axis-unit" [attr.x]="chartAxisLeft + 6" [attr.y]="chartAxisTop + 12">{{ temperatureAxis.unit }}</text>
+            </svg>
+          </article>
+
+          <article class="chart-card">
+            <header>
+              <h5>{{ i18n.t("weatherPage.chart.precip") }}</h5>
+              <p>{{ i18n.t("weatherPage.chart.max") }} {{ precipMax | number: "1.0-1" }} mm</p>
+            </header>
+            <svg class="chart-svg" [attr.viewBox]="'0 0 ' + chartWidth + ' ' + chartHeight" role="img" aria-label="Precipitation chart">
+              <g class="grid">
+                <line
+                  *ngFor="let tick of precipitationAxis.yTicks"
+                  [attr.x1]="chartAxisLeft"
+                  [attr.x2]="chartAxisRight"
+                  [attr.y1]="tick.y"
+                  [attr.y2]="tick.y"
+                ></line>
+                <line
+                  *ngFor="let tick of precipitationAxis.xTicks"
+                  [attr.x1]="tick.x"
+                  [attr.x2]="tick.x"
+                  [attr.y1]="chartAxisTop"
+                  [attr.y2]="chartAxisBottom"
+                ></line>
+              </g>
+              <line class="axis-line" [attr.x1]="chartAxisLeft" [attr.x2]="chartAxisRight" [attr.y1]="chartAxisBottom" [attr.y2]="chartAxisBottom"></line>
+              <line class="axis-line" [attr.x1]="chartAxisLeft" [attr.x2]="chartAxisLeft" [attr.y1]="chartAxisTop" [attr.y2]="chartAxisBottom"></line>
+              <rect
+                class="bar"
+                *ngFor="let bar of precipitationBars"
+                [attr.x]="bar.x"
+                [attr.y]="bar.y"
+                [attr.width]="bar.width"
+                [attr.height]="bar.height"
+              ></rect>
+              <polyline class="line chance" [attr.points]="precipChancePath"></polyline>
+              <g class="tick-labels y">
+                <text *ngFor="let tick of precipitationAxis.yTicks" [attr.x]="chartAxisLeft - 6" [attr.y]="tick.y" text-anchor="end">
+                  {{ tick.label }}
+                </text>
+              </g>
+              <g class="tick-labels x">
+                <text
+                  *ngFor="let tick of precipitationAxis.xTicks"
+                  [attr.x]="tick.x"
+                  [attr.y]="chartHeight - 8"
+                  [attr.text-anchor]="tick.anchor || 'middle'"
+                >
+                  {{ tick.label }}
+                </text>
+              </g>
+              <text class="axis-unit" [attr.x]="chartAxisLeft + 6" [attr.y]="chartAxisTop + 12">{{ precipitationAxis.unit }}</text>
+            </svg>
+          </article>
+
+          <article class="chart-card">
+            <header>
+              <h5>{{ i18n.t("weatherPage.chart.wind") }}</h5>
+              <p>{{ i18n.t("weatherPage.chart.max") }} {{ windMax | number: "1.0-1" }} km/h</p>
+            </header>
+            <svg class="chart-svg" [attr.viewBox]="'0 0 ' + chartWidth + ' ' + chartHeight" role="img" aria-label="Wind chart">
+              <g class="grid">
+                <line
+                  *ngFor="let tick of windAxis.yTicks"
+                  [attr.x1]="chartAxisLeft"
+                  [attr.x2]="chartAxisRight"
+                  [attr.y1]="tick.y"
+                  [attr.y2]="tick.y"
+                ></line>
+                <line
+                  *ngFor="let tick of windAxis.xTicks"
+                  [attr.x1]="tick.x"
+                  [attr.x2]="tick.x"
+                  [attr.y1]="chartAxisTop"
+                  [attr.y2]="chartAxisBottom"
+                ></line>
+              </g>
+              <line class="axis-line" [attr.x1]="chartAxisLeft" [attr.x2]="chartAxisRight" [attr.y1]="chartAxisBottom" [attr.y2]="chartAxisBottom"></line>
+              <line class="axis-line" [attr.x1]="chartAxisLeft" [attr.x2]="chartAxisLeft" [attr.y1]="chartAxisTop" [attr.y2]="chartAxisBottom"></line>
+              <polyline class="line wind" [attr.points]="windPath"></polyline>
+              <polyline class="line gust" [attr.points]="gustPath"></polyline>
+              <g class="tick-labels y">
+                <text *ngFor="let tick of windAxis.yTicks" [attr.x]="chartAxisLeft - 6" [attr.y]="tick.y" text-anchor="end">
+                  {{ tick.label }}
+                </text>
+              </g>
+              <g class="tick-labels x">
+                <text
+                  *ngFor="let tick of windAxis.xTicks"
+                  [attr.x]="tick.x"
+                  [attr.y]="chartHeight - 8"
+                  [attr.text-anchor]="tick.anchor || 'middle'"
+                >
+                  {{ tick.label }}
+                </text>
+              </g>
+              <text class="axis-unit" [attr.x]="chartAxisLeft + 6" [attr.y]="chartAxisTop + 12">{{ windAxis.unit }}</text>
+            </svg>
+          </article>
+        </div>
+
+        <div class="hourly-table-wrap" *ngIf="day.hours.length">
+          <table class="hourly-table">
+            <thead>
+              <tr>
+                <th>{{ i18n.t("weatherPage.table.hour") }}</th>
+                <th>{{ i18n.t("weatherPage.table.condition") }}</th>
+                <th>{{ i18n.t("weatherPage.table.temp") }}</th>
+                <th>{{ i18n.t("weatherPage.table.feels") }}</th>
+                <th>{{ i18n.t("weatherPage.table.wind") }}</th>
+                <th>{{ i18n.t("weatherPage.table.humidity") }}</th>
+                <th>{{ i18n.t("weatherPage.table.precip") }}</th>
+                <th>{{ i18n.t("weatherPage.table.pressure") }}</th>
+                <th>{{ i18n.t("weatherPage.table.uv") }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let hour of day.hours; trackBy: trackHour">
+                <td>{{ formatHour(hour.time) }}</td>
+                <td class="condition-cell">
+                  <span class="material-symbols-rounded">{{ iconForCondition(hour.conditionCode) }}</span>
+                  <span>{{ hour.condition }}</span>
+                </td>
+                <td>{{ hour.tempC | number: "1.0-1" }}°C</td>
+                <td>{{ hour.feelslikeC | number: "1.0-1" }}°C</td>
+                <td>{{ hour.windKph | number: "1.0-1" }} km/h</td>
+                <td>{{ hour.humidity | number: "1.0-0" }}%</td>
+                <td>{{ hour.precipMm | number: "1.0-1" }} mm ({{ hour.chanceOfRain | number: "1.0-0" }}%)</td>
+                <td>{{ hour.pressureMb | number: "1.0-0" }} hPa</td>
+                <td>{{ hour.uv | number: "1.0-1" }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+
+    <ng-template #noForecast>
+      <section class="card state empty">
+        {{ i18n.t("weatherPage.forecast.empty") }}
+      </section>
+    </ng-template>
+
+    <ng-template #noHourlyData>
+      <section class="card state empty detail-empty">
+        {{ i18n.t("weatherPage.detail.noHourly") }}
+      </section>
+    </ng-template>
+  </ng-container>
+</section>
