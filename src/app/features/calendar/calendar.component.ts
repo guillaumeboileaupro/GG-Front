@@ -10,7 +10,7 @@ import {
   ShareTargetType
 } from "personal-cloud-shared";
 import { I18nService } from "../../core/utils/i18n.service";
-import { CalendarApiService } from "./calendar-api.service";
+import { CalendarApiService, GoogleCalendarDto, GoogleCalendarEventDto } from "./calendar-api.service";
 import { SharePanelComponent } from "../share-panel/share-panel.component";
 import {
   addDays,
@@ -45,12 +45,21 @@ export class CalendarComponent implements OnInit {
   events: CalendarEventDto[] = [];
   notes: CalendarNoteDto[] = [];
   birthdays: BirthdayDto[] = [];
+  googleCalendars: GoogleCalendarDto[] = [];
+  googleEvents: GoogleCalendarEventDto[] = [];
 
   loading = false;
+  googleLoading = false;
   errorMessage = "";
   notesError = "";
   birthdaysError = "";
   searchError = "";
+  googleError = "";
+  googleConnected = false;
+  googleEmail = "";
+  googleScopes: string[] = [];
+  googleSelectedCalendarId = "primary";
+  googleEventDraft = { summary: "", description: "", location: "", startInput: "", endInput: "" };
 
   showBirthdays = true;
   showNotes = true;
@@ -112,7 +121,9 @@ export class CalendarComponent implements OnInit {
 
   ngOnInit(): void {
     this.restoreView();
+    this.resetGoogleEventDraft();
     this.loadAll();
+    this.loadGoogleIntegration();
   }
 
   loadAll() {
@@ -147,6 +158,10 @@ export class CalendarComponent implements OnInit {
       next: (birthdays) => (this.birthdays = birthdays),
       error: () => (this.birthdaysError = this.i18n.t("calendar.error.birthdaysUnavailable"))
     });
+
+    if (this.googleConnected) {
+      this.loadGoogleEvents();
+    }
   }
 
   restoreView() {
@@ -419,6 +434,126 @@ export class CalendarComponent implements OnInit {
   clearSearch() {
     this.searchQuery = "";
     this.searchResults = null;
+  }
+
+  loadGoogleIntegration() {
+    this.googleLoading = true;
+    this.googleError = "";
+    this.calendar.googleStatus().subscribe({
+      next: (status) => {
+        this.googleConnected = status.connected === true;
+        this.googleEmail = status.email || "";
+        this.googleScopes = status.scopes || [];
+        if (!this.googleConnected) {
+          this.googleCalendars = [];
+          this.googleEvents = [];
+          this.googleLoading = false;
+          return;
+        }
+        this.calendar.listGoogleCalendars().subscribe({
+          next: (response) => {
+            this.googleCalendars = response.items || [];
+            const preferred = this.googleCalendars.find((item) => item.primary)?.id || this.googleCalendars[0]?.id || "primary";
+            this.googleSelectedCalendarId = preferred;
+            this.loadGoogleEvents();
+          },
+          error: () => {
+            this.googleLoading = false;
+            this.googleError = this.i18n.t("calendar.google.error.loadCalendars");
+          }
+        });
+      },
+      error: () => {
+        this.googleLoading = false;
+        this.googleConnected = false;
+        this.googleError = this.i18n.t("calendar.google.error.status");
+      }
+    });
+  }
+
+  refreshGoogle() {
+    this.loadGoogleIntegration();
+  }
+
+  openGoogleSettings() {
+    window.location.href = "/settings";
+  }
+
+  onGoogleCalendarChange() {
+    this.loadGoogleEvents();
+  }
+
+  createGoogleEvent() {
+    if (!this.googleConnected || this.googleLoading) return;
+    const summary = this.googleEventDraft.summary.trim();
+    if (!summary) {
+      this.googleError = this.i18n.t("calendar.google.error.summary");
+      return;
+    }
+
+    const start = new Date(this.googleEventDraft.startInput);
+    const end = new Date(this.googleEventDraft.endInput);
+    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+      this.googleError = this.i18n.t("calendar.google.error.dates");
+      return;
+    }
+    if (end.getTime() <= start.getTime()) {
+      this.googleError = this.i18n.t("calendar.google.error.dates");
+      return;
+    }
+
+    this.googleLoading = true;
+    this.googleError = "";
+    this.calendar.createGoogleEvent({
+      calendarId: this.googleSelectedCalendarId || "primary",
+      summary,
+      description: this.googleEventDraft.description.trim() || undefined,
+      location: this.googleEventDraft.location.trim() || undefined,
+      start: start.toISOString(),
+      end: end.toISOString()
+    }).subscribe({
+      next: () => {
+        this.resetGoogleEventDraft();
+        this.loadGoogleEvents();
+      },
+      error: () => {
+        this.googleLoading = false;
+        this.googleError = this.i18n.t("calendar.google.error.create");
+      }
+    });
+  }
+
+  private loadGoogleEvents() {
+    if (!this.googleConnected) return;
+    this.googleLoading = true;
+    this.googleError = "";
+    this.calendar.listGoogleUpcoming({
+      calendarId: this.googleSelectedCalendarId || "primary",
+      max: 10
+    }).subscribe({
+      next: (response) => {
+        this.googleEvents = response.items || [];
+        this.googleLoading = false;
+      },
+      error: () => {
+        this.googleLoading = false;
+        this.googleError = this.i18n.t("calendar.google.error.loadEvents");
+      }
+    });
+  }
+
+  private resetGoogleEventDraft() {
+    const start = new Date();
+    start.setMinutes(0, 0, 0);
+    start.setHours(start.getHours() + 1);
+    const end = new Date(start.getTime() + 60 * 60 * 1000);
+    this.googleEventDraft = {
+      summary: "",
+      description: "",
+      location: "",
+      startInput: start.toISOString().slice(0, 16),
+      endInput: end.toISOString().slice(0, 16)
+    };
   }
 
   monthCells() {

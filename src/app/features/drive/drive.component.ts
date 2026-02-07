@@ -4,7 +4,12 @@ import { DomSanitizer, SafeResourceUrl } from "@angular/platform-browser";
 import { HttpEventType } from "@angular/common/http";
 import { forkJoin, of, catchError } from "rxjs";
 import { ActivatedRoute, Router } from "@angular/router";
-import { ApiService, type StorageVolumeDto, type StorageVolumeUsageDto } from "../../core/api/api.service";
+import {
+  ApiService,
+  type GoogleDriveFileDto,
+  type StorageVolumeDto,
+  type StorageVolumeUsageDto
+} from "../../core/api/api.service";
 import { DriveFileDto, ShareTargetType } from "personal-cloud-shared";
 import { FileTableComponent } from "./components/file-table.component";
 import { FileGridComponent } from "./components/file-grid.component";
@@ -65,6 +70,10 @@ export class DriveComponent implements OnInit {
   volumesUsageLoading = false;
   volumesUsageError: string | null = null;
   dragOverVolumeId: string | null = null;
+  googleDriveFiles: GoogleDriveFileDto[] = [];
+  googleDriveLoading = false;
+  googleDriveError: string | null = null;
+  googleDriveConnected = false;
 
   pdfViewerOpen = false;
   pdfViewerUrl: string | null = null;
@@ -90,6 +99,7 @@ export class DriveComponent implements OnInit {
     this.loadViewMode();
     this.loadVolumes();
     this.loadVolumesUsage();
+    this.loadGoogleDriveFiles();
     this.route.queryParams.subscribe((params) => {
       this.searchTerm = (params["search"] || "").toString();
       this.highlightId = params["select"] ? params["select"].toString() : null;
@@ -612,5 +622,27 @@ export class DriveComponent implements OnInit {
     } catch {
       // ignore
     }
+  }
+
+  loadGoogleDriveFiles(folderId = "root") {
+    this.googleDriveLoading = true;
+    this.googleDriveError = null;
+    this.api.listGoogleDriveFiles(folderId).subscribe({
+      next: (items) => {
+        this.googleDriveFiles = items || [];
+        this.googleDriveConnected = true;
+        this.googleDriveLoading = false;
+      },
+      error: () => {
+        this.googleDriveFiles = [];
+        this.googleDriveConnected = false;
+        this.googleDriveLoading = false;
+        this.googleDriveError = this.i18n.t("drive.google.error");
+      }
+    });
+  }
+
+  openGoogleSettings() {
+    this.router.navigateByUrl("/settings");
   }
 }

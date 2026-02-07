@@ -1,0 +1,144 @@
+<section class="contacts-page">
+  <header class="contacts-header">
+    <div>
+      <h2>{{ i18n.t("contacts.title") }}</h2>
+      <p>{{ i18n.t("contacts.subtitle") }}</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn ghost" type="button" (click)="refresh()">{{ i18n.t("monitoring.action.refresh") }}</button>
+    </div>
+  </header>
+
+  <section class="google-card">
+    <div class="google-main">
+      <div class="google-title">{{ i18n.t("contacts.google.title") }}</div>
+      <div class="google-status" [class.ok]="googleConnected" [class.off]="!googleConnected">
+        {{
+          googleConnected
+            ? i18n.t("contacts.google.status.connected")
+            : i18n.t("contacts.google.status.disconnected")
+        }}
+      </div>
+      <div class="google-meta" *ngIf="googleEmail">{{ googleEmail }}</div>
+      <div class="google-meta" *ngIf="googleLastSyncedAt">
+        {{ i18n.t("contacts.google.lastSync", undefined, { date: googleLastSyncedAt }) }}
+      </div>
+    </div>
+    <div class="google-actions">
+      <button class="btn ghost" type="button" (click)="connectGoogle()">{{ i18n.t("contacts.google.connect") }}</button>
+      <button class="btn ghost" type="button" (click)="syncGoogle()" [disabled]="!googleConnected || syncing">
+        {{ syncing ? i18n.t("common.loading") : i18n.t("contacts.google.sync") }}
+      </button>
+      <button class="btn ghost" type="button" (click)="disconnectGoogle()" [disabled]="!googleConnected">
+        {{ i18n.t("contacts.google.disconnect") }}
+      </button>
+    </div>
+  </section>
+
+  <section class="google-card">
+    <div class="google-main">
+      <div class="google-title">{{ i18n.t("contacts.google.remoteTitle") }}</div>
+      <div class="google-meta">{{ i18n.t("contacts.google.remoteSubtitle") }}</div>
+    </div>
+    <div class="google-actions">
+      <button class="btn ghost" type="button" (click)="connectGoogleApi()">{{ i18n.t("settings.google.connect") }}</button>
+      <button class="btn ghost" type="button" (click)="loadGooglePeopleContacts()">{{ i18n.t("monitoring.action.refresh") }}</button>
+    </div>
+  </section>
+
+  <section class="list-card remote-google-card">
+    <div class="list-toolbar">
+      <strong>{{ i18n.t("contacts.google.remoteList") }}</strong>
+    </div>
+    <div class="loading" *ngIf="googlePeopleLoading">{{ i18n.t("common.loading") }}</div>
+    <div class="banner error" *ngIf="!googlePeopleLoading && googlePeopleError">{{ googlePeopleError }}</div>
+    <div class="contacts-list" *ngIf="!googlePeopleLoading && googlePeopleContacts.length">
+      <article class="contact-row" *ngFor="let item of googlePeopleContacts">
+        <div class="contact-main">
+          <div class="name">{{ item.name || i18n.t("common.na") }}</div>
+          <div class="meta">{{ item.emails.length ? item.emails.join(", ") : i18n.t("common.na") }}</div>
+          <div class="meta">{{ item.phones.length ? item.phones.join(", ") : i18n.t("common.na") }}</div>
+        </div>
+      </article>
+    </div>
+    <div class="empty" *ngIf="!googlePeopleLoading && !googlePeopleContacts.length && !googlePeopleError">
+      {{ i18n.t("contacts.google.remoteEmpty") }}
+    </div>
+  </section>
+
+  <div class="banner ok" *ngIf="status">{{ status }}</div>
+  <div class="banner error" *ngIf="error">{{ error }}</div>
+
+  <section class="contacts-layout">
+    <aside class="editor-card">
+      <h3>{{ editingId ? i18n.t("contacts.form.edit") : i18n.t("contacts.form.create") }}</h3>
+      <div class="form-grid">
+        <label>
+          <span>{{ i18n.t("contacts.form.firstName") }}</span>
+          <input type="text" [(ngModel)]="draft.firstName" />
+        </label>
+        <label>
+          <span>{{ i18n.t("contacts.form.lastName") }}</span>
+          <input type="text" [(ngModel)]="draft.lastName" />
+        </label>
+        <label>
+          <span>{{ i18n.t("contacts.form.email") }}</span>
+          <input type="email" [(ngModel)]="draft.email" />
+        </label>
+        <label>
+          <span>{{ i18n.t("contacts.form.phone") }}</span>
+          <input type="text" [(ngModel)]="draft.phone" />
+        </label>
+        <label>
+          <span>{{ i18n.t("contacts.form.company") }}</span>
+          <input type="text" [(ngModel)]="draft.company" />
+        </label>
+        <label>
+          <span>{{ i18n.t("contacts.form.address") }}</span>
+          <input type="text" [(ngModel)]="draft.address" />
+        </label>
+        <label class="wide">
+          <span>{{ i18n.t("contacts.form.tags") }}</span>
+          <input type="text" [(ngModel)]="draft.tags" />
+        </label>
+        <label class="wide">
+          <span>{{ i18n.t("contacts.form.notes") }}</span>
+          <textarea rows="4" [(ngModel)]="draft.notes"></textarea>
+        </label>
+      </div>
+      <div class="form-actions">
+        <button class="btn ghost" type="button" (click)="save()" [disabled]="saving">
+          {{ saving ? i18n.t("common.loading") : i18n.t("common.save") }}
+        </button>
+        <button class="btn ghost" type="button" *ngIf="editingId" (click)="cancelEdit()">
+          {{ i18n.t("common.cancel") }}
+        </button>
+      </div>
+    </aside>
+
+    <div class="list-card">
+      <div class="list-toolbar">
+        <input type="search" [(ngModel)]="filter" [placeholder]="i18n.t('contacts.search')" />
+      </div>
+
+      <div class="loading" *ngIf="loading">{{ i18n.t("common.loading") }}</div>
+
+      <div class="contacts-list" *ngIf="!loading && filteredItems.length">
+        <article class="contact-row" *ngFor="let item of filteredItems">
+          <div class="contact-main">
+            <div class="name">{{ item.displayName }}</div>
+            <div class="meta">{{ item.company || i18n.t("common.na") }}</div>
+            <div class="meta">{{ item.emails?.[0]?.value || i18n.t("common.na") }}</div>
+            <div class="meta">{{ item.phones?.[0]?.value || i18n.t("common.na") }}</div>
+          </div>
+          <div class="contact-actions">
+            <button class="btn ghost" type="button" (click)="edit(item)">{{ i18n.t("common.edit") }}</button>
+            <button class="btn danger" type="button" (click)="remove(item)">{{ i18n.t("common.delete") }}</button>
+          </div>
+        </article>
+      </div>
+
+      <div class="empty" *ngIf="!loading && !filteredItems.length">{{ i18n.t("contacts.empty") }}</div>
+    </div>
+  </section>
+</section>

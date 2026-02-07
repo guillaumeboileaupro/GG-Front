@@ -103,31 +103,7 @@ export class MailComponent implements OnInit, OnDestroy {
 
   connectGoogle() {
     this.error = "";
-    const popup = window.open("about:blank", "gmail_oauth", "width=520,height=640");
-    this.api.startGoogleOAuth().subscribe({
-      next: ({ url }) => {
-        if (!popup) {
-          window.location.href = url;
-          return;
-        }
-        popup.location.href = url;
-        const timer = window.setInterval(() => {
-          if (popup.closed) {
-            window.clearInterval(timer);
-            this.loadAccounts();
-          }
-        }, 500);
-      },
-      error: () => {
-        try {
-          popup?.close();
-        } catch {
-          // noop
-        }
-        this.connected = false;
-        this.error = this.i18n.t("mail.error.googleRequired");
-      }
-    });
+    window.location.href = this.api.googleAuthStartPath();
   }
 
   loadAccounts() {
@@ -339,7 +315,11 @@ export class MailComponent implements OnInit, OnDestroy {
       this.loading = false;
       return;
     }
-    this.api.listMailMessages({ accountId: this.selectedAccountId, label: this.selectedLabel, pageToken, q: this.searchQuery }).subscribe({
+    const request$ = this.selectedAccount?.provider === "gmail"
+      ? this.api.listGoogleGmailMessages({ label: this.selectedLabel, pageToken, q: this.searchQuery, max: 20 })
+      : this.api.listMailMessages({ accountId: this.selectedAccountId, label: this.selectedLabel, pageToken, q: this.searchQuery });
+
+    request$.subscribe({
       next: (resp) => {
         this.messages = resp.items || [];
         this.nextPageToken = resp.nextPageToken || "";
@@ -354,6 +334,22 @@ export class MailComponent implements OnInit, OnDestroy {
 
   openThread(item: GmailMessageListItemDto) {
     if (!this.selectedAccountId) return;
+    if (this.selectedAccount?.provider === "gmail") {
+      this.api.getGoogleGmailMessage(item.id).subscribe({
+        next: (message) => {
+          const normalized: GmailThreadDto = {
+            id: message.threadId || item.threadId,
+            messages: [message]
+          };
+          this.thread = normalized;
+          const last = normalized.messages[normalized.messages.length - 1];
+          this.activeLabelIds = new Set(last?.labelIds || []);
+        },
+        error: () => (this.error = this.i18n.t("mail.error.loadThread"))
+      });
+      return;
+    }
+
     this.api.getMailThread(item.threadId, this.selectedAccountId).subscribe({
       next: (thread) => {
         this.thread = thread;
@@ -474,6 +470,26 @@ export class MailComponent implements OnInit, OnDestroy {
           this.sending = false;
           this.composeStatus = "";
           this.error = this.i18n.t("mail.error.forwardFailed");
+        }
+      });
+      return;
+    }
+    if (this.selectedAccount?.provider === "gmail") {
+      this.api.sendGoogleGmail({
+        to: this.composeTo,
+        subject: this.composeSubject,
+        text: this.composeBody || undefined
+      }).subscribe({
+        next: () => {
+          this.sending = false;
+          this.composeStatus = this.i18n.t("mail.status.sent");
+          this.composeOpen = false;
+          this.loadMessages();
+        },
+        error: () => {
+          this.sending = false;
+          this.composeStatus = "";
+          this.error = this.i18n.t("mail.error.sendFailed");
         }
       });
       return;

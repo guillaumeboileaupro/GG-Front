@@ -15,13 +15,21 @@
                   : i18n.t("settings.google.status.disconnected")
             }}
           </div>
+          <div class="desc" *ngIf="googleConnected && googleEmail">{{ googleEmail }}</div>
+          <div class="desc" *ngIf="googleConnected && googleScopes.length">{{ googleScopes.join(", ") }}</div>
         </div>
         <div class="actions">
-          <button class="btn ghost" type="button" (click)="connectGoogle()">{{ i18n.t("settings.google.connect") }}</button>
+          <button class="btn ghost" type="button" (click)="connectGoogle()" [disabled]="googleLoading">
+            {{ i18n.t("settings.google.connect") }}
+          </button>
+          <button class="btn ghost" type="button" (click)="disconnectGoogle()" [disabled]="googleLoading || !googleConnected">
+            {{ i18n.t("settings.google.disconnect") }}
+          </button>
           <button class="btn ghost" type="button" (click)="checkGoogleStatus()">{{ i18n.t("settings.google.check") }}</button>
         </div>
       </div>
 
+      <div class="status error" *ngIf="error">{{ error }}</div>
       <div class="toggle-list">
         <label class="toggle">
           <input type="checkbox" [(ngModel)]="googlePrefs.drive" (change)="saveGooglePrefs()" />

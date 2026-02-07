@@ -1,7 +1,7 @@
 import { Component, OnDestroy, OnInit, computed } from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { FormsModule } from "@angular/forms";
-import { Router } from "@angular/router";
+import { ActivatedRoute, Router } from "@angular/router";
 import { AuthService } from "../../core/auth/auth.service";
 import { UserProfileService } from "../settings/services/user-profile.service";
 import { formatDateTime } from "../../core/utils/date.util";
@@ -178,6 +178,9 @@ import { I18nService } from "../../core/utils/i18n.service";
         color: var(--muted);
         font-size: 12px;
       }
+      .status.error {
+        color: var(--danger);
+      }
       @media (max-width: 900px) {
         .grid {
           grid-template-columns: 1fr;
@@ -195,14 +198,24 @@ export class UserComponent implements OnInit, OnDestroy {
   googlePrefs = this.loadGooglePrefs();
   googleConnected = false;
   googleLoading = false;
+  googleEmail = "";
+  googleError = "";
   private oauthListener = (event: MessageEvent) => {
     if (event?.data?.type !== "google-oauth") return;
-    this.googleConnected = event?.data?.status === "ok";
+    if (event?.data?.status === "ok") {
+      this.googleError = "";
+      this.checkGoogleStatus();
+      return;
+    }
+    this.googleConnected = false;
+    this.googleLoading = false;
+    this.googleError = this.toOauthErrorMessage(event?.data?.reason, event?.data?.description);
   };
 
   constructor(
     private auth: AuthService,
     private router: Router,
+    private route: ActivatedRoute,
     private profile: UserProfileService,
     private api: ApiService,
     public i18n: I18nService
@@ -211,6 +224,17 @@ export class UserComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     window.addEventListener("message", this.oauthListener);
     this.auth.fetchMe().subscribe({ error: () => {} });
+    const google = (this.route.snapshot.queryParamMap.get("google") || "").toLowerCase();
+    if (google === "connected") {
+      this.status = this.i18n.t("user.google.status.connected");
+      setTimeout(() => (this.status = ""), 3000);
+    } else if (google === "error") {
+      const reason = (this.route.snapshot.queryParamMap.get("reason") || "").toLowerCase();
+      this.googleError =
+        reason.includes("google_not_configured")
+          ? this.i18n.t("user.google.error.client")
+          : this.i18n.t("user.google.error.generic");
+    }
     this.checkGoogleStatus();
   }
 
@@ -318,46 +342,32 @@ export class UserComponent implements OnInit, OnDestroy {
   }
 
   connectGoogle() {
-    const popup = window.open("about:blank", "google_oauth", "width=520,height=640");
-    this.api.startGoogleOAuth().subscribe({
-      next: ({ url }) => {
-        if (!popup) {
-          window.location.href = url;
-          return;
-        }
-        popup.location.href = url;
-        const timer = window.setInterval(() => {
-          if (popup.closed) {
-            window.clearInterval(timer);
-            this.checkGoogleStatus();
-          }
-        }, 500);
-      },
-      error: () => {
-        try {
-          popup?.close();
-        } catch {
-          // noop
-        }
-        this.googleConnected = false;
-      }
-    });
+    this.googleLoading = true;
+    this.googleError = "";
+    window.location.href = this.api.googleAuthStartPath();
   }
 
-  checkGoogleStatus() {
+  checkGoogleStatus(done?: (connected: boolean) => void) {
     if (!this.googlePrefs.mail) {
       this.googleConnected = false;
+      this.googleEmail = "";
+      this.googleLoading = false;
+      done?.(false);
       return;
     }
     this.googleLoading = true;
-    this.api.listGmailLabels().subscribe({
-      next: () => {
-        this.googleConnected = true;
+    this.api.getGoogleAuthStatus().subscribe({
+      next: (status) => {
+        this.googleConnected = status.connected === true;
+        this.googleEmail = status.email || "";
         this.googleLoading = false;
+        done?.(this.googleConnected);
       },
       error: () => {
         this.googleConnected = false;
+        this.googleEmail = "";
         this.googleLoading = false;
+        done?.(false);
       }
     });
   }
@@ -379,5 +389,21 @@ export class UserComponent implements OnInit, OnDestroy {
       // ignore
     }
     return { drive: true, contacts: true, mail: true, calendar: true };
+  }
+
+  private toOauthErrorMessage(reason?: string, description?: string) {
+    const normalizedReason = (reason || "").toLowerCase();
+    const normalizedDescription = (description || "").toLowerCase();
+
+    if (normalizedReason === "access_denied" || normalizedDescription.includes("access_denied")) {
+      return this.i18n.t("user.google.error.accessDenied");
+    }
+    if (normalizedReason === "invalid_client" || normalizedReason === "unauthorized_client") {
+      return this.i18n.t("user.google.error.client");
+    }
+    if (normalizedDescription.includes("not completed") || normalizedDescription.includes("not verified")) {
+      return this.i18n.t("user.google.error.notVerified");
+    }
+    return this.i18n.t("user.google.error.generic");
   }
 }

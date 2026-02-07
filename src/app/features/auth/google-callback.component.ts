@@ -10,10 +10,15 @@ export class GoogleCallbackComponent implements OnInit {
   constructor(private route: ActivatedRoute, private router: Router) {}
 
   ngOnInit(): void {
-    const status = this.route.snapshot.queryParamMap.get("status") || "error";
+    const googleState = (this.route.snapshot.queryParamMap.get("google") || "").toLowerCase();
+    const statusFromGoogle = googleState === "connected" ? "ok" : googleState === "error" ? "error" : "";
+    const status = statusFromGoogle || this.route.snapshot.queryParamMap.get("status") || "error";
+    const source = this.route.snapshot.queryParamMap.get("source") || "";
+    const reason = this.route.snapshot.queryParamMap.get("reason") || "";
+    const description = this.route.snapshot.queryParamMap.get("description") || "";
     if (window.opener) {
       try {
-        window.opener.postMessage({ type: "google-oauth", status }, window.location.origin);
+        window.opener.postMessage({ type: "google-oauth", status, source, reason, description }, window.location.origin);
       } catch {
         // noop
       }
@@ -24,6 +29,18 @@ export class GoogleCallbackComponent implements OnInit {
         // noop
       }
     }
-    this.router.navigateByUrl("/mail");
+    if (source === "contacts") {
+      this.router.navigateByUrl("/contacts");
+      return;
+    }
+    const query = new URLSearchParams();
+    if (status === "ok") {
+      query.set("google", "connected");
+    } else {
+      query.set("google", "error");
+      if (reason) query.set("reason", reason);
+      if (description) query.set("description", description);
+    }
+    this.router.navigateByUrl(`/compte?${query.toString()}`);
   }
 }

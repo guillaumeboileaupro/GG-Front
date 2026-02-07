@@ -110,10 +110,20 @@ export class GoogleSectionComponent implements OnInit, OnDestroy {
   googlePrefs = this.loadGooglePrefs();
   googleConnected = false;
   googleLoading = false;
+  googleEmail = "";
+  googleScopes: string[] = [];
   message = "";
+  error = "";
   private oauthListener = (event: MessageEvent) => {
     if (event?.data?.type !== "google-oauth") return;
-    this.googleConnected = event?.data?.status === "ok";
+    if (event?.data?.status === "ok") {
+      this.error = "";
+      this.checkGoogleStatus();
+      return;
+    }
+    this.googleConnected = false;
+    this.googleLoading = false;
+    this.error = this.toOauthErrorMessage(event?.data?.reason, event?.data?.description);
   };
 
   constructor(private api: ApiService, public i18n: I18nService) {}
@@ -128,45 +138,43 @@ export class GoogleSectionComponent implements OnInit, OnDestroy {
   }
 
   connectGoogle() {
-    const popup = window.open("about:blank", "google_oauth", "width=520,height=640");
-    this.api.startGoogleOAuth().subscribe({
-      next: ({ url }) => {
-        if (!popup) {
-          window.location.href = url;
-          return;
-        }
-        popup.location.href = url;
-        const timer = window.setInterval(() => {
-          if (popup.closed) {
-            window.clearInterval(timer);
-            this.checkGoogleStatus();
-          }
-        }, 500);
+    this.googleLoading = true;
+    this.error = "";
+    window.location.href = this.api.googleAuthStartPath();
+  }
+
+  checkGoogleStatus(done?: (connected: boolean) => void) {
+    this.googleLoading = true;
+    this.api.getGoogleAuthStatus().subscribe({
+      next: (status) => {
+        this.googleConnected = status.connected === true;
+        this.googleEmail = status.email || "";
+        this.googleScopes = status.scopes || [];
+        this.googleLoading = false;
+        done?.(this.googleConnected);
       },
       error: () => {
-        try {
-          popup?.close();
-        } catch {
-          // noop
-        }
         this.googleConnected = false;
+        this.googleEmail = "";
+        this.googleScopes = [];
+        this.googleLoading = false;
+        done?.(false);
       }
     });
   }
 
-  checkGoogleStatus() {
-    if (!this.googlePrefs.mail) {
-      this.googleConnected = false;
-      return;
-    }
+  disconnectGoogle() {
     this.googleLoading = true;
-    this.api.listGmailLabels().subscribe({
+    this.api.disconnectGoogleAuth().subscribe({
       next: () => {
-        this.googleConnected = true;
+        this.googleConnected = false;
+        this.googleEmail = "";
+        this.googleScopes = [];
         this.googleLoading = false;
+        this.message = this.i18n.t("settings.google.disconnected");
+        setTimeout(() => (this.message = ""), 2000);
       },
       error: () => {
-        this.googleConnected = false;
         this.googleLoading = false;
       }
     });
@@ -191,5 +199,21 @@ export class GoogleSectionComponent implements OnInit, OnDestroy {
       // ignore
     }
     return { drive: true, contacts: true, mail: true, calendar: true };
+  }
+
+  private toOauthErrorMessage(reason?: string, description?: string) {
+    const normalizedReason = (reason || "").toLowerCase();
+    const normalizedDescription = (description || "").toLowerCase();
+
+    if (normalizedReason === "access_denied" || normalizedDescription.includes("access_denied")) {
+      return this.i18n.t("settings.google.error.accessDenied");
+    }
+    if (normalizedReason === "invalid_client" || normalizedReason === "unauthorized_client") {
+      return this.i18n.t("settings.google.error.client");
+    }
+    if (normalizedDescription.includes("not completed") || normalizedDescription.includes("not verified")) {
+      return this.i18n.t("settings.google.error.notVerified");
+    }
+    return this.i18n.t("settings.google.error.generic");
   }
 }

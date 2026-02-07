@@ -173,6 +173,31 @@
       </div>
 
       <div class="sidebar-section">
+        <div class="sidebar-title">{{ i18n.t("drive.google.title") }}</div>
+        <div class="volumes-loading" *ngIf="googleDriveLoading">{{ i18n.t("common.loading") }}</div>
+        <div class="volumes-error" *ngIf="googleDriveError">
+          <span>{{ googleDriveError }}</span>
+          <div class="google-drive-error-actions">
+            <button class="btn ghost" (click)="loadGoogleDriveFiles()">{{ i18n.t("common.retry") }}</button>
+            <button class="btn ghost" (click)="openGoogleSettings()">{{ i18n.t("settings.google.connect") }}</button>
+          </div>
+        </div>
+        <div class="sidebar-empty" *ngIf="!googleDriveLoading && !googleDriveFiles.length && !googleDriveError">
+          <span>{{ i18n.t("drive.google.empty") }}</span>
+          <button class="btn ghost" (click)="openGoogleSettings()">{{ i18n.t("settings.google.connect") }}</button>
+        </div>
+        <div class="google-drive-list" *ngIf="!googleDriveLoading && googleDriveFiles.length">
+          <div class="google-drive-item" *ngFor="let item of googleDriveFiles">
+            <div class="google-drive-name">{{ item.name }}</div>
+            <div class="google-drive-meta">
+              <span>{{ item.mimeType }}</span>
+              <span>{{ item.modifiedTime || i18n.t("common.na") }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sidebar-section">
         <div class="sidebar-title">{{ i18n.t("drive.sidebar.file") }}</div>
         <div class="file-card" *ngIf="primarySelectedFile() as file; else noSelection">
           <div class="file-name">{{ displayName(file.name) }}</div>

@@ -134,6 +134,61 @@
           <p *ngIf="birthday.notes">{{ birthday.notes }}</p>
         </div>
       </div>
+
+      <div class="google-panel">
+        <div class="panel-title">{{ i18n.t("calendar.google.title") }}</div>
+        <div class="note-meta" *ngIf="googleConnected && googleEmail">{{ googleEmail }}</div>
+        <div class="panel-actions">
+          <button class="btn ghost" type="button" *ngIf="!googleConnected && !googleLoading" (click)="openGoogleSettings()">
+            {{ i18n.t("settings.google.connect") }}
+          </button>
+          <button class="btn ghost" type="button" (click)="refreshGoogle()" [disabled]="googleLoading">
+            {{ i18n.t("monitoring.action.refresh") }}
+          </button>
+          <button class="btn ghost" type="button" (click)="openGoogleSettings()">{{ i18n.t("calendar.google.manage") }}</button>
+        </div>
+
+        <div class="panel-empty" *ngIf="googleLoading">{{ i18n.t("common.loading") }}</div>
+        <div class="panel-error" *ngIf="googleError">{{ googleError }}</div>
+        <div class="panel-empty" *ngIf="!googleLoading && !googleConnected">{{ i18n.t("calendar.google.notConnected") }}</div>
+
+        <ng-container *ngIf="googleConnected && !googleLoading">
+          <label class="google-field">
+            <span>{{ i18n.t("calendar.google.calendar") }}</span>
+            <select [(ngModel)]="googleSelectedCalendarId" (ngModelChange)="onGoogleCalendarChange()">
+              <option *ngFor="let calendar of googleCalendars" [value]="calendar.id">
+                {{ calendar.summary }}{{ calendar.primary ? " (" + i18n.t("calendar.google.primary") + ")" : "" }}
+              </option>
+            </select>
+          </label>
+
+          <div class="google-event-create">
+            <label class="google-field">
+              <span>{{ i18n.t("calendar.form.title") }}</span>
+              <input type="text" [(ngModel)]="googleEventDraft.summary" />
+            </label>
+            <label class="google-field">
+              <span>{{ i18n.t("calendar.form.start") }}</span>
+              <input type="datetime-local" [(ngModel)]="googleEventDraft.startInput" />
+            </label>
+            <label class="google-field">
+              <span>{{ i18n.t("calendar.form.end") }}</span>
+              <input type="datetime-local" [(ngModel)]="googleEventDraft.endInput" />
+            </label>
+            <button class="btn ghost" type="button" (click)="createGoogleEvent()" [disabled]="googleLoading">
+              {{ i18n.t("calendar.google.create") }}
+            </button>
+          </div>
+
+          <div class="panel-empty" *ngIf="!googleEvents.length">{{ i18n.t("calendar.google.empty") }}</div>
+          <div class="google-event-list" *ngIf="googleEvents.length">
+            <div class="google-event-item" *ngFor="let event of googleEvents">
+              <div class="google-event-title">{{ event.summary }}</div>
+              <div class="note-meta">{{ event.start || i18n.t("common.na") }}</div>
+            </div>
+          </div>
+        </ng-container>
+      </div>
     </aside>
 
     <main class="calendar-main">

@@ -286,6 +286,52 @@ button.icon {
   color: var(--muted);
 }
 
+.google-panel {
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+  display: grid;
+  gap: 10px;
+}
+
+.google-field {
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.google-field input,
+.google-field select {
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--input-bg);
+  color: var(--text);
+  padding: 8px 10px;
+}
+
+.google-event-create {
+  display: grid;
+  gap: 8px;
+}
+
+.google-event-list {
+  display: grid;
+  gap: 8px;
+  max-height: 220px;
+  overflow: auto;
+}
+
+.google-event-item {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-2);
+  padding: 8px 10px;
+}
+
+.google-event-title {
+  font-size: 13px;
+  font-weight: 600;
+}
+
 .calendar-main {
   background: var(--surface);
   border: 1px solid var(--border);

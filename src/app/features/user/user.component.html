@@ -55,10 +55,15 @@
               }}
             </strong>
           </div>
+          <div class="kv" *ngIf="googleEmail">
+            <span>{{ i18n.t("user.account.email") }}</span>
+            <strong>{{ googleEmail }}</strong>
+          </div>
           <div class="actions google-actions">
             <button class="btn ghost" type="button" (click)="connectGoogle()">{{ i18n.t("user.google.connect") }}</button>
             <button class="btn ghost" type="button" (click)="checkGoogleStatus()">{{ i18n.t("user.google.check") }}</button>
           </div>
+          <div class="status error" *ngIf="googleError">{{ googleError }}</div>
           <div class="toggle-list">
             <label class="toggle-line">
               <input type="checkbox" [(ngModel)]="googlePrefs.drive" (change)="saveGooglePrefs()" />
