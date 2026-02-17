@@ -4,9 +4,9 @@
       <h1>{{ i18n.t("publicContact.title") }}</h1>
       <p>{{ i18n.t("publicContact.subtitle") }}</p>
     </div>
-    <nav class="hero-nav" aria-label="Public navigation">
+    <nav class="hero-nav" [attr.aria-label]="i18n.t('public.navigation')">
       <a routerLink="/about">{{ i18n.t("publicAbout.title") }}</a>
-      <a routerLink="/cv">CV</a>
+      <a routerLink="/cv">{{ i18n.t("sidebar.item.cvPublic") }}</a>
     </nav>
   </header>
 
@@ -38,8 +38,8 @@
       </div>
 
       <div class="links" *ngIf="info.github || info.linkedin">
-        <a *ngIf="info.github" [href]="info.github" target="_blank" rel="noreferrer">GitHub</a>
-        <a *ngIf="info.linkedin" [href]="info.linkedin" target="_blank" rel="noreferrer">LinkedIn</a>
+        <a *ngIf="info.github" [href]="info.github" target="_blank" rel="noopener noreferrer">{{ i18n.t("cv.site.link.github") }}</a>
+        <a *ngIf="info.linkedin" [href]="info.linkedin" target="_blank" rel="noopener noreferrer">{{ i18n.t("cv.site.link.linkedin") }}</a>
       </div>
     </article>
 

@@ -15,20 +15,20 @@
         <div class="contact-row">
           <a
             class="icon-link"
-            *ngIf="cv.links?.email && visible('contact')"
-            [href]="'mailto:' + cv.links?.email"
-            [title]="cv.links?.email || ''"
+            *ngIf="resolvedEmail && visible('contact')"
+            [href]="'mailto:' + resolvedEmail"
+            [title]="resolvedEmail"
             rel="noopener noreferrer"
           >
             <span class="material-symbols-rounded" aria-hidden="true">mail</span>
-            <span>{{ cv.links?.email }}</span>
+            <span>{{ resolvedEmail }}</span>
           </a>
           <button
             class="icon-btn"
-            *ngIf="cv.links?.email && visible('contact')"
+            *ngIf="resolvedEmail && visible('contact')"
             type="button"
             [title]="i18n.t('common.copy')"
-            (click)="copyExternalLink(cv.links?.email || '')"
+            (click)="copyExternalLink(resolvedEmail)"
           >
             <span class="material-symbols-rounded" aria-hidden="true">content_copy</span>
           </button>
@@ -39,7 +39,7 @@
             [href]="resolvedGithubUrl"
             target="_blank"
             rel="noopener noreferrer"
-            title="GitHub"
+            [title]="i18n.t('cv.site.link.github')"
           >
             <span class="material-symbols-rounded" aria-hidden="true">code</span>
           </a>
@@ -49,7 +49,7 @@
             [href]="resolvedLinkedinUrl"
             target="_blank"
             rel="noopener noreferrer"
-            title="LinkedIn"
+            [title]="i18n.t('cv.site.link.linkedin')"
           >
             <span class="material-symbols-rounded" aria-hidden="true">work</span>
           </a>
@@ -59,7 +59,7 @@
             [href]="resolvedResearchGateUrl"
             target="_blank"
             rel="noopener noreferrer"
-            title="ResearchGate"
+            [title]="i18n.t('cv.site.link.researchGate')"
           >
             <span class="material-symbols-rounded" aria-hidden="true">hub</span>
           </a>
@@ -69,7 +69,7 @@
             [href]="resolvedOrcidUrl"
             target="_blank"
             rel="noopener noreferrer"
-            title="ORCID"
+            [title]="i18n.t('cv.site.link.orcid')"
           >
             <span class="material-symbols-rounded" aria-hidden="true">badge</span>
           </a>
@@ -77,14 +77,18 @@
       </div>
 
       <div class="header-actions">
-        <a class="btn-primary" *ngIf="pdfAvailable" [href]="pdfUrl" download target="_blank" rel="noopener noreferrer">
+        <button
+          type="button"
+          class="btn-primary"
+          [attr.aria-label]="i18n.t('cv.site.downloadPdf')"
+          (click)="downloadPdf($event)"
+        >
           {{ i18n.t("cv.site.downloadPdf") }}
-        </a>
-        <span class="pdf-meta" *ngIf="pdfAvailable && pdfSizeLabel">{{ pdfSizeLabel }}</span>
+        </button>
         <a
           class="btn-secondary"
-          *ngIf="cv.links?.email && visible('contact')"
-          [href]="'mailto:' + cv.links?.email"
+          *ngIf="resolvedEmail && visible('contact')"
+          [href]="'mailto:' + resolvedEmail"
           rel="noopener noreferrer"
         >
           {{ i18n.t("cv.public.contact") }}
@@ -106,8 +110,21 @@
         <article class="entry-row" *ngFor="let item of cv.education">
           <div class="date-col">{{ item.year || "—" }}</div>
           <div class="content-col">
-            <h3>{{ item.degree }}</h3>
-            <p class="meta" *ngIf="item.institution">{{ item.institution }}</p>
+            <div class="entry-head">
+              <img
+                *ngIf="resolveCvLogo($any(item)) as logoUrl; else educationLogoFallback"
+                class="entry-logo"
+                [src]="logoUrl"
+                [alt]="item.institution || item.degree"
+              />
+              <ng-template #educationLogoFallback>
+                <span class="entry-logo-fallback" aria-hidden="true">{{ logoInitials(item.institution || item.degree) }}</span>
+              </ng-template>
+              <div>
+                <h3>{{ item.degree }}</h3>
+                <p class="meta" *ngIf="item.institution">{{ item.institution }}</p>
+              </div>
+            </div>
           </div>
         </article>
       </div>
@@ -119,8 +136,21 @@
         <article class="entry-row" *ngFor="let item of cv.experiences">
           <div class="date-col">{{ item.startDate || "—" }}{{ item.endDate ? " - " + item.endDate : "" }}</div>
           <div class="content-col">
-            <h3>{{ item.title }}</h3>
-            <p class="meta" *ngIf="item.organization">{{ item.organization }}</p>
+            <div class="entry-head">
+              <img
+                *ngIf="resolveCvLogo($any(item)) as logoUrl; else experienceLogoFallback"
+                class="entry-logo"
+                [src]="logoUrl"
+                [alt]="item.organization || item.company || item.title"
+              />
+              <ng-template #experienceLogoFallback>
+                <span class="entry-logo-fallback" aria-hidden="true">{{ logoInitials(item.organization || item.company || item.title) }}</span>
+              </ng-template>
+              <div>
+                <h3>{{ item.title }}</h3>
+                <p class="meta" *ngIf="item.organization || item.company">{{ item.organization || item.company }}</p>
+              </div>
+            </div>
             <ul class="bullet-list" *ngIf="item.description">
               <li>{{ item.description }}</li>
             </ul>
@@ -145,13 +175,13 @@
         <div class="skeleton-item" *ngFor="let _ of [1, 2, 3]"></div>
       </div>
 
-      <ng-container *ngIf="!githubLoading && githubData as gh">
+      <ng-container *ngIf="!githubLoading && githubData as gh; else noGithubTpl">
         <div class="github-profile" *ngIf="gh.profile">
           <img *ngIf="gh.profile?.avatarUrl" [src]="gh.profile?.avatarUrl" [alt]="gh.profile?.login" class="github-avatar" />
           <div>
             <strong>{{ gh.profile?.name || gh.profile?.login }}</strong>
             <p class="meta" *ngIf="gh.profile?.bio">{{ gh.profile?.bio }}</p>
-            <p class="meta">{{ gh.totalStars }} ★ · {{ gh.profile?.followers }} followers</p>
+            <p class="meta">{{ gh.totalStars }} ★ · {{ gh.profile?.followers }} {{ i18n.t("cv.site.followers") }}</p>
           </div>
         </div>
 
@@ -173,6 +203,34 @@
           </li>
         </ul>
       </ng-container>
+      <ng-template #noGithubTpl>
+        <p class="muted">{{ i18n.t("cv.public.notConfigured") }}</p>
+      </ng-template>
+    </section>
+
+    <section class="resume-section" *ngIf="showProjectsSection">
+      <h2>{{ i18n.t("cv.public.projects") }}</h2>
+
+      <div class="skeleton-list" *ngIf="githubLoading && !projects.length">
+        <div class="skeleton-item" *ngFor="let _ of [1, 2, 3]"></div>
+      </div>
+
+      <ul class="publication-list" *ngIf="projects.length; else noProjectsTpl">
+        <li *ngFor="let project of projects; trackBy: trackProject">
+          <div class="pub-title-row">
+            <strong>{{ project.name }}</strong>
+            <span class="type-badge" *ngIf="project.stars">{{ project.stars }} ★</span>
+          </div>
+          <div class="meta-line">
+            <span *ngIf="project.language">{{ project.language }}</span>
+            <a *ngIf="project.url" [href]="project.url" target="_blank" rel="noopener noreferrer">{{ i18n.t("cv.public.openLink") }}</a>
+          </div>
+          <p class="meta" *ngIf="project.description">{{ project.description }}</p>
+        </li>
+      </ul>
+      <ng-template #noProjectsTpl>
+        <p class="muted">{{ i18n.t("cv.public.notConfigured") }}</p>
+      </ng-template>
     </section>
 
     <section class="resume-section" *ngIf="showPublicationsSection">
@@ -267,7 +325,7 @@
       </div>
 
       <ng-template #noPublicationsTpl>
-        <p class="muted">{{ i18n.t("cv.public.noPublications") }}</p>
+        <p class="muted">{{ i18n.t("cv.public.notConfigured") }}</p>
       </ng-template>
 
       <button class="btn-secondary" type="button" *ngIf="!halLoading" (click)="retryPublications()">
@@ -282,7 +340,7 @@
         <div class="skeleton-item" *ngFor="let _ of [1, 2]"></div>
       </div>
 
-      <ul class="publication-list" *ngIf="!thesisLoading && thesisData?.theses?.length">
+      <ul class="publication-list" *ngIf="!thesisLoading && thesisData?.theses?.length; else noThesisTpl">
         <li *ngFor="let thesis of thesisData?.theses; trackBy: trackThesis">
           <div class="pub-title-row">
             <strong>{{ thesis.title }}</strong>
@@ -296,6 +354,9 @@
           <p class="meta" *ngIf="thesis.abstract">{{ thesis.abstract }}</p>
         </li>
       </ul>
+      <ng-template #noThesisTpl>
+        <p class="muted">{{ i18n.t("cv.public.notConfigured") }}</p>
+      </ng-template>
     </section>
 
     <footer class="resume-footer">

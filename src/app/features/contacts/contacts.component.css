@@ -1,6 +1,6 @@
 .contacts-page {
   display: grid;
-  gap: 14px;
+  gap: 16px;
 }
 
 .contacts-header {
@@ -24,10 +24,10 @@
   border: 1px solid var(--border);
   border-radius: 14px;
   background: var(--surface);
-  padding: 12px;
+  padding: 14px;
   display: flex;
   justify-content: space-between;
-  gap: 12px;
+  gap: 14px;
   flex-wrap: wrap;
 }
 
@@ -56,12 +56,14 @@
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
+  align-items: flex-start;
 }
 
 .contacts-layout {
   display: grid;
-  grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
-  gap: 14px;
+  grid-template-columns: minmax(340px, 420px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
 }
 
 .editor-card,
@@ -69,7 +71,7 @@
   border: 1px solid var(--border);
   border-radius: 14px;
   background: var(--surface);
-  padding: 12px;
+  padding: 14px;
 }
 
 .editor-card h3 {
@@ -80,7 +82,7 @@
 .form-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  gap: 12px;
 }
 
 .form-grid label {
@@ -95,11 +97,22 @@
 
 .form-grid input,
 .form-grid textarea {
+  width: 100%;
+  box-sizing: border-box;
   border: 1px solid var(--border);
   border-radius: 10px;
   background: var(--input-bg);
   color: var(--text);
   padding: 8px 10px;
+}
+
+.form-grid input {
+  min-height: 38px;
+}
+
+.form-grid textarea {
+  min-height: 78px;
+  resize: vertical;
 }
 
 .form-grid label.wide {
@@ -118,10 +131,12 @@
 
 .list-toolbar input {
   width: 100%;
+  box-sizing: border-box;
   border: 1px solid var(--border);
   border-radius: 10px;
   background: var(--input-bg);
   color: var(--text);
+  min-height: 40px;
   padding: 8px 10px;
 }
 
@@ -139,10 +154,10 @@
   border: 1px solid var(--border);
   border-radius: 10px;
   background: var(--surface-2);
-  padding: 10px;
+  padding: 12px;
   display: flex;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
 }
 
 .name {
@@ -157,7 +172,8 @@
 .contact-actions {
   display: flex;
   gap: 8px;
-  align-items: flex-start;
+  align-items: center;
+  flex-wrap: wrap;
 }
 
 .btn {

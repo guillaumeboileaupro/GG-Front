@@ -44,11 +44,85 @@
 
     <div class="album-detail-actions">
       <button class="btn ghost" type="button" (click)="openAddPhotos()">{{ i18n.t("album.action.addPhotos") }}</button>
+      <button class="btn ghost" type="button" (click)="toggleAiBuilder()">{{ i18n.t("album.action.aiBuilder") }}</button>
       <button class="btn ghost" type="button" (click)="openShare()">{{ i18n.t("common.share") }}</button>
     </div>
 
     <div class="albums-status" *ngIf="detailLoading">{{ i18n.t("common.loading") }}</div>
     <div class="albums-status error" *ngIf="panelError && !createPanelOpen && !editPanelOpen">{{ panelError }}</div>
+
+    <section class="ai-builder" *ngIf="aiBuilderOpen">
+      <div class="ai-builder-head">
+        <h3>{{ i18n.t("album.ai.title") }}</h3>
+        <p>{{ i18n.t("album.ai.subtitle") }}</p>
+      </div>
+      <div class="ai-builder-hint">{{ i18n.t("album.ai.hintSwipe") }}</div>
+      <div class="ai-builder-inputs">
+        <input
+          class="input"
+          type="text"
+          [(ngModel)]="aiKeywords"
+          [placeholder]="i18n.t('album.ai.placeholder')"
+        />
+        <button class="btn" type="button" [disabled]="aiLoading" (click)="generateAiCandidates()">
+          {{ i18n.t("album.ai.generate") }}
+        </button>
+      </div>
+      <div class="albums-status error" *ngIf="aiError">{{ aiError }}</div>
+      <div class="albums-status" *ngIf="aiNotice">{{ aiNotice }}</div>
+
+      <div class="ai-stats" *ngIf="aiCandidates.length">
+        <span class="stat">{{ i18n.t("album.ai.stats.remaining", undefined, { count: aiCandidates.length - aiIndex }) }}</span>
+        <span class="stat keep">{{ i18n.t("album.ai.stats.liked", undefined, { count: aiLikeCount }) }}</span>
+        <span class="stat skip">{{ i18n.t("album.ai.stats.skipped", undefined, { count: aiSkipCount }) }}</span>
+      </div>
+
+      <div class="ai-loading" *ngIf="aiLoading">{{ i18n.t("common.loading") }}</div>
+
+      <div class="ai-swipe" *ngIf="!aiLoading">
+        <ng-container *ngIf="currentAiCandidate() as candidate; else aiDone">
+          <article
+            class="ai-card"
+            [class.swipe-left]="aiSwipeDirection === 'left'"
+            [class.swipe-right]="aiSwipeDirection === 'right'"
+            [ngStyle]="aiCardStyle()"
+            (pointerdown)="onAiPointerDown($event)"
+            (pointermove)="onAiPointerMove($event)"
+            (pointerup)="onAiPointerUp($event)"
+            (pointercancel)="onAiPointerUp($event)"
+          >
+            <div class="ai-card-media">
+              <ng-container *ngIf="candidateImageUrl(candidate) as thumbUrl; else aiThumbPlaceholder">
+                <img [src]="thumbUrl" [alt]="photoLabel(candidate.photo, aiIndex)" />
+              </ng-container>
+              <ng-template #aiThumbPlaceholder>
+                <div class="thumb-placeholder"></div>
+              </ng-template>
+              <div class="swipe-overlay add" [style.opacity]="aiAddOverlayOpacity">{{ i18n.t("album.ai.add") }}</div>
+              <div class="swipe-overlay skip" [style.opacity]="aiSkipOverlayOpacity">{{ i18n.t("album.ai.skip") }}</div>
+            </div>
+            <div class="ai-card-body">
+              <h4>{{ photoLabel(candidate.photo, aiIndex) }}</h4>
+              <div class="ai-score">{{ i18n.t("album.ai.score", undefined, { score: candidate.score }) }}</div>
+              <div class="ai-matches" *ngIf="candidate.matches.length">
+                {{ i18n.t("album.ai.matches") }}: {{ candidate.matches.join(", ") }}
+              </div>
+            </div>
+          </article>
+          <div class="ai-actions">
+            <button class="btn ghost skip" type="button" [disabled]="aiDecisionLoading" (click)="swipeLeft()">
+              {{ i18n.t("album.ai.skip") }}
+            </button>
+            <button class="btn keep" type="button" [disabled]="aiDecisionLoading" (click)="swipeRight()">
+              {{ i18n.t("album.ai.add") }}
+            </button>
+          </div>
+        </ng-container>
+        <ng-template #aiDone>
+          <div class="albums-empty">{{ i18n.t("album.ai.done") }}</div>
+        </ng-template>
+      </div>
+    </section>
 
     <div class="album-grid" *ngIf="!detailLoading">
       <div class="album-image" *ngFor="let image of albumImages; let i = index">

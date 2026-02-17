@@ -1,7 +1,7 @@
 <section class="public-cv-page">
   <header class="public-topbar">
     <a class="brand" routerLink="/public/cv">GG-Project</a>
-    <nav class="top-links" aria-label="Public navigation">
+    <nav class="top-links" [attr.aria-label]="i18n.t('public.navigation')">
       <a routerLink="/public/cv">{{ i18n.t("sidebar.item.cvPublic") }}</a>
       <a routerLink="/login">{{ i18n.t("auth.login.submit") }}</a>
     </nav>
@@ -10,16 +10,91 @@
   <p class="feedback" *ngIf="feedback">{{ feedback }}</p>
 
   <div class="cv-layout">
-    <aside class="cv-left-nav" aria-label="CV sections">
-      <a href="#section-header">{{ i18n.t("cv.private.identityTitle") }}</a>
-      <a href="#section-education">{{ i18n.t("cv.public.education") }}</a>
-      <a href="#section-experience">{{ i18n.t("cv.public.experience") }}</a>
-      <a href="#section-github">{{ i18n.t("cv.public.github") }}</a>
-      <a href="#section-publications">{{ i18n.t("cv.public.publications") }}</a>
-      <a href="#section-thesis">{{ i18n.t("cv.public.thesis") }}</a>
-      <a href="#section-skills">{{ i18n.t("cv.public.skills") }}</a>
-      <a href="#section-activities">{{ i18n.t("cv.site.activities") }}</a>
-      <a href="#section-contact">{{ i18n.t("cv.public.contact") }}</a>
+    <aside class="cv-left-nav" [attr.aria-label]="i18n.t('cv.site.sectionsAria')">
+      <a
+        href="#section-header"
+        [class.active]="isSectionActive('section-header')"
+        [attr.aria-current]="isSectionActive('section-header') ? 'true' : null"
+        (click)="onNavClick($event, 'section-header')"
+      >
+        {{ i18n.t("cv.private.identityTitle") }}
+      </a>
+      <a
+        href="#section-education"
+        [class.active]="isSectionActive('section-education')"
+        [attr.aria-current]="isSectionActive('section-education') ? 'true' : null"
+        (click)="onNavClick($event, 'section-education')"
+      >
+        {{ i18n.t("cv.public.education") }}
+      </a>
+      <a
+        href="#section-experience"
+        [class.active]="isSectionActive('section-experience')"
+        [attr.aria-current]="isSectionActive('section-experience') ? 'true' : null"
+        (click)="onNavClick($event, 'section-experience')"
+      >
+        {{ i18n.t("cv.public.experience") }}
+      </a>
+      <a
+        href="#section-github"
+        *ngIf="githubSectionVisible"
+        [class.active]="isSectionActive('section-github')"
+        [attr.aria-current]="isSectionActive('section-github') ? 'true' : null"
+        (click)="onNavClick($event, 'section-github')"
+      >
+        {{ i18n.t("cv.public.github") }}
+      </a>
+      <a
+        href="#section-projects"
+        *ngIf="showProjectsSection"
+        [class.active]="isSectionActive('section-projects')"
+        [attr.aria-current]="isSectionActive('section-projects') ? 'true' : null"
+        (click)="onNavClick($event, 'section-projects')"
+      >
+        {{ i18n.t("cv.public.projects") }}
+      </a>
+      <a
+        href="#section-publications"
+        *ngIf="showPublicationsSection"
+        [class.active]="isSectionActive('section-publications')"
+        [attr.aria-current]="isSectionActive('section-publications') ? 'true' : null"
+        (click)="onNavClick($event, 'section-publications')"
+      >
+        {{ i18n.t("cv.public.publications") }}
+      </a>
+      <a
+        href="#section-thesis"
+        *ngIf="showThesisSection"
+        [class.active]="isSectionActive('section-thesis')"
+        [attr.aria-current]="isSectionActive('section-thesis') ? 'true' : null"
+        (click)="onNavClick($event, 'section-thesis')"
+      >
+        {{ i18n.t("cv.public.thesis") }}
+      </a>
+      <a
+        href="#section-skills"
+        [class.active]="isSectionActive('section-skills')"
+        [attr.aria-current]="isSectionActive('section-skills') ? 'true' : null"
+        (click)="onNavClick($event, 'section-skills')"
+      >
+        {{ i18n.t("cv.public.skills") }}
+      </a>
+      <a
+        href="#section-activities"
+        [class.active]="isSectionActive('section-activities')"
+        [attr.aria-current]="isSectionActive('section-activities') ? 'true' : null"
+        (click)="onNavClick($event, 'section-activities')"
+      >
+        {{ i18n.t("cv.site.activities") }}
+      </a>
+      <a
+        href="#section-contact"
+        [class.active]="isSectionActive('section-contact')"
+        [attr.aria-current]="isSectionActive('section-contact') ? 'true' : null"
+        (click)="onNavClick($event, 'section-contact')"
+      >
+        {{ i18n.t("cv.public.contact") }}
+      </a>
     </aside>
 
     <article class="cv-sheet">
@@ -36,23 +111,66 @@
             <p class="subtitle" *ngIf="profile.subtitle">{{ profile.subtitle }}</p>
 
             <div class="social-actions">
-              <div class="social-pill" *ngIf="emailContact">
-                <a [href]="emailContact.href" rel="noopener noreferrer">{{ emailContact.label }}</a>
-                <button type="button" (click)="copyLink(emailContact.href.replace('mailto:', ''))">{{ i18n.t("common.copy") }}</button>
+              <div class="social-pill" *ngIf="cvPublicContactConfig.emailHref && cvPublicContactConfig.email">
+                <a [href]="cvPublicContactConfig.emailHref" rel="noopener noreferrer">{{ cvPublicContactConfig.email }}</a>
+                <button
+                  type="button"
+                  [attr.aria-label]="i18n.t('common.copy') + ' ' + cvPublicContactConfig.email"
+                  (click)="copyLink(cvPublicContactConfig.email || '')"
+                >
+                  {{ i18n.t("common.copy") }}
+                </button>
+              </div>
+              <div class="social-pill" *ngIf="githubContact">
+                <a [href]="githubContact.href" target="_blank" rel="noopener noreferrer">{{ i18n.t("cv.site.link.github") }}</a>
+                <button
+                  type="button"
+                  [attr.aria-label]="i18n.t('common.copy') + ' ' + i18n.t('cv.site.link.github')"
+                  (click)="copyLink(githubContact.href)"
+                >
+                  {{ i18n.t("common.copy") }}
+                </button>
               </div>
               <div class="social-pill" *ngIf="linkedInContact">
-                <a [href]="linkedInContact.href" target="_blank" rel="noreferrer noopener">LinkedIn</a>
-                <button type="button" (click)="copyLink(linkedInContact.href)">{{ i18n.t("common.copy") }}</button>
+                <a [href]="linkedInContact.href" target="_blank" rel="noopener noreferrer">{{ i18n.t("cv.site.link.linkedin") }}</a>
+                <button
+                  type="button"
+                  [attr.aria-label]="i18n.t('common.copy') + ' ' + i18n.t('cv.site.link.linkedin')"
+                  (click)="copyLink(linkedInContact.href)"
+                >
+                  {{ i18n.t("common.copy") }}
+                </button>
               </div>
               <div class="social-pill" *ngIf="researchGateContact">
-                <a [href]="researchGateContact.href" target="_blank" rel="noreferrer noopener">ResearchGate</a>
-                <button type="button" (click)="copyLink(researchGateContact.href)">{{ i18n.t("common.copy") }}</button>
+                <a [href]="researchGateContact.href" target="_blank" rel="noopener noreferrer">{{ i18n.t("cv.site.link.researchGate") }}</a>
+                <button
+                  type="button"
+                  [attr.aria-label]="i18n.t('common.copy') + ' ' + i18n.t('cv.site.link.researchGate')"
+                  (click)="copyLink(researchGateContact.href)"
+                >
+                  {{ i18n.t("common.copy") }}
+                </button>
+              </div>
+              <div class="social-pill" *ngIf="orcidContact">
+                <a [href]="orcidContact.href" target="_blank" rel="noopener noreferrer">{{ i18n.t("cv.site.link.orcid") }}</a>
+                <button
+                  type="button"
+                  [attr.aria-label]="i18n.t('common.copy') + ' ' + i18n.t('cv.site.link.orcid')"
+                  (click)="copyLink(orcidContact.href)"
+                >
+                  {{ i18n.t("common.copy") }}
+                </button>
               </div>
             </div>
 
             <ul class="contact-list" *ngIf="contactLinks.length">
               <li *ngFor="let contact of contactLinks">
-                <a [href]="contact.href" target="_blank" rel="noreferrer noopener">
+                <a
+                  [href]="contact.href"
+                  [attr.target]="isExternalLink(contact.href) ? '_blank' : null"
+                  [attr.rel]="isExternalLink(contact.href) ? 'noopener noreferrer' : null"
+                  [attr.aria-label]="contact.label"
+                >
                   <span class="material-symbols-rounded" *ngIf="contact.icon">{{ contact.icon }}</span>
                   <span>{{ contact.label }}</span>
                 </a>
@@ -62,20 +180,25 @@
         </div>
 
         <div class="hero-actions">
-          <a class="download-btn" *ngIf="pdfAvailable" [href]="profile.pdfUrl" download target="_blank" rel="noreferrer noopener">
+          <button
+            type="button"
+            class="download-btn"
+            [attr.aria-label]="i18n.t('cv.site.downloadPdf')"
+            (click)="downloadPdf($event)"
+          >
             <span class="material-symbols-rounded">download</span>
             <span>{{ i18n.t("cv.site.downloadPdf") }}</span>
-          </a>
-          <span class="pdf-meta" *ngIf="pdfAvailable && pdfSizeLabel">{{ pdfSizeLabel }}</span>
-          <a
+          </button>
+          <button
+            type="button"
+            *ngIf="cvPublicContactConfig.emailHref"
             class="contact-btn"
-            *ngIf="emailContact"
-            [href]="emailContact.href"
-            rel="noopener noreferrer"
+            [attr.aria-label]="i18n.t('cv.public.contact')"
+            (click)="onContactAction()"
           >
             <span class="material-symbols-rounded">mail</span>
             <span>{{ i18n.t("cv.public.contact") }}</span>
-          </a>
+          </button>
         </div>
       </header>
 
@@ -86,7 +209,15 @@
             <div class="date-col">{{ item.dateLabel }}</div>
             <div class="entry-col">
               <div class="entry-head">
-                <img *ngIf="item.logoUrl" class="entry-logo" [src]="item.logoUrl" [alt]="item.institution" />
+                <img
+                  *ngIf="resolveTimelineLogoUrl(item) as logoUrl; else educationLogoFallback"
+                  class="entry-logo"
+                  [src]="logoUrl"
+                  [alt]="item.institution"
+                />
+                <ng-template #educationLogoFallback>
+                  <span class="entry-logo-fallback" aria-hidden="true">{{ logoInitials(item.institution) }}</span>
+                </ng-template>
                 <div>
                   <h3>{{ item.title }}</h3>
                   <p class="institution">{{ item.institution }}</p>
@@ -106,7 +237,15 @@
             <div class="date-col">{{ item.dateLabel }}</div>
             <div class="entry-col">
               <div class="entry-head">
-                <img *ngIf="item.logoUrl" class="entry-logo" [src]="item.logoUrl" [alt]="item.institution" />
+                <img
+                  *ngIf="resolveTimelineLogoUrl(item) as logoUrl; else experienceLogoFallback"
+                  class="entry-logo"
+                  [src]="logoUrl"
+                  [alt]="item.institution"
+                />
+                <ng-template #experienceLogoFallback>
+                  <span class="entry-logo-fallback" aria-hidden="true">{{ logoInitials(item.institution) }}</span>
+                </ng-template>
                 <div>
                   <h3>{{ item.title }}</h3>
                   <p class="institution">{{ item.institution }}</p>
@@ -123,42 +262,56 @@
         </div>
       </section>
 
-      <section id="section-github" class="section-block" *ngIf="githubSectionVisible || githubLoading">
+      <section id="section-github" class="section-block" *ngIf="githubSectionVisible">
         <h2>{{ i18n.t("cv.public.github") }}</h2>
 
         <div class="skeleton-list" *ngIf="githubLoading">
           <div class="skeleton-item" *ngFor="let _ of [1,2,3]"></div>
         </div>
 
-        <ng-container *ngIf="!githubLoading && githubData as gh">
+        <ng-container *ngIf="!githubLoading && githubData as gh; else noGithubTpl">
           <article class="timeline-item" *ngIf="gh.profile">
-            <div class="date-col">GitHub</div>
+            <div class="date-col">{{ i18n.t("cv.public.github") }}</div>
             <div class="entry-col">
               <div class="entry-head">
                 <img *ngIf="gh.profile.avatarUrl" class="entry-logo" [src]="gh.profile.avatarUrl" [alt]="gh.profile.login" />
                 <div>
                   <h3>{{ gh.profile.name || gh.profile.login }}</h3>
-                  <p class="meta">{{ gh.totalStars }} ★ · {{ gh.profile.followers }} followers</p>
+                  <p class="meta">{{ gh.totalStars }} ★ · {{ gh.profile.followers }} {{ i18n.t("cv.site.followers") }}</p>
                   <p class="summary" *ngIf="gh.profile.bio">{{ gh.profile.bio }}</p>
                 </div>
               </div>
             </div>
           </article>
-
-          <ul class="publication-list" *ngIf="gh.repositories?.length">
-            <li *ngFor="let repo of gh.repositories; trackBy: trackGithubRepo">
-              <div class="pub-title-row">
-                <strong>{{ repo.name }}</strong>
-                <span class="type-badge">{{ repo.stars }} ★</span>
-              </div>
-              <div class="meta-line">
-                <span *ngIf="repo.language">{{ repo.language }}</span>
-                <a [href]="repo.htmlUrl" target="_blank" rel="noreferrer noopener">{{ i18n.t("cv.public.openLink") }}</a>
-              </div>
-              <p class="meta" *ngIf="repo.description">{{ repo.description }}</p>
-            </li>
-          </ul>
         </ng-container>
+        <ng-template #noGithubTpl>
+          <p class="meta">{{ i18n.t("cv.public.notConfigured") }}</p>
+        </ng-template>
+      </section>
+
+      <section id="section-projects" class="section-block" *ngIf="showProjectsSection">
+        <h2>{{ i18n.t("cv.public.projects") }}</h2>
+
+        <div class="skeleton-list" *ngIf="githubLoading && !projects.length">
+          <div class="skeleton-item" *ngFor="let _ of [1,2,3]"></div>
+        </div>
+
+        <ul class="publication-list" *ngIf="projects.length; else noProjectsTpl">
+          <li *ngFor="let item of projects; trackBy: trackProject">
+            <div class="pub-title-row">
+              <strong>{{ item.name }}</strong>
+              <span class="type-badge" *ngIf="item.stars">{{ item.stars }} ★</span>
+            </div>
+            <div class="meta-line">
+              <span *ngIf="item.language">{{ item.language }}</span>
+              <a *ngIf="item.url" [href]="item.url" target="_blank" rel="noopener noreferrer">{{ i18n.t("cv.public.openLink") }}</a>
+            </div>
+            <p class="meta" *ngIf="item.description">{{ item.description }}</p>
+          </li>
+        </ul>
+        <ng-template #noProjectsTpl>
+          <p class="meta">{{ i18n.t("cv.public.notConfigured") }}</p>
+        </ng-template>
       </section>
 
       <section id="section-publications" class="section-block" *ngIf="showPublicationsSection">
@@ -222,11 +375,11 @@
                     *ngIf="item.doi"
                     [href]="'https://doi.org/' + item.doi"
                     target="_blank"
-                    rel="noreferrer noopener"
+                    rel="noopener noreferrer"
                   >
                     DOI: {{ item.doi }}
                   </a>
-                  <a *ngIf="!item.doi && item.url" [href]="item.url" target="_blank" rel="noreferrer noopener">
+                  <a *ngIf="!item.doi && item.url" [href]="item.url" target="_blank" rel="noopener noreferrer">
                     {{ i18n.t("cv.public.openLink") }}
                   </a>
                 </div>
@@ -235,18 +388,18 @@
           </article>
         </div>
         <ng-template #noPublicationTpl>
-          <p class="meta">{{ i18n.t("cv.public.noPublications") }}</p>
+          <p class="meta">{{ i18n.t("cv.public.notConfigured") }}</p>
         </ng-template>
       </section>
 
-      <section id="section-thesis" class="section-block" *ngIf="thesisSectionVisible || thesisLoading">
+      <section id="section-thesis" class="section-block" *ngIf="showThesisSection">
         <h2>{{ i18n.t("cv.public.thesis") }}</h2>
 
         <div class="skeleton-list" *ngIf="thesisLoading">
           <div class="skeleton-item" *ngFor="let _ of [1,2]"></div>
         </div>
 
-        <ul class="publication-list" *ngIf="!thesisLoading && thesisData?.theses?.length">
+        <ul class="publication-list" *ngIf="!thesisLoading && thesisData?.theses?.length; else noThesisTpl">
           <li *ngFor="let thesis of thesisData?.theses; trackBy: trackThesis">
             <div class="pub-title-row">
               <strong>{{ thesis.title }}</strong>
@@ -255,11 +408,14 @@
             <div class="meta-line">
               <span *ngIf="thesis.institution">{{ thesis.institution }}</span>
               <span *ngIf="thesis.supervisor">{{ thesis.supervisor }}</span>
-              <a *ngIf="thesis.url" [href]="thesis.url" target="_blank" rel="noreferrer noopener">{{ i18n.t("cv.public.openLink") }}</a>
+              <a *ngIf="thesis.url" [href]="thesis.url" target="_blank" rel="noopener noreferrer">{{ i18n.t("cv.public.openLink") }}</a>
             </div>
             <p class="meta" *ngIf="thesis.abstract">{{ thesis.abstract }}</p>
           </li>
         </ul>
+        <ng-template #noThesisTpl>
+          <p class="meta">{{ i18n.t("cv.public.notConfigured") }}</p>
+        </ng-template>
       </section>
 
       <section id="section-skills" class="section-block">
@@ -286,14 +442,22 @@
 
       <section id="section-contact" class="section-block">
         <h2>{{ i18n.t("cv.public.contact") }}</h2>
-        <ul class="contact-list contact-list-block" *ngIf="contactLinks.length">
+        <ul class="contact-list contact-list-block" *ngIf="contactLinks.length; else noContactTpl">
           <li *ngFor="let contact of contactLinks">
-            <a [href]="contact.href" target="_blank" rel="noreferrer noopener">
+            <a
+              [href]="contact.href"
+              [attr.target]="isExternalLink(contact.href) ? '_blank' : null"
+              [attr.rel]="isExternalLink(contact.href) ? 'noopener noreferrer' : null"
+              [attr.aria-label]="contact.label"
+            >
               <span class="material-symbols-rounded" *ngIf="contact.icon">{{ contact.icon }}</span>
               <span>{{ contact.label }}</span>
             </a>
           </li>
         </ul>
+        <ng-template #noContactTpl>
+          <p class="meta">{{ i18n.t("cv.public.notConfigured") }}</p>
+        </ng-template>
       </section>
     </article>
   </div>

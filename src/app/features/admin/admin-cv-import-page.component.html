@@ -1,0 +1,370 @@
+<section class="admin-page cv-import-page">
+  <header class="page-header">
+    <h2>{{ i18n.t("cv.helper.title") }}</h2>
+    <p class="policy">{{ i18n.t("cv.helper.policy") }}</p>
+  </header>
+
+  <div class="status ok" *ngIf="status">{{ status }}</div>
+  <div class="status error" *ngIf="error">{{ error }}</div>
+
+  <nav class="wizard-nav" [attr.aria-label]="i18n.t('cv.helper.steps.aria')">
+    <button type="button" [class.active]="step === 1" (click)="setStep(1)">{{ i18n.t("cv.helper.steps.1") }}</button>
+    <button type="button" [class.active]="step === 2" (click)="setStep(2)">{{ i18n.t("cv.helper.steps.2") }}</button>
+    <button type="button" [class.active]="step === 3" (click)="setStep(3)">{{ i18n.t("cv.helper.steps.3") }}</button>
+    <button type="button" [class.active]="step === 4" (click)="setStep(4)">{{ i18n.t("cv.helper.steps.4") }}</button>
+  </nav>
+
+  <article class="import-card" *ngIf="step === 1">
+    <header>
+      <h3>{{ i18n.t("cv.helper.step1.title") }}</h3>
+      <p>{{ i18n.t("cv.helper.step1.subtitle") }}</p>
+    </header>
+
+    <label>
+      {{ i18n.t("cv.helper.step1.sourceLabel") }}
+      <select [(ngModel)]="source" name="source">
+        <option value="linkedin_zip">{{ i18n.t("cv.helper.step1.source.linkedinZip") }}</option>
+        <option value="linkedin_paste">{{ i18n.t("cv.helper.step1.source.linkedinPaste") }}</option>
+        <option value="researchgate_paste">{{ i18n.t("cv.helper.step1.source.researchGatePaste") }}</option>
+        <option value="orcid_hal">{{ i18n.t("cv.helper.step1.source.orcidHal") }}</option>
+        <option value="manual">{{ i18n.t("cv.helper.step1.source.manual") }}</option>
+      </select>
+    </label>
+
+    <div class="source-panel" *ngIf="source === 'linkedin_zip'">
+      <p class="hint">{{ i18n.t("cv.helper.step1.linkedinZipHint") }}</p>
+      <label>
+        {{ i18n.t("cv.helper.step1.linkedinZipFile") }}
+        <input type="file" accept=".zip" (change)="onLinkedinFilesSelected($event)" />
+      </label>
+      <p class="hint" *ngIf="linkedinZipFile">{{ i18n.t("cv.helper.step1.selectedFile", undefined, { fileName: linkedinZipFile.name }) }}</p>
+    </div>
+
+    <div class="source-panel" *ngIf="source === 'linkedin_paste'">
+      <label>
+        {{ i18n.t("cv.helper.step1.linkedinProfileUrl") }}
+        <input
+          type="url"
+          [(ngModel)]="linkedinUrl"
+          name="linkedinUrl"
+          placeholder="https://www.linkedin.com/in/..."
+        />
+      </label>
+      <label>
+        {{ i18n.t("cv.helper.step1.linkedinFiles") }}
+        <input type="file" multiple accept=".json,.csv,.txt,.html,.htm" (change)="onLinkedinFilesSelected($event)" />
+      </label>
+      <div class="chips" *ngIf="linkedinSources.length">
+        <span class="chip" *ngFor="let sourceFile of linkedinSources">{{ sourceFile.name }}</span>
+      </div>
+      <label>
+        {{ i18n.t("cv.helper.step1.linkedinPasteLabel") }}
+        <textarea
+          rows="7"
+          [(ngModel)]="linkedinPastedText"
+          name="linkedinPastedText"
+          [placeholder]="i18n.t('cv.helper.step1.linkedinPastePlaceholder')"
+        ></textarea>
+      </label>
+    </div>
+
+    <div class="source-panel" *ngIf="source === 'researchgate_paste'">
+      <label>
+        {{ i18n.t("cv.helper.step1.researchGateProfileUrl") }}
+        <input
+          type="url"
+          [(ngModel)]="researchGateUrl"
+          name="researchGateUrl"
+          placeholder="https://www.researchgate.net/profile/..."
+        />
+      </label>
+      <label>
+        {{ i18n.t("cv.helper.step1.researchGateFiles") }}
+        <input type="file" multiple accept=".json,.csv,.txt,.html,.htm" (change)="onResearchGateFilesSelected($event)" />
+      </label>
+      <div class="chips" *ngIf="researchGateSources.length">
+        <span class="chip" *ngFor="let sourceFile of researchGateSources">{{ sourceFile.name }}</span>
+      </div>
+      <label>
+        {{ i18n.t("cv.helper.step1.researchGatePasteLabel") }}
+        <textarea
+          rows="7"
+          [(ngModel)]="researchGatePastedText"
+          name="researchGatePastedText"
+          [placeholder]="i18n.t('cv.helper.step1.researchGatePastePlaceholder')"
+        ></textarea>
+      </label>
+    </div>
+
+    <div class="source-panel" *ngIf="source === 'orcid_hal'">
+      <label>
+        {{ i18n.t("cv.helper.step1.orcidId") }}
+        <input type="text" [(ngModel)]="orcidId" name="orcidId" placeholder="0000-0000-0000-0000" />
+      </label>
+      <p class="hint">{{ i18n.t("cv.helper.step1.orcidHint") }}</p>
+    </div>
+
+    <div class="source-panel" *ngIf="source === 'manual'">
+      <p class="hint">{{ i18n.t("cv.helper.step1.manualHint") }}</p>
+    </div>
+
+    <div class="actions">
+      <button class="btn primary" type="button" [disabled]="busy || !canRunParse" (click)="runParse()">
+        {{ busy ? i18n.t("cv.helper.actions.processing") : i18n.t("cv.helper.actions.runParse") }}
+      </button>
+      <button class="btn" type="button" (click)="setStep(2)">{{ i18n.t("cv.helper.actions.goToEditor") }}</button>
+    </div>
+  </article>
+
+  <article class="import-card" *ngIf="step === 2">
+    <header>
+      <h3>{{ i18n.t("cv.helper.step2.title") }}</h3>
+      <p>{{ i18n.t("cv.helper.step2.subtitle") }}</p>
+    </header>
+
+    <div class="preview-split">
+      <section class="preview-pane">
+        <h4>{{ i18n.t("cv.helper.step2.extractedItems") }}</h4>
+
+        <div *ngIf="extractedPreview.warnings.length" class="warning-box">
+          <p>{{ i18n.t("cv.helper.step2.warnings") }}</p>
+          <ul class="warnings">
+            <li *ngFor="let warning of extractedPreview.warnings">{{ warning }}</li>
+          </ul>
+        </div>
+
+        <div class="preview-grid" *ngIf="extractedPreview.experiences.length">
+          <h5>{{ i18n.t("cv.public.experience") }}</h5>
+          <table>
+            <thead>
+              <tr>
+                <th>{{ i18n.t("cv.helper.field.role") }}</th>
+                <th>{{ i18n.t("cv.helper.field.company") }}</th>
+                <th>{{ i18n.t("cv.helper.field.dates") }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let item of extractedPreview.experiences">
+                <td>{{ item.role }}</td>
+                <td>{{ item.company }}</td>
+                <td>{{ item.startDate }} - {{ item.endDate || i18n.t('cv.site.present') }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="preview-grid" *ngIf="extractedPreview.education.length">
+          <h5>{{ i18n.t("cv.public.education") }}</h5>
+          <table>
+            <thead>
+              <tr>
+                <th>{{ i18n.t("cv.helper.field.degree") }}</th>
+                <th>{{ i18n.t("cv.helper.field.school") }}</th>
+                <th>{{ i18n.t("cv.helper.field.dates") }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let item of extractedPreview.education">
+                <td>{{ item.degree }}</td>
+                <td>{{ item.school }}</td>
+                <td>{{ item.startDate }} - {{ item.endDate || i18n.t('cv.site.present') }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="preview-grid" *ngIf="extractedPreview.publications.length">
+          <h5>{{ i18n.t("cv.public.publications") }}</h5>
+          <table>
+            <thead>
+              <tr>
+                <th>{{ i18n.t("cv.helper.field.title") }}</th>
+                <th>{{ i18n.t("cv.helper.field.year") }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let item of extractedPreview.publications">
+                <td>{{ item.title }}</td>
+                <td>{{ item.year || '—' }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="preview-pane">
+        <h4>{{ i18n.t("cv.helper.step2.canonicalJson") }}</h4>
+        <textarea rows="24" [(ngModel)]="profileJson" name="profileJson"></textarea>
+        <div class="actions compact">
+          <button class="btn" type="button" (click)="applyProfileJson()">{{ i18n.t("cv.helper.actions.applyJsonEdits") }}</button>
+          <button class="btn" type="button" (click)="exportExampleJson()">{{ i18n.t("cv.helper.actions.downloadExampleJson") }}</button>
+        </div>
+      </section>
+    </div>
+
+    <section class="editor-block">
+      <h4>{{ i18n.t("cv.helper.step2.inlineEditor") }}</h4>
+
+      <div class="field-grid">
+        <label>
+          {{ i18n.t("cv.helper.field.fullName") }}
+          <input type="text" [(ngModel)]="profile.identity.fullName" (ngModelChange)="syncJsonFromProfile()" />
+        </label>
+        <label>
+          {{ i18n.t("cv.helper.field.title") }}
+          <input type="text" [(ngModel)]="profile.identity.title" (ngModelChange)="syncJsonFromProfile()" />
+        </label>
+        <label>
+          {{ i18n.t("cv.helper.field.location") }}
+          <input type="text" [(ngModel)]="profile.identity.location" (ngModelChange)="syncJsonFromProfile()" />
+        </label>
+        <label>
+          {{ i18n.t("cv.helper.field.publicEmail") }}
+          <input type="email" [(ngModel)]="profile.contact.publicEmail" (ngModelChange)="syncJsonFromProfile()" />
+        </label>
+        <label>
+          {{ i18n.t("cv.helper.field.linkedinUrl") }}
+          <input type="url" [(ngModel)]="profile.identity.links.linkedin" (ngModelChange)="syncJsonFromProfile()" />
+        </label>
+        <label>
+          {{ i18n.t("cv.helper.field.researchGateUrl") }}
+          <input type="url" [(ngModel)]="profile.identity.links.researchgate" (ngModelChange)="syncJsonFromProfile()" />
+        </label>
+      </div>
+
+      <label>
+        {{ i18n.t("cv.helper.field.summary") }}
+        <textarea rows="4" [(ngModel)]="profile.identity.summary" (ngModelChange)="syncJsonFromProfile()"></textarea>
+      </label>
+
+      <div class="editor-subsection">
+        <div class="sub-header">
+          <h5>{{ i18n.t("cv.public.experience") }}</h5>
+          <button class="btn" type="button" (click)="addExperience()">{{ i18n.t("common.add") }}</button>
+        </div>
+        <div class="entry-editor" *ngFor="let item of profile.experience; let i = index">
+          <div class="field-grid">
+            <label>{{ i18n.t("cv.helper.field.role") }} <input type="text" [(ngModel)]="item.role" (ngModelChange)="syncJsonFromProfile()" /></label>
+            <label>{{ i18n.t("cv.helper.field.company") }} <input type="text" [(ngModel)]="item.company" (ngModelChange)="syncJsonFromProfile()" /></label>
+            <label>{{ i18n.t("cv.helper.field.startDate") }} <input type="text" [(ngModel)]="item.startDate" (ngModelChange)="syncJsonFromProfile()" [placeholder]="i18n.t('cv.helper.placeholder.dateShort')" /></label>
+            <label>{{ i18n.t("cv.helper.field.endDate") }} <input type="text" [(ngModel)]="item.endDate" (ngModelChange)="syncJsonFromProfile()" [placeholder]="i18n.t('cv.helper.placeholder.endDate')" /></label>
+          </div>
+          <label>
+            {{ i18n.t("cv.helper.field.bullets") }}
+            <textarea rows="3" [ngModel]="bulletsAsText(i)" (ngModelChange)="onBulletInput(i, $event)"></textarea>
+          </label>
+          <button class="btn ghost" type="button" (click)="removeExperience(i)">{{ i18n.t("common.remove") }}</button>
+        </div>
+      </div>
+
+      <div class="editor-subsection">
+        <div class="sub-header">
+          <h5>{{ i18n.t("cv.public.education") }}</h5>
+          <button class="btn" type="button" (click)="addEducation()">{{ i18n.t("common.add") }}</button>
+        </div>
+        <div class="entry-editor" *ngFor="let item of profile.education; let i = index">
+          <div class="field-grid">
+            <label>{{ i18n.t("cv.helper.field.degree") }} <input type="text" [(ngModel)]="item.degree" (ngModelChange)="syncJsonFromProfile()" /></label>
+            <label>{{ i18n.t("cv.helper.field.school") }} <input type="text" [(ngModel)]="item.school" (ngModelChange)="syncJsonFromProfile()" /></label>
+            <label>{{ i18n.t("cv.helper.field.field") }} <input type="text" [(ngModel)]="item.field" (ngModelChange)="syncJsonFromProfile()" /></label>
+            <label>{{ i18n.t("cv.helper.field.startDate") }} <input type="text" [(ngModel)]="item.startDate" (ngModelChange)="syncJsonFromProfile()" [placeholder]="i18n.t('cv.helper.placeholder.dateShort')" /></label>
+            <label>{{ i18n.t("cv.helper.field.endDate") }} <input type="text" [(ngModel)]="item.endDate" (ngModelChange)="syncJsonFromProfile()" [placeholder]="i18n.t('cv.helper.placeholder.dateShort')" /></label>
+          </div>
+          <button class="btn ghost" type="button" (click)="removeEducation(i)">{{ i18n.t("common.remove") }}</button>
+        </div>
+      </div>
+
+      <div class="editor-subsection">
+        <div class="sub-header">
+          <h5>{{ i18n.t("cv.public.publications") }}</h5>
+          <button class="btn" type="button" (click)="addPublication()">{{ i18n.t("common.add") }}</button>
+        </div>
+        <div class="entry-editor" *ngFor="let item of profile.publications; let i = index">
+          <div class="field-grid">
+            <label>{{ i18n.t("cv.helper.field.title") }} <input type="text" [(ngModel)]="item.title" (ngModelChange)="syncJsonFromProfile()" /></label>
+            <label>{{ i18n.t("cv.helper.field.venue") }} <input type="text" [(ngModel)]="item.venue" (ngModelChange)="syncJsonFromProfile()" /></label>
+            <label>{{ i18n.t("cv.helper.field.year") }} <input type="text" [(ngModel)]="item.year" (ngModelChange)="syncJsonFromProfile()" [placeholder]="i18n.t('cv.helper.placeholder.year')" /></label>
+            <label>{{ i18n.t("cv.helper.field.url") }} <input type="url" [(ngModel)]="item.url" (ngModelChange)="syncJsonFromProfile()" /></label>
+          </div>
+          <button class="btn ghost" type="button" (click)="removePublication(i)">{{ i18n.t("common.remove") }}</button>
+        </div>
+      </div>
+
+      <div class="editor-subsection">
+        <h5>{{ i18n.t("cv.public.skills") }}</h5>
+        <div class="field-grid">
+          <label>
+            {{ i18n.t("cv.helper.field.languages") }}
+            <textarea rows="2" [ngModel]="skillsAsText('languages')" (ngModelChange)="onSkillsInput('languages', $event)"></textarea>
+          </label>
+          <label>
+            {{ i18n.t("cv.helper.field.programming") }}
+            <textarea rows="2" [ngModel]="skillsAsText('programming')" (ngModelChange)="onSkillsInput('programming', $event)"></textarea>
+          </label>
+          <label>
+            {{ i18n.t("cv.helper.field.tools") }}
+            <textarea rows="2" [ngModel]="skillsAsText('tools')" (ngModelChange)="onSkillsInput('tools', $event)"></textarea>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <div class="actions">
+      <button class="btn" type="button" (click)="setStep(1)">{{ i18n.t("cv.helper.actions.backToSource") }}</button>
+      <button class="btn primary" type="button" (click)="setStep(3)">{{ i18n.t("cv.helper.actions.nextValidate") }}</button>
+    </div>
+  </article>
+
+  <article class="import-card" *ngIf="step === 3">
+    <header>
+      <h3>{{ i18n.t("cv.helper.step3.title") }}</h3>
+      <p>{{ i18n.t("cv.helper.step3.subtitle") }}</p>
+    </header>
+
+    <div class="actions">
+      <button class="btn primary" type="button" [disabled]="busy" (click)="validateProfile()">
+        {{ busy ? i18n.t("cv.helper.actions.validating") : i18n.t("cv.helper.actions.validateProfile") }}
+      </button>
+      <button class="btn" type="button" (click)="setStep(2)">{{ i18n.t("cv.helper.actions.backToEditor") }}</button>
+    </div>
+
+    <div *ngIf="hasValidationErrors" class="validation-list">
+      <h4>{{ i18n.t("cv.helper.step3.validationErrors") }}</h4>
+      <ul>
+        <li *ngFor="let err of validationErrors"><strong>{{ err.path }}</strong>: {{ err.message }}</li>
+      </ul>
+    </div>
+
+    <p *ngIf="!hasValidationErrors" class="hint">{{ i18n.t("cv.helper.step3.noValidationErrors") }}</p>
+  </article>
+
+  <article class="import-card" *ngIf="step === 4">
+    <header>
+      <h3>{{ i18n.t("cv.helper.step4.title") }}</h3>
+      <p>{{ i18n.t("cv.helper.step4.subtitle") }}</p>
+    </header>
+
+    <div class="actions">
+      <button class="btn primary" type="button" [disabled]="busy" (click)="saveProfile()">
+        {{ busy ? i18n.t("cv.helper.actions.saving") : i18n.t("cv.helper.actions.saveProfile") }}
+      </button>
+      <button class="btn" type="button" (click)="exportJson()">{{ i18n.t("cv.helper.actions.exportJson") }}</button>
+      <button class="btn" type="button" (click)="setStep(3)">{{ i18n.t("cv.helper.actions.backToValidate") }}</button>
+    </div>
+
+    <label>
+      {{ i18n.t("cv.helper.step4.importJsonFile") }}
+      <input type="file" accept=".json,application/json" (change)="importJsonFile($event)" />
+    </label>
+
+    <label>
+      {{ i18n.t("cv.helper.step4.importJsonText") }}
+      <textarea rows="8" [(ngModel)]="profileJson" name="profileJsonImport"></textarea>
+    </label>
+
+    <div class="actions compact">
+      <button class="btn" type="button" (click)="applyProfileJson()">{{ i18n.t("cv.helper.actions.applyImportedJson") }}</button>
+      <button class="btn" type="button" (click)="exportExampleJson()">{{ i18n.t("cv.helper.actions.downloadExampleJson") }}</button>
+    </div>
+  </article>
+</section>

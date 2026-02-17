@@ -3,7 +3,7 @@ import { Component } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { WeatherForecastDayDto, WeatherHourDto, WeatherResponseDto } from "../../core/api/api.service";
 import { I18nService } from "../../core/utils/i18n.service";
-import { WeatherPageService, WeatherSearchQuery } from "./weather-page.service";
+import { WeatherHistoryEntry, WeatherPageService, WeatherSearchQuery } from "./weather-page.service";
 
 type DayStats = {
   avgTempC: number;
@@ -53,12 +53,14 @@ export class WeatherPageComponent {
   country = "";
 
   loading = false;
+  geolocating = false;
   hasLoaded = false;
   error = "";
   weather: WeatherResponseDto | null = null;
   selectedDay: WeatherForecastDayDto | null = null;
   selectedDayStats: DayStats | null = null;
   lastQuery: WeatherSearchQuery = {};
+  history: WeatherHistoryEntry[] = [];
 
   readonly chartWidth = 860;
   readonly chartHeight = 220;
@@ -80,6 +82,7 @@ export class WeatherPageComponent {
   temperatureAxis: ChartAxisModel = this.emptyAxis("°C");
   precipitationAxis: ChartAxisModel = this.emptyAxis("mm");
   windAxis: ChartAxisModel = this.emptyAxis("km/h");
+  nowMarkerX: number | null = null;
 
   temperatureMin = 0;
   temperatureMax = 0;
@@ -89,6 +92,7 @@ export class WeatherPageComponent {
   constructor(private weatherService: WeatherPageService, public i18n: I18nService) {}
 
   ngOnInit() {
+    this.history = this.weatherService.getHistory();
     this.useDefaultLocation();
   }
 
@@ -114,8 +118,59 @@ export class WeatherPageComponent {
     this.load({});
   }
 
+  useMyLocation() {
+    if (this.loading || this.geolocating) return;
+    if (!("geolocation" in navigator)) {
+      this.error = this.i18n.t("weatherPage.error.geolocationUnsupported");
+      return;
+    }
+    this.geolocating = true;
+    this.error = "";
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const lat = Number(position.coords.latitude.toFixed(5));
+        const lon = Number(position.coords.longitude.toFixed(5));
+        this.geolocating = false;
+        this.load({ q: `${lat},${lon}` });
+      },
+      (geoError) => {
+        this.geolocating = false;
+        if (geoError.code === 1) {
+          this.error = this.i18n.t("weatherPage.error.geolocationDenied");
+          return;
+        }
+        if (geoError.code === 3) {
+          this.error = this.i18n.t("weatherPage.error.geolocationTimeout");
+          return;
+        }
+        this.error = this.i18n.t("weatherPage.error.geolocationFailed");
+      },
+      { timeout: 10000, maximumAge: 300000, enableHighAccuracy: false }
+    );
+  }
+
   retry() {
     this.load(this.lastQuery);
+  }
+
+  applyHistory(entry: WeatherHistoryEntry) {
+    this.city = entry.city || "";
+    this.country = entry.country || "";
+    this.load({
+      city: entry.city,
+      country: entry.country,
+      q: entry.q
+    });
+  }
+
+  removeHistory(entry: WeatherHistoryEntry) {
+    this.weatherService.removeHistoryItem(entry.ts);
+    this.history = this.weatherService.getHistory();
+  }
+
+  clearHistory() {
+    this.weatherService.clearHistory();
+    this.history = [];
   }
 
   trackForecast = (_: number, day: WeatherForecastDayDto) => day.date;
@@ -192,6 +247,7 @@ export class WeatherPageComponent {
         this.loading = false;
         this.hasLoaded = true;
         this.weather = resp;
+        this.history = this.weatherService.getHistory();
 
         const days = resp.forecast?.days || [];
         if (days.length) {
@@ -209,6 +265,7 @@ export class WeatherPageComponent {
       },
       error: (err: Error) => {
         this.loading = false;
+        this.geolocating = false;
         this.hasLoaded = true;
         this.weather = null;
         this.selectedDay = null;
@@ -302,6 +359,72 @@ export class WeatherPageComponent {
     this.temperatureAxis = this.buildAxis(tempMin, tempMax, "°C", xTicks);
     this.precipitationAxis = this.buildAxis(0, precipMax, "mm", xTicks);
     this.windAxis = this.buildAxis(0, windMax, "km/h", xTicks);
+    this.nowMarkerX = this.buildNowMarkerX(day, hours);
+  }
+
+  private buildNowMarkerX(day: WeatherForecastDayDto, hours: WeatherHourDto[]): number | null {
+    if (!hours.length || !this.weather?.location?.tz) return null;
+    const now = this.getCurrentTimeInTimezone(this.weather.location.tz);
+    if (!now || now.date !== day.date) return null;
+
+    const mappedHours = hours
+      .map((hour, index) => ({
+        value: Number.isFinite(hour.hour) ? hour.hour : this.extractHourFromTime(hour.time),
+        index
+      }))
+      .filter((entry) => Number.isFinite(entry.value));
+    if (!mappedHours.length) return null;
+
+    const targetHour = now.hour + now.minute / 60;
+    const first = mappedHours[0];
+    const last = mappedHours[mappedHours.length - 1];
+    if (targetHour <= first.value) return this.xAt(first.index, hours.length);
+    if (targetHour >= last.value) return this.xAt(last.index, hours.length);
+
+    for (let index = 0; index < mappedHours.length - 1; index += 1) {
+      const current = mappedHours[index];
+      const next = mappedHours[index + 1];
+      if (targetHour < current.value || targetHour > next.value) continue;
+      const span = next.value - current.value || 1;
+      const ratio = (targetHour - current.value) / span;
+      const x1 = this.xAt(current.index, hours.length);
+      const x2 = this.xAt(next.index, hours.length);
+      return x1 + (x2 - x1) * ratio;
+    }
+
+    return null;
+  }
+
+  private getCurrentTimeInTimezone(timeZone: string): { date: string; hour: number; minute: number } | null {
+    try {
+      const parts = new Intl.DateTimeFormat("en-CA", {
+        timeZone,
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false
+      }).formatToParts(new Date());
+      const partMap: Record<string, string> = {};
+      for (const part of parts) {
+        partMap[part.type] = part.value;
+      }
+      return {
+        date: `${partMap["year"]}-${partMap["month"]}-${partMap["day"]}`,
+        hour: Number(partMap["hour"] || "0"),
+        minute: Number(partMap["minute"] || "0")
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  private extractHourFromTime(time: string): number {
+    if (!time) return Number.NaN;
+    const match = time.match(/(\d{2}):(\d{2})/);
+    if (!match) return Number.NaN;
+    return Number(match[1]);
   }
 
   private buildLinePath(values: number[], min: number, max: number): string {
@@ -420,6 +543,7 @@ export class WeatherPageComponent {
     this.temperatureAxis = this.emptyAxis("°C");
     this.precipitationAxis = this.emptyAxis("mm");
     this.windAxis = this.emptyAxis("km/h");
+    this.nowMarkerX = null;
     this.temperatureMin = 0;
     this.temperatureMax = 0;
     this.windMax = 0;

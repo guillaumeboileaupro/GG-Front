@@ -31,9 +31,29 @@
       <button class="btn" type="button" (click)="search()" [disabled]="loading">
         {{ i18n.t("weatherPage.search.submit") }}
       </button>
+      <button class="btn ghost" type="button" (click)="useMyLocation()" [disabled]="loading || geolocating">
+        {{ i18n.t("weatherPage.search.position") }}
+      </button>
       <button class="btn ghost" type="button" (click)="useDefaultLocation()" [disabled]="loading">
         {{ i18n.t("weatherPage.search.default") }}
       </button>
+    </div>
+  </section>
+
+  <section class="card history" *ngIf="history.length">
+    <div class="history-head">
+      <h3>{{ i18n.t("weatherPage.history.title") }}</h3>
+      <button class="btn ghost" type="button" (click)="clearHistory()">
+        {{ i18n.t("weatherPage.history.clear") }}
+      </button>
+    </div>
+    <div class="history-list">
+      <div class="history-item" *ngFor="let item of history">
+        <button class="history-chip" type="button" (click)="applyHistory(item)">
+          {{ item.label }}
+        </button>
+        <button class="history-remove" type="button" (click)="removeHistory(item)" [attr.aria-label]="i18n.t('common.remove')">✕</button>
+      </div>
     </div>
   </section>
 
@@ -198,6 +218,10 @@
               </g>
               <line class="axis-line" [attr.x1]="chartAxisLeft" [attr.x2]="chartAxisRight" [attr.y1]="chartAxisBottom" [attr.y2]="chartAxisBottom"></line>
               <line class="axis-line" [attr.x1]="chartAxisLeft" [attr.x2]="chartAxisLeft" [attr.y1]="chartAxisTop" [attr.y2]="chartAxisBottom"></line>
+              <g class="now-marker" *ngIf="nowMarkerX !== null">
+                <line [attr.x1]="nowMarkerX" [attr.x2]="nowMarkerX" [attr.y1]="chartAxisTop" [attr.y2]="chartAxisBottom"></line>
+                <text [attr.x]="nowMarkerX + 4" [attr.y]="chartAxisTop + 10">{{ i18n.t("weatherPage.chart.now") }}</text>
+              </g>
               <polyline class="line temp" [attr.points]="temperaturePath"></polyline>
               <polyline class="line feels" [attr.points]="feelslikePath"></polyline>
               <g class="tick-labels y">
@@ -243,6 +267,10 @@
               </g>
               <line class="axis-line" [attr.x1]="chartAxisLeft" [attr.x2]="chartAxisRight" [attr.y1]="chartAxisBottom" [attr.y2]="chartAxisBottom"></line>
               <line class="axis-line" [attr.x1]="chartAxisLeft" [attr.x2]="chartAxisLeft" [attr.y1]="chartAxisTop" [attr.y2]="chartAxisBottom"></line>
+              <g class="now-marker" *ngIf="nowMarkerX !== null">
+                <line [attr.x1]="nowMarkerX" [attr.x2]="nowMarkerX" [attr.y1]="chartAxisTop" [attr.y2]="chartAxisBottom"></line>
+                <text [attr.x]="nowMarkerX + 4" [attr.y]="chartAxisTop + 10">{{ i18n.t("weatherPage.chart.now") }}</text>
+              </g>
               <rect
                 class="bar"
                 *ngFor="let bar of precipitationBars"
@@ -295,6 +323,10 @@
               </g>
               <line class="axis-line" [attr.x1]="chartAxisLeft" [attr.x2]="chartAxisRight" [attr.y1]="chartAxisBottom" [attr.y2]="chartAxisBottom"></line>
               <line class="axis-line" [attr.x1]="chartAxisLeft" [attr.x2]="chartAxisLeft" [attr.y1]="chartAxisTop" [attr.y2]="chartAxisBottom"></line>
+              <g class="now-marker" *ngIf="nowMarkerX !== null">
+                <line [attr.x1]="nowMarkerX" [attr.x2]="nowMarkerX" [attr.y1]="chartAxisTop" [attr.y2]="chartAxisBottom"></line>
+                <text [attr.x]="nowMarkerX + 4" [attr.y]="chartAxisTop + 10">{{ i18n.t("weatherPage.chart.now") }}</text>
+              </g>
               <polyline class="line wind" [attr.points]="windPath"></polyline>
               <polyline class="line gust" [attr.points]="gustPath"></polyline>
               <g class="tick-labels y">

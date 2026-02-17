@@ -83,7 +83,7 @@ export class ContactsComponent implements OnInit {
       },
       error: (err: Error) => {
         this.loading = false;
-        this.error = err.message || this.i18n.t("contacts.error.load");
+        this.error = this.resolveErrorMessage(err, "contacts.error.load");
       }
     });
   }
@@ -115,7 +115,7 @@ export class ContactsComponent implements OnInit {
       },
       error: (err: Error) => {
         this.saving = false;
-        this.error = err.message || this.i18n.t("contacts.error.save");
+        this.error = this.resolveErrorMessage(err, "contacts.error.save");
       }
     });
   }
@@ -154,7 +154,7 @@ export class ContactsComponent implements OnInit {
         this.refresh();
       },
       error: (err: Error) => {
-        this.error = err.message || this.i18n.t("contacts.error.delete");
+        this.error = this.resolveErrorMessage(err, "contacts.error.delete");
       }
     });
   }
@@ -170,7 +170,7 @@ export class ContactsComponent implements OnInit {
         popup.location.href = url;
       },
       error: (err: Error) => {
-        this.error = err.message || this.i18n.t("contacts.google.error.connect");
+        this.error = this.resolveErrorMessage(err, "contacts.google.error.connect");
         try {
           popup?.close();
         } catch {
@@ -197,7 +197,7 @@ export class ContactsComponent implements OnInit {
       },
       error: (err: Error) => {
         this.syncing = false;
-        this.error = err.message || this.i18n.t("contacts.google.error.sync");
+        this.error = this.resolveErrorMessage(err, "contacts.google.error.sync");
       }
     });
   }
@@ -213,7 +213,7 @@ export class ContactsComponent implements OnInit {
         this.status = this.i18n.t("contacts.google.status.disconnected");
       },
       error: (err: Error) => {
-        this.error = err.message || this.i18n.t("contacts.google.error.disconnect");
+        this.error = this.resolveErrorMessage(err, "contacts.google.error.disconnect");
       }
     });
   }
@@ -249,7 +249,7 @@ export class ContactsComponent implements OnInit {
       error: (err: Error) => {
         this.googlePeopleContacts = [];
         this.googlePeopleLoading = false;
-        this.googlePeopleError = err.message || this.i18n.t("contacts.google.error.loadRemote");
+        this.googlePeopleError = this.resolveErrorMessage(err, "contacts.google.error.loadRemote");
       }
     });
   }
@@ -294,4 +294,19 @@ export class ContactsComponent implements OnInit {
     this.loadGooglePeopleContacts();
     this.status = this.i18n.t("contacts.google.status.connected");
   };
+
+  private resolveErrorMessage(err: unknown, fallbackKey: string): string {
+    const raw = (err as Error | undefined)?.message?.trim();
+    if (!raw) return this.i18n.t(fallbackKey);
+    return this.mapErrorCode(raw) || raw;
+  }
+
+  private mapErrorCode(code: string): string {
+    switch (code) {
+      case "google_not_connected":
+        return this.i18n.t("contacts.google.error.notConnected");
+      default:
+        return "";
+    }
+  }
 }

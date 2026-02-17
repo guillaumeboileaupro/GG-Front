@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 40" role="img" aria-label="CNRS">
+  <rect width="160" height="40" rx="8" fill="#0b3d91"/>
+  <text x="12" y="25" fill="#f8fafc" font-family="Arial, sans-serif" font-size="14" font-weight="700">CNRS</text>
+  <text x="58" y="25" fill="#bfdbfe" font-family="Arial, sans-serif" font-size="10">Centre National de la Recherche Scientifique</text>
+</svg>

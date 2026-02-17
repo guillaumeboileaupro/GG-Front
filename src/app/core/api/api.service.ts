@@ -35,7 +35,6 @@ import {
   PhotoDto,
   PhotoScanResultDto,
   RegisterRequestDto,
-  RefreshRequestDto,
   ResolveShareResponseDto,
   ShareDto,
   ShareListItemDto,
@@ -162,6 +161,31 @@ export type StorageUploadItemDto = {
   size: number;
 };
 
+export type PhotoAiKeywordScoreDto = {
+  label: string;
+  score: number;
+};
+
+export type PhotoAiAnalyzeResponseDto = {
+  photo: PhotoDto;
+  keywords: PhotoAiKeywordScoreDto[];
+  caption: string;
+  source: string;
+  analyzedAt: string;
+};
+
+export type PhotoAiSearchItemDto = {
+  photo: PhotoDto;
+  score: number;
+  matches: string[];
+};
+
+export type PhotoAiSearchResponseDto = {
+  keywords: string[];
+  total: number;
+  items: PhotoAiSearchItemDto[];
+};
+
 export type AdminUserDto = {
   id: string;
   name: string;
@@ -274,6 +298,17 @@ export type PublicContactInfoDto = {
   availability?: string;
   github?: string;
   linkedin?: string;
+  researchGate?: string;
+  orcidId?: string;
+  orcidUrl?: string;
+  cv?: {
+    email?: string;
+    linkedinUrl?: string;
+    researchGateUrl?: string;
+    orcidId?: string;
+    orcidUrl?: string;
+    githubUrl?: string;
+  };
 };
 
 export type PublicContactSubmitDto = {
@@ -446,6 +481,149 @@ export type CvThesisResponseDto = {
   theses: CvThesisItemDto[];
 };
 
+export type CvProfileIdentityLinksDto = {
+  github?: string;
+  linkedin?: string;
+  researchgate?: string;
+  orcid?: string;
+  hal?: string;
+  theses?: string;
+};
+
+export type CvProfileIdentityDto = {
+  fullName: string;
+  title: string;
+  location: string;
+  summary: string;
+  email?: string;
+  phone?: string;
+  links: CvProfileIdentityLinksDto;
+};
+
+export type CvProfileEducationDto = {
+  school: string;
+  degree: string;
+  field: string;
+  startDate: string;
+  endDate: string | null;
+  location: string;
+  description?: string;
+  logoKey?: string;
+};
+
+export type CvProfileExperienceDto = {
+  company: string;
+  role: string;
+  startDate: string;
+  endDate: string | null;
+  location: string;
+  bullets: string[];
+  description?: string;
+  logoKey?: string;
+};
+
+export type CvProfileSkillsDto = {
+  languages: string[];
+  programming: string[];
+  tools: string[];
+};
+
+export type CvProfileProjectDto = {
+  name: string;
+  description?: string;
+  url?: string;
+  technologies?: string[];
+  startDate?: string;
+  endDate?: string | null;
+};
+
+export type CvProfilePublicationDto = {
+  title: string;
+  authors?: string[];
+  venue?: string;
+  year?: string;
+  url?: string;
+  doi?: string;
+};
+
+export type CvProfileThesisDto = {
+  title: string;
+  institution?: string;
+  year?: string;
+  url?: string;
+  thesisId?: string;
+  summary?: string;
+};
+
+export type CvProfileContactDto = {
+  publicEmail?: string;
+  contactFormEnabled?: boolean;
+};
+
+export type CvProfileDto = {
+  identity: CvProfileIdentityDto;
+  education: CvProfileEducationDto[];
+  experience: CvProfileExperienceDto[];
+  skills: CvProfileSkillsDto;
+  projects?: CvProfileProjectDto[];
+  publications?: CvProfilePublicationDto[];
+  theses?: CvProfileThesisDto[];
+  interests?: string[];
+  contact: CvProfileContactDto;
+};
+
+export type CvHelperValidationErrorDto = {
+  path: string;
+  message: string;
+};
+
+export type CvHelperProfileResponseDto = {
+  profile: CvProfileDto;
+  source: "stored" | "fallback";
+  validationErrors: CvHelperValidationErrorDto[];
+};
+
+export type CvHelperValidateResponseDto = {
+  ok: boolean;
+  profile: CvProfileDto;
+  errors: CvHelperValidationErrorDto[];
+};
+
+export type CvHelperSaveResponseDto = {
+  ok: true;
+  profile: CvProfileDto;
+  legacyCv: CvDto;
+};
+
+export type CvLinkedinZipParseResponseDto = {
+  profilePatch: {
+    experiences: Array<{
+      title: string;
+      organization?: string;
+      startDate?: string;
+      endDate?: string;
+      description?: string;
+    }>;
+    education: Array<{
+      degree: string;
+      institution?: string;
+      year?: string;
+    }>;
+    skills: Array<{
+      name: string;
+      level?: string;
+    }>;
+    linkedinUrl?: string;
+  };
+  warnings: string[];
+  files: string[];
+};
+
+export type CvPublicProfileJsonResponseDto = {
+  configured: boolean;
+  profile: CvProfileDto | null;
+};
+
 type MonitoringSummaryDto = {
   generatedAt: string;
   connection: {
@@ -473,6 +651,13 @@ type MonitoringSummaryDto = {
     usedGb: number;
     totalGb: number;
     cachedGb: number;
+  };
+  runtime?: {
+    processRssMb: number;
+    processHeapUsedMb: number;
+    containerUsedMb: number | null;
+    containerLimitMb: number | null;
+    containerUsedPercent: number | null;
   };
   storage: {
     usedGb: number;
@@ -523,20 +708,30 @@ export class ApiService {
 
   // Auth
   login(payload: LoginRequestDto): Observable<AuthSessionDto> {
-    return this.http.post<AuthSessionDto>(this.url(endpoints.auth.login), payload).pipe(catchError(this.handleError));
+    return this.http
+      .post<AuthSessionDto>(this.url(endpoints.auth.login), payload, { withCredentials: true })
+      .pipe(catchError(this.handleError));
   }
 
   register(payload: RegisterRequestDto): Observable<AuthSessionDto> {
-    return this.http.post<AuthSessionDto>(this.url(endpoints.auth.register), payload).pipe(catchError(this.handleError));
+    return this.http
+      .post<AuthSessionDto>(this.url(endpoints.auth.register), payload, { withCredentials: true })
+      .pipe(catchError(this.handleError));
   }
 
-  refresh(payload: RefreshRequestDto): Observable<AuthTokenDto> {
+  refresh(): Observable<AuthTokenDto> {
     return this.http
-      .post<AuthSessionDto | AuthTokenDto>(this.url(endpoints.auth.refresh), payload)
+      .post<AuthSessionDto | AuthTokenDto>(this.url(endpoints.auth.refresh), {}, { withCredentials: true })
       .pipe(
         map((resp) => ("token" in resp ? resp.token : resp)),
         catchError(this.handleError)
       );
+  }
+
+  logout() {
+    return this.http
+      .post<{ ok: true }>(this.url(endpoints.auth.logout), {}, { withCredentials: true })
+      .pipe(catchError(this.handleError));
   }
 
   me(): Observable<MeDto> {
@@ -870,6 +1065,20 @@ export class ApiService {
     });
     return this.http
       .get<{ items: PhotoDto[] }>(this.url(endpoints.photos.timeline), { params: httpParams })
+      .pipe(catchError(this.handleError));
+  }
+
+  analyzePhotoAi(id: string, keywords: string[] = []) {
+    return this.http
+      .post<PhotoAiAnalyzeResponseDto>(this.url(endpoints.photos.aiAnalyze(id)), { keywords })
+      .pipe(catchError(this.handleError));
+  }
+
+  searchPhotosByKeywords(keywords: string[] | string, limit = 80) {
+    const normalized = Array.isArray(keywords) ? keywords.join(", ") : keywords;
+    const params = new HttpParams().set("keywords", normalized).set("limit", String(limit));
+    return this.http
+      .get<PhotoAiSearchResponseDto>(this.url(endpoints.photos.aiSearch), { params })
       .pipe(catchError(this.handleError));
   }
 
@@ -1526,6 +1735,32 @@ export class ApiService {
     return this.http.post<CvDto>(this.url(endpoints.cv.refresh), {}).pipe(catchError(this.handleError));
   }
 
+  getCvHelperProfile() {
+    return this.http
+      .get<CvHelperProfileResponseDto>(this.url(endpoints.cv.helperProfile))
+      .pipe(catchError(this.handleError));
+  }
+
+  validateCvHelperProfile(profile: CvProfileDto) {
+    return this.http
+      .post<CvHelperValidateResponseDto>(this.url(endpoints.cv.helperProfileValidate), { profile })
+      .pipe(catchError(this.handleError));
+  }
+
+  saveCvHelperProfile(profile: CvProfileDto) {
+    return this.http
+      .put<CvHelperSaveResponseDto>(this.url(endpoints.cv.helperProfile), { profile })
+      .pipe(catchError(this.handleError));
+  }
+
+  parseCvHelperLinkedinZip(file: File) {
+    const form = new FormData();
+    form.append("file", file, file.name);
+    return this.http
+      .post<CvLinkedinZipParseResponseDto>(this.url(endpoints.cv.helperParseLinkedinZip), form)
+      .pipe(catchError(this.handleError));
+  }
+
   getPublicCv(slug: string) {
     return this.http.get<CvDto>(this.url(endpoints.cv.publicBySlug(slug))).pipe(catchError(this.handleError));
   }
@@ -1558,6 +1793,12 @@ export class ApiService {
 
   getCvThesisData() {
     return this.http.get<CvThesisResponseDto>(this.url(endpoints.cv.thesis)).pipe(catchError(this.handleError));
+  }
+
+  getPublicCvProfileJson() {
+    return this.http
+      .get<CvPublicProfileJsonResponseDto>(this.url(endpoints.cv.publicProfileJson))
+      .pipe(catchError(this.handleError));
   }
 
   private mailHeaders() {

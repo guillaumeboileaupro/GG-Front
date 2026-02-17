@@ -18,6 +18,7 @@
         <a
           *ngFor="let item of section.items"
           [routerLink]="item.path"
+          [queryParams]="item.queryParams || null"
           routerLinkActive="active"
           class="nav-item"
           [class.hidden]="item.adminOnly && !shouldShow(item)"

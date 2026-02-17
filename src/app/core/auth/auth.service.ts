@@ -1,5 +1,5 @@
 import { Injectable, computed, signal } from "@angular/core";
-import { catchError, firstValueFrom, of, tap, throwError } from "rxjs";
+import { catchError, finalize, firstValueFrom, of, tap } from "rxjs";
 import { ApiService } from "../api/api.service";
 import { TokenStorageService } from "./token-storage.service";
 import { AuthSessionDto, AuthTokenDto, LoginRequestDto, MeDto, RegisterRequestDto, UserDto } from "personal-cloud-shared";
@@ -8,12 +8,10 @@ import { AuthSessionDto, AuthTokenDto, LoginRequestDto, MeDto, RegisterRequestDt
 export class AuthService {
   private userSignal = signal<UserDto | null>(null);
   private accessTokenSignal = signal<string | null>(null);
-  private refreshTokenSignal = signal<string | null>(null);
   user = computed(() => this.userSignal());
 
   constructor(private api: ApiService, private tokens: TokenStorageService) {
     this.accessTokenSignal.set(this.tokens.getAccessToken());
-    this.refreshTokenSignal.set(this.tokens.getRefreshToken());
     this.syncAccessTokenCookie(this.accessTokenSignal());
   }
 
@@ -24,7 +22,7 @@ export class AuthService {
     await firstValueFrom(
       this.fetchMe().pipe(
         catchError(() => {
-          this.logout();
+          this.logout(false);
           return of(null);
         })
       )
@@ -55,20 +53,19 @@ export class AuthService {
     );
   }
 
-  logout() {
-    this.tokens.clear();
-    this.userSignal.set(null);
-    this.accessTokenSignal.set(null);
-    this.refreshTokenSignal.set(null);
-    this.syncAccessTokenCookie(null);
-    this.clearCsrfCookie();
+  logout(remote = true) {
+    if (!remote) {
+      this.clearLocalSession();
+      return;
+    }
+    this.api.logout().pipe(
+      catchError(() => of(null)),
+      finalize(() => this.clearLocalSession())
+    ).subscribe();
   }
 
-  refreshToken(refreshToken: string | null) {
-    if (!refreshToken) {
-      return throwError(() => new Error("Missing refresh token"));
-    }
-    return this.api.refresh({ refreshToken }).pipe(tap((tokens) => this.persistTokens(tokens)));
+  refreshToken() {
+    return this.api.refresh().pipe(tap((tokens) => this.persistTokens(tokens)));
   }
 
   fetchMe() {
@@ -100,10 +97,6 @@ export class AuthService {
     return this.accessTokenSignal();
   }
 
-  getRefreshToken(): string | null {
-    return this.refreshTokenSignal();
-  }
-
   hasAdminRole(): boolean {
     const u = this.userSignal();
     const roles = ((u as unknown as { roles?: string[] })?.roles || []).map((r) => r.toLowerCase());
@@ -114,7 +107,6 @@ export class AuthService {
   private persistSession(session: AuthSessionDto) {
     this.tokens.setTokens(session.token);
     this.accessTokenSignal.set(session.token?.accessToken || null);
-    this.refreshTokenSignal.set(session.token?.refreshToken || null);
     this.syncAccessTokenCookie(session.token?.accessToken || null);
   }
 
@@ -123,9 +115,6 @@ export class AuthService {
     if (tokens.accessToken) {
       this.accessTokenSignal.set(tokens.accessToken);
       this.syncAccessTokenCookie(tokens.accessToken);
-    }
-    if (tokens.refreshToken) {
-      this.refreshTokenSignal.set(tokens.refreshToken);
     }
   }
 
@@ -142,5 +131,13 @@ export class AuthService {
   private clearCsrfCookie() {
     if (typeof document === "undefined") return;
     document.cookie = "pc_csrf=; Path=/; Max-Age=0; SameSite=Lax";
+  }
+
+  private clearLocalSession() {
+    this.tokens.clear();
+    this.userSignal.set(null);
+    this.accessTokenSignal.set(null);
+    this.syncAccessTokenCookie(null);
+    this.clearCsrfCookie();
   }
 }

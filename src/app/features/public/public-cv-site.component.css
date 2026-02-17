@@ -12,10 +12,10 @@
   min-height: 100vh;
   background: var(--cv-bg);
   color: var(--cv-text);
-  padding: 16px;
+  padding: 18px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 18px;
 }
 
 .feedback {
@@ -35,7 +35,7 @@
   margin: 0 auto;
   display: grid;
   grid-template-columns: 220px minmax(0, 1fr);
-  gap: 14px;
+  gap: 18px;
   align-items: start;
 }
 
@@ -51,17 +51,24 @@
 }
 
 .cv-left-nav a {
+  display: block;
   text-decoration: none;
   color: var(--cv-text);
   border: 1px solid transparent;
   border-radius: 8px;
-  padding: 7px 9px;
+  padding: 8px 10px;
   font-size: 13px;
+  transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
 }
 
 .cv-left-nav a:hover {
   border-color: var(--cv-border);
   background: var(--cv-surface-2);
+}
+
+.cv-left-nav a.active {
+  border-color: color-mix(in srgb, var(--cv-accent), var(--cv-border) 36%);
+  background: color-mix(in srgb, var(--cv-accent), transparent 86%);
 }
 
 .public-topbar {
@@ -108,11 +115,12 @@
 
 .cv-hero {
   border-bottom: 1px solid var(--cv-border);
-  padding: 20px;
+  padding: 22px;
   display: flex;
   justify-content: space-between;
-  gap: 14px;
+  gap: 18px;
   flex-wrap: wrap;
+  scroll-margin-top: 12px;
 }
 
 .identity-wrap {
@@ -189,6 +197,7 @@
   font-size: 12px;
   padding: 2px 8px;
   cursor: pointer;
+  font-family: inherit;
 }
 
 .social-pill button:hover,
@@ -199,6 +208,20 @@
 .retry-btn:hover {
   border-color: color-mix(in srgb, var(--cv-accent), var(--cv-border) 40%);
   background: color-mix(in srgb, var(--cv-surface-2), white 6%);
+}
+
+.cv-left-nav a:focus-visible,
+.top-links a:focus-visible,
+.social-pill a:focus-visible,
+.social-pill button:focus-visible,
+.contact-list a:focus-visible,
+.download-btn:focus-visible,
+.contact-btn:focus-visible,
+.chip:focus-visible,
+.retry-btn:focus-visible,
+.field-control:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--cv-accent), white 10%);
+  outline-offset: 2px;
 }
 
 .contact-list {
@@ -252,6 +275,8 @@
   padding: 9px 13px;
   font-weight: 600;
   font-size: 13px;
+  cursor: pointer;
+  font-family: inherit;
 }
 
 .download-btn {
@@ -264,8 +289,9 @@
 }
 
 .section-block {
-  padding: 20px;
+  padding: 24px;
   border-bottom: 1px solid var(--cv-border);
+  scroll-margin-top: 12px;
 }
 
 .section-block:last-child {
@@ -280,7 +306,7 @@
 .timeline-list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
 
 .timeline-item {
@@ -310,12 +336,29 @@
 }
 
 .entry-logo {
-  width: 28px;
-  height: 28px;
-  border-radius: 6px;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--cv-border), #e2e8f0 28%);
+  object-fit: contain;
+  background: linear-gradient(180deg, #ffffff, #f8fafc);
+  padding: 4px;
+  box-shadow: 0 1px 0 rgba(15, 23, 42, 0.35);
+  flex: 0 0 auto;
+}
+
+.entry-logo-fallback {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
   border: 1px solid var(--cv-border);
-  object-fit: cover;
-  background: #fff;
+  background: color-mix(in srgb, var(--cv-accent), transparent 82%);
+  color: var(--cv-text);
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
 }
 
 .entry-head h3 {
@@ -563,7 +606,7 @@
   .public-topbar,
   .cv-hero,
   .section-block {
-    padding: 12px;
+    padding: 14px;
   }
 
   .identity-wrap {

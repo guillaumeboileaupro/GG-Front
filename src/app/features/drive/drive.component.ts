@@ -103,6 +103,7 @@ export class DriveComponent implements OnInit {
     this.route.queryParams.subscribe((params) => {
       this.searchTerm = (params["search"] || "").toString();
       this.highlightId = params["select"] ? params["select"].toString() : null;
+      this.showTrash = params["trash"] === "1" || params["trash"] === "true";
       this.loadFiles();
     });
   }
@@ -232,6 +233,11 @@ export class DriveComponent implements OnInit {
 
   toggleTrash() {
     this.showTrash = !this.showTrash;
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { trash: this.showTrash ? "1" : null },
+      queryParamsHandling: "merge"
+    });
     this.loadFiles();
   }
 

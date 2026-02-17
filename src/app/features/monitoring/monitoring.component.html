@@ -302,6 +302,25 @@
           <span>{{ i18n.t("monitoring.system.used") }}</span>
           <strong>{{ formatSize(ram.usedGb) }} / {{ formatSize(ram.totalGb) }}</strong>
         </div>
+        <div class="resource-sub">
+          <span>{{ i18n.t("monitoring.system.projectApiRam") }}</span>
+          <strong>{{ formatRuntimeMb(runtime.processRssMb) }}</strong>
+        </div>
+        <div class="resource-sub">
+          <span>{{ i18n.t("monitoring.system.projectApiHeap") }}</span>
+          <strong>{{ formatRuntimeMb(runtime.processHeapUsedMb) }}</strong>
+        </div>
+        <div class="resource-sub">
+          <span>{{ i18n.t("monitoring.system.dockerRam") }}</span>
+          <strong>
+            {{ formatRuntimeMb(runtime.containerUsedMb) }}
+            <ng-container *ngIf="runtime.containerLimitMb !== null"> / {{ formatRuntimeMb(runtime.containerLimitMb) }}</ng-container>
+          </strong>
+        </div>
+        <div class="resource-sub">
+          <span>{{ i18n.t("monitoring.system.dockerRamPercent") }}</span>
+          <strong>{{ formatPercent(runtime.containerUsedPercent) }}</strong>
+        </div>
       </div>
       <div class="health-section">
         <div class="health-title">{{ i18n.t("monitoring.health.title") }}</div>

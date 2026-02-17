@@ -54,14 +54,8 @@ function getRefreshSingleFlight(auth: AuthService, router: Router): Observable<A
     return refreshInFlight$;
   }
 
-  const refreshToken = auth.getRefreshToken();
-  if (!refreshToken) {
-    triggerSessionReset(auth, router);
-    return throwError(() => new Error("Missing refresh token"));
-  }
-
   // Single-flight: one refresh request is shared by all waiting 401 requests.
-  refreshInFlight$ = auth.refreshToken(refreshToken).pipe(
+  refreshInFlight$ = auth.refreshToken().pipe(
     catchError((err) => {
       triggerSessionReset(auth, router);
       return throwError(() => err);
@@ -119,7 +113,7 @@ function readCookie(name: string): string | null {
 }
 
 function triggerSessionReset(auth: AuthService, router: Router) {
-  auth.logout();
+  auth.logout(false);
   if (loginRedirectInProgress) return;
   loginRedirectInProgress = true;
   router.navigateByUrl("/login").finally(() => {

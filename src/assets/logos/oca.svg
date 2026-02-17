@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 40" role="img" aria-label="Observatoire de la Cote d'Azur">
+  <rect width="160" height="40" rx="8" fill="#09203f"/>
+  <text x="12" y="25" fill="#f8fafc" font-family="Arial, sans-serif" font-size="14" font-weight="700">OCA</text>
+  <text x="52" y="25" fill="#7dd3fc" font-family="Arial, sans-serif" font-size="10">Observatoire Cote d'Azur</text>
+</svg>

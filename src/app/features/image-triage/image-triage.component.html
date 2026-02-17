@@ -1,0 +1,99 @@
+<section class="triage-page">
+  <header class="triage-header">
+    <div>
+      <h2>{{ i18n.t("triage.title") }}</h2>
+      <p>{{ i18n.t("triage.subtitle") }}</p>
+    </div>
+    <div class="triage-stats">
+      <span>{{ i18n.t("triage.progress", undefined, { current: currentPosition, total: total }) }}</span>
+      <span>{{ i18n.t("triage.count.kept", undefined, { count: triage.keptItems().length }) }}</span>
+      <span>{{ i18n.t("triage.count.trash", undefined, { count: triage.trashedItems().length }) }}</span>
+    </div>
+  </header>
+
+  <div class="triage-status error" *ngIf="loadingError">{{ loadingError }}</div>
+
+  <section class="triage-controls">
+    <div class="buttons">
+      <button class="btn ghost" type="button" (click)="showTrashList = !showTrashList">{{ i18n.t("triage.button.showTrash") }}</button>
+      <button class="btn ghost" type="button" (click)="showHistory = !showHistory">{{ i18n.t("triage.button.showHistory") }}</button>
+      <button class="btn ghost danger" type="button" [disabled]="!triage.trashedItems().length" (click)="clearTrash()">
+        {{ i18n.t("triage.button.emptyTrash") }}
+      </button>
+      <button class="btn ghost" type="button" (click)="reloadTrashDeck()">{{ i18n.t("triage.button.reloadTrash") }}</button>
+    </div>
+  </section>
+
+  <div class="triage-loading" *ngIf="loading">{{ i18n.t("common.loading") }}</div>
+
+  <section class="deck-wrap" *ngIf="!loading && hasTrashToReview && !done">
+    <p class="mode-badge">{{ i18n.t("triage.mode.reviewTrash") }}</p>
+    <article
+      class="swipe-card"
+      [ngStyle]="cardStyle()"
+      (pointerdown)="onPointerDown($event)"
+      (pointermove)="onPointerMove($event)"
+      (pointerup)="onPointerUp($event)"
+      (pointercancel)="onPointerUp($event)"
+    >
+      <img *ngIf="activeItem as image" [src]="image.url" [alt]="image.filename" />
+
+      <div class="overlay keep" [style.opacity]="keepOverlayOpacity">{{ i18n.t("triage.overlay.keep") }}</div>
+      <div class="overlay trash" [style.opacity]="trashOverlayOpacity">{{ i18n.t("triage.overlay.trash") }}</div>
+    </article>
+
+    <div class="meta" *ngIf="activeItem as image">
+      <h3>{{ image.filename }}</h3>
+      <p class="suggestion" *ngIf="activeLabels.length">
+        {{ i18n.t("triage.ai.suggestion") }} {{ activeLabels.join(", ") }}
+      </p>
+      <div class="chips" *ngIf="activeLabels.length">
+        <span class="chip" *ngFor="let label of activeLabels">{{ label }}</span>
+      </div>
+    </div>
+
+    <div class="decision-buttons">
+      <button class="btn trash" type="button" (click)="trashByButton()">{{ i18n.t("triage.button.trash") }}</button>
+      <button class="btn keep" type="button" (click)="keepByButton()">{{ i18n.t("triage.button.keep") }}</button>
+    </div>
+  </section>
+
+  <section class="done" *ngIf="!loading && !hasTrashToReview">
+    <h3>{{ i18n.t("triage.empty.title") }}</h3>
+    <p>{{ i18n.t("triage.empty.reviewTrash") }}</p>
+    <div class="buttons">
+      <button class="btn ghost" type="button" (click)="reloadTrashDeck()">{{ i18n.t("triage.button.reloadTrash") }}</button>
+    </div>
+  </section>
+
+  <section class="done" *ngIf="!loading && done">
+    <h3>{{ i18n.t("triage.done.title") }}</h3>
+    <p>{{ i18n.t("triage.done.reviewSubtitle") }}</p>
+    <div class="buttons">
+      <button class="btn ghost" type="button" (click)="exportJson()">{{ i18n.t("triage.button.export") }}</button>
+      <button class="btn" type="button" (click)="restart()">{{ i18n.t("triage.button.restart") }}</button>
+    </div>
+  </section>
+
+  <section class="result-list" *ngIf="showTrashList">
+    <h4>{{ i18n.t("triage.button.showTrash") }}</h4>
+    <div class="empty" *ngIf="!triage.trashedItems().length">{{ i18n.t("triage.empty.trash") }}</div>
+    <ul>
+      <li *ngFor="let item of triage.trashedItems()">{{ item.filename }} <small>#{{ item.id }}</small></li>
+    </ul>
+  </section>
+
+  <section class="history" *ngIf="showHistory">
+    <h4>{{ i18n.t("triage.history.title") }}</h4>
+    <div class="empty" *ngIf="!triage.history().length">{{ i18n.t("triage.history.empty") }}</div>
+    <ul>
+      <li *ngFor="let entry of triage.recentHistory()">
+        <strong [class.keep]="entry.decision === 'KEEP'" [class.trash]="entry.decision === 'TRASH'">
+          {{ entry.decision }}
+        </strong>
+        <span>{{ entry.filename }} (#{{ entry.id }})</span>
+        <small>{{ formatTs(entry.ts) }}</small>
+      </li>
+    </ul>
+  </section>
+</section>

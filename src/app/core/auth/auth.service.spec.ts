@@ -49,7 +49,7 @@ describe("AuthService", () => {
     const api = TestBed.inject(ApiService) as unknown as MockApiService;
     const tokens = TestBed.inject(TokenStorageService) as unknown as MockTokenStorageService;
 
-    service.refreshToken("refresh").subscribe();
+    service.refreshToken().subscribe();
 
     expect(api.refresh).toHaveBeenCalled();
     expect(tokens.setTokens).toHaveBeenCalled();

@@ -7,7 +7,7 @@ import { I18nService } from "../utils/i18n.service";
 import { ApiService, StorageVolumeDto, StorageEntryDto } from "../api/api.service";
 import { AppConfigService } from "../config/app-config.service";
 
-type NavItem = { labelKey: string; path: string; icon?: string; adminOnly?: boolean };
+type NavItem = { labelKey: string; path: string; icon?: string; adminOnly?: boolean; queryParams?: Record<string, string> };
 type NavSection = { titleKey: string; items?: NavItem[]; type?: "storage" };
 type StorageType = "nas" | "ftp" | "local";
 type StorageNode = {
@@ -51,6 +51,7 @@ export class SidebarComponent {
       titleKey: "sidebar.section.cloud",
       items: [
         { labelKey: "sidebar.item.drive", path: "/drive", icon: "folder" },
+        { labelKey: "sidebar.item.trash", path: "/drive", icon: "delete", queryParams: { trash: "1" } },
         { labelKey: "sidebar.item.files", path: "/files", icon: "folder_open" },
         { labelKey: "sidebar.item.photos", path: "/photos", icon: "image" },
         { labelKey: "sidebar.item.albums", path: "/albums", icon: "photo_library" },
@@ -92,7 +93,10 @@ export class SidebarComponent {
     },
     {
       titleKey: "sidebar.section.admin",
-      items: [{ labelKey: "sidebar.item.admin", path: "/admin", icon: "security", adminOnly: true }]
+      items: [
+        { labelKey: "sidebar.item.admin", path: "/admin", icon: "security", adminOnly: true },
+        { labelKey: "sidebar.item.cvImport", path: "/admin/cv-import", icon: "upload_file", adminOnly: true }
+      ]
     }
   ];
 

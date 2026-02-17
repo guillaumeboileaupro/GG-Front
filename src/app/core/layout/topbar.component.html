@@ -1,6 +1,8 @@
 <header class="topbar">
   <div class="left">
-    <button class="btn icon-btn" (click)="toggleSidebar()" [attr.aria-label]="i18n.t('topbar.menu.open')">☰</button>
+    <button class="btn icon-btn sidebar-toggle" type="button" (click)="toggleSidebar()" [attr.aria-label]="i18n.t('topbar.menu.open')">
+      <span class="material-symbols-rounded" aria-hidden="true">menu</span>
+    </button>
     <button class="btn brand" (click)="goHome()" [attr.aria-label]="i18n.t('topbar.home')">
       <img
         class="brand-logo brand-logo--dark"
@@ -38,12 +40,13 @@
         <span class="clock-time">{{ secondaryTimeLabel }}</span>
       </div>
       <button
-        class="btn icon-btn clock-config"
+        class="icon-btn clock-config"
         type="button"
         (click)="toggleTimeMenu()"
         [attr.aria-label]="i18n.t('topbar.timezone')"
+        [attr.title]="i18n.t('topbar.timezone')"
       >
-        TZ
+        <span class="material-symbols-rounded" aria-hidden="true">schedule</span>
       </button>
       <ui-menu [open]="timeMenuOpen" class="time-menu">
         <ui-menu-item *ngFor="let option of timezoneOptions" (select)="setSecondaryZone(option.id)">

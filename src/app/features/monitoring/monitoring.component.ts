@@ -71,6 +71,13 @@ type MonitoringSummary = {
     totalGb: number;
     cachedGb: number;
   };
+  runtime?: {
+    processRssMb: number;
+    processHeapUsedMb: number;
+    containerUsedMb: number | null;
+    containerLimitMb: number | null;
+    containerUsedPercent: number | null;
+  };
   storage: {
     usedGb: number;
     totalGb: number;
@@ -83,6 +90,13 @@ type MonitoringSummary = {
 
 type MonitoringSource = "local" | "docker";
 type StorageTotals = Pick<MonitoringSummary["storage"], "usedGb" | "totalGb" | "iops" | "history">;
+type RuntimeSnapshot = {
+  processRssMb: number | null;
+  processHeapUsedMb: number | null;
+  containerUsedMb: number | null;
+  containerLimitMb: number | null;
+  containerUsedPercent: number | null;
+};
 
 type ChartPoint = {
   x: number;
@@ -163,6 +177,13 @@ export class MonitoringComponent implements OnInit, OnDestroy {
     usedGb: 0,
     totalGb: 0,
     cachedGb: 0
+  };
+  runtime: RuntimeSnapshot = {
+    processRssMb: null,
+    processHeapUsedMb: null,
+    containerUsedMb: null,
+    containerLimitMb: null,
+    containerUsedPercent: null
   };
 
   disk: StorageTotals = {
@@ -276,6 +297,13 @@ export class MonitoringComponent implements OnInit, OnDestroy {
     this.activeSessions = summary.network.sessions ?? 0;
     this.cpu = summary.cpu;
     this.ram = summary.ram;
+    this.runtime = {
+      processRssMb: summary.runtime?.processRssMb ?? null,
+      processHeapUsedMb: summary.runtime?.processHeapUsedMb ?? null,
+      containerUsedMb: summary.runtime?.containerUsedMb ?? null,
+      containerLimitMb: summary.runtime?.containerLimitMb ?? null,
+      containerUsedPercent: summary.runtime?.containerUsedPercent ?? null
+    };
     this.disk = {
       usedGb: summary.storage.usedGb,
       totalGb: summary.storage.totalGb,
@@ -314,6 +342,13 @@ export class MonitoringComponent implements OnInit, OnDestroy {
     this.activeSessions = 0;
     this.cpu = { usage: 0, temp: null, load: "—", history: [] };
     this.ram = { usedGb: 0, totalGb: 0, cachedGb: 0 };
+    this.runtime = {
+      processRssMb: null,
+      processHeapUsedMb: null,
+      containerUsedMb: null,
+      containerLimitMb: null,
+      containerUsedPercent: null
+    };
     this.disk = { usedGb: 0, totalGb: 0, iops: null, history: [] };
     this.disks = [];
     this.ports = [];
@@ -433,6 +468,12 @@ export class MonitoringComponent implements OnInit, OnDestroy {
   formatUsagePercent(used: number, total: number) {
     if (!this.hasSummary) return "—";
     return `${this.usagePercent(used, total)}%`;
+  }
+
+  formatRuntimeMb(valueMb: number | null | undefined) {
+    if (!this.hasSummary || valueMb === null || valueMb === undefined || Number.isNaN(valueMb)) return "—";
+    if (valueMb >= 1024) return `${(valueMb / 1024).toFixed(2)} GB`;
+    return `${Math.round(valueMb)} MB`;
   }
 
   progressPercent(used: number, total: number) {
