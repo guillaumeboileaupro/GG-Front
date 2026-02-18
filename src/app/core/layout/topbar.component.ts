@@ -8,6 +8,7 @@ import { LayoutService } from "./layout.service";
 import { IconButtonComponent } from "../ui/icon-button.component";
 import { MenuComponent } from "../ui/menu.component";
 import { MenuItemComponent } from "../ui/menu-item.component";
+import { GlobalAudioPlayerService } from "../media/global-audio-player.service";
 import { formatDateTimeFull, formatDateTimeFullWithZone } from "../utils/date.util";
 import { buildUserFullName, buildUserInitial, UserNameLike } from "../utils/user-name.util";
 import { I18nService } from "../utils/i18n.service";
@@ -29,14 +30,23 @@ export class TopbarComponent implements OnInit, OnDestroy {
   secondaryZoneLabel = "";
   timeMenuOpen = false;
   secondaryTimeZone = "";
+  audioTitle = "";
+  audioHasTrack = false;
+  audioPlaying = false;
+  audioMuted = false;
+  audioVolume = 1;
+  audioTime = 0;
+  audioDuration = 0;
   private timeHandle?: number;
   private settingsSub?: Subscription;
+  private audioSub?: Subscription;
   private readonly secondaryTzKey = "pc_topbar_secondary_timezone";
 
   constructor(
     private auth: AuthService,
     private router: Router,
     private layout: LayoutService,
+    private globalAudio: GlobalAudioPlayerService,
     private settings: SettingsService,
     public i18n: I18nService
   ) {}
@@ -45,6 +55,15 @@ export class TopbarComponent implements OnInit, OnDestroy {
     this.loadSecondaryZone();
     this.updateTime();
     this.settingsSub = this.settings.state$.subscribe(() => this.updateTime());
+    this.audioSub = this.globalAudio.state$.subscribe((state) => {
+      this.audioTitle = state.title;
+      this.audioHasTrack = state.hasTrack;
+      this.audioPlaying = state.playing;
+      this.audioMuted = state.muted;
+      this.audioVolume = state.volume;
+      this.audioTime = state.currentTime;
+      this.audioDuration = state.duration;
+    });
     if (typeof window !== "undefined") {
       this.timeHandle = window.setInterval(() => this.updateTime(), 1000);
     }
@@ -55,6 +74,35 @@ export class TopbarComponent implements OnInit, OnDestroy {
       window.clearInterval(this.timeHandle);
     }
     this.settingsSub?.unsubscribe();
+    this.audioSub?.unsubscribe();
+  }
+
+  toggleAudioPlayback() {
+    this.globalAudio.togglePlayback();
+  }
+
+  seekAudio(value: string) {
+    this.globalAudio.seek(Number(value) || 0);
+  }
+
+  setAudioVolume(value: string) {
+    this.globalAudio.setVolume(Number(value) || 0);
+  }
+
+  toggleAudioMute() {
+    this.globalAudio.toggleMute();
+  }
+
+  clearAudio() {
+    this.globalAudio.clear();
+  }
+
+  formatDuration(seconds: number) {
+    if (!isFinite(seconds) || seconds <= 0) return "00:00";
+    const total = Math.floor(seconds);
+    const m = Math.floor(total / 60);
+    const s = total % 60;
+    return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
   }
 
   logout() {

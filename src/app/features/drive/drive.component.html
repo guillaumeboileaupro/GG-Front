@@ -71,6 +71,8 @@
     <ui-progress [value]="uploadProgress"></ui-progress>
   </div>
 
+  <upload-dropzone (filesSelected)="onUpload($event)"></upload-dropzone>
+
   <div
     class="folder-row"
     *ngIf="folders.length"

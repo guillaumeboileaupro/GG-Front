@@ -33,6 +33,36 @@
   </div>
 
   <div class="right">
+    <div class="mini-audio" *ngIf="audioHasTrack">
+      <div class="mini-audio-title" [title]="audioTitle">{{ audioTitle }}</div>
+      <button class="icon-btn mini-btn" type="button" (click)="toggleAudioPlayback()">
+        <span class="material-symbols-rounded" aria-hidden="true">{{ audioPlaying ? "pause" : "play_arrow" }}</span>
+      </button>
+      <button class="icon-btn mini-btn" type="button" (click)="toggleAudioMute()">
+        <span class="material-symbols-rounded" aria-hidden="true">{{ audioMuted ? "volume_off" : "volume_up" }}</span>
+      </button>
+      <span class="mini-time">{{ formatDuration(audioTime) }}</span>
+      <input
+        class="mini-seek"
+        type="range"
+        [min]="0"
+        [max]="audioDuration || 0"
+        [value]="audioTime"
+        (input)="seekAudio(($any($event.target).value))"
+      />
+      <input
+        class="mini-volume"
+        type="range"
+        min="0"
+        max="1"
+        step="0.01"
+        [value]="audioVolume"
+        (input)="setAudioVolume(($any($event.target).value))"
+      />
+      <button class="icon-btn mini-btn" type="button" (click)="clearAudio()">
+        <span class="material-symbols-rounded" aria-hidden="true">close</span>
+      </button>
+    </div>
     <div class="clock-group">
       <div class="clock" [attr.aria-label]="i18n.t('topbar.time')">{{ timeLabel }}</div>
       <div class="clock secondary" *ngIf="secondaryTimeZone">

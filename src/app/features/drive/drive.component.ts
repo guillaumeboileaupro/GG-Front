@@ -23,6 +23,7 @@ import { DialogService } from "../../core/ui/dialog.service";
 import { normalizeFilenameForDisplay } from "../../core/utils/filename.util";
 import { I18nService } from "../../core/utils/i18n.service";
 import { SharePanelComponent } from "../share-panel/share-panel.component";
+import { UploadDropzoneComponent } from "./components/upload-dropzone.component";
 
 @Component({
   selector: "app-drive",
@@ -36,7 +37,8 @@ import { SharePanelComponent } from "../share-panel/share-panel.component";
     ProgressBarComponent,
     MenuComponent,
     MenuItemComponent,
-    SharePanelComponent
+    SharePanelComponent,
+    UploadDropzoneComponent
   ],
   templateUrl: "./drive.component.html",
   styleUrls: ["./drive.component.css"]
@@ -180,9 +182,13 @@ export class DriveComponent implements OnInit, OnDestroy {
   }
 
   onUpload(files: FileList | File[]) {
-    Array.from(files).forEach((file) => {
+    this.uploadToTarget(Array.from(files), this.selectedFolderId || null, this.selectedVolumeId || null);
+  }
+
+  private uploadToTarget(files: File[], folderId: string | null, volumeId: string | null) {
+    files.forEach((file) => {
       this.uploading = true;
-      this.api.uploadFile(this.selectedFolderId, file, this.selectedVolumeId).subscribe({
+      this.api.uploadFile(folderId, file, volumeId).subscribe({
         next: (event) => {
           if (event.type === HttpEventType.UploadProgress && event.total) {
             this.uploadProgress = Math.round((100 * event.loaded) / event.total);
@@ -201,6 +207,13 @@ export class DriveComponent implements OnInit, OnDestroy {
         }
       });
     });
+  }
+
+  private hasExternalFiles(event: DragEvent): boolean {
+    const dt = event.dataTransfer;
+    if (!dt) return false;
+    if (dt.files && dt.files.length > 0) return true;
+    return Array.from(dt.types || []).includes("Files");
   }
 
   openFilePicker() {
@@ -303,7 +316,7 @@ export class DriveComponent implements OnInit, OnDestroy {
   }
 
   onFolderDragOver(event: DragEvent, folder: DriveFileDto) {
-    if (!this.draggingFile) return;
+    if (!this.draggingFile && !this.hasExternalFiles(event)) return;
     event.preventDefault();
     this.dragOverFolderId = folder.id;
   }
@@ -315,29 +328,39 @@ export class DriveComponent implements OnInit, OnDestroy {
   }
 
   onFolderDrop(event: DragEvent, folder: DriveFileDto) {
-    if (!this.draggingFile) return;
+    if (!this.draggingFile && !this.hasExternalFiles(event)) return;
     event.preventDefault();
     this.dragOverFolderId = null;
     this.dragOverRoot = false;
-    this.moveFileToFolder(this.draggingFile, folder.id);
+    if (this.draggingFile) {
+      this.moveFileToFolder(this.draggingFile, folder.id);
+      return;
+    }
+    const files = Array.from(event.dataTransfer?.files || []);
+    if (files.length) this.uploadToTarget(files, folder.id, this.selectedVolumeId || null);
   }
 
   onRootDragOver(event: DragEvent) {
-    if (!this.draggingFile) return;
+    if (!this.draggingFile && !this.hasExternalFiles(event)) return;
     event.preventDefault();
     this.dragOverRoot = true;
   }
 
   onRootDrop(event: DragEvent) {
-    if (!this.draggingFile) return;
+    if (!this.draggingFile && !this.hasExternalFiles(event)) return;
     event.preventDefault();
     this.dragOverRoot = false;
     this.dragOverFolderId = null;
-    this.moveFileToFolder(this.draggingFile, null);
+    if (this.draggingFile) {
+      this.moveFileToFolder(this.draggingFile, null);
+      return;
+    }
+    const files = Array.from(event.dataTransfer?.files || []);
+    if (files.length) this.uploadToTarget(files, this.selectedFolderId || null, this.selectedVolumeId || null);
   }
 
   onVolumeDragOver(event: DragEvent, volume: StorageVolumeUsageDto) {
-    if (!this.draggingFile) return;
+    if (!this.draggingFile && !this.hasExternalFiles(event)) return;
     event.preventDefault();
     this.dragOverVolumeId = volume.id;
   }
@@ -349,10 +372,15 @@ export class DriveComponent implements OnInit, OnDestroy {
   }
 
   onVolumeDrop(event: DragEvent, volume: StorageVolumeUsageDto) {
-    if (!this.draggingFile) return;
+    if (!this.draggingFile && !this.hasExternalFiles(event)) return;
     event.preventDefault();
     this.dragOverVolumeId = null;
-    this.moveFileToVolume(this.draggingFile, volume);
+    if (this.draggingFile) {
+      this.moveFileToVolume(this.draggingFile, volume);
+      return;
+    }
+    const files = Array.from(event.dataTransfer?.files || []);
+    if (files.length) this.uploadToTarget(files, this.selectedFolderId || null, volume.id);
   }
 
   private moveFileToFolder(file: DriveFileDto, folderId: string | null) {
