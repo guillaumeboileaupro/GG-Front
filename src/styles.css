@@ -6,9 +6,9 @@
 :root {
   --radius: 12px;
   --radius-sm: 10px;
-  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.06);
-  --shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
-  --shadow-strong: 0 16px 40px rgba(0, 0, 0, 0.14);
+  --shadow-sm: 0 1px 4px rgba(0, 0, 0, 0.04);
+  --shadow: 0 4px 11px rgba(0, 0, 0, 0.06);
+  --shadow-strong: 0 8px 18px rgba(0, 0, 0, 0.09);
 
   /* Palette logo */
   --color-1: #fb7185;
@@ -40,11 +40,14 @@
    ⚠️ danger/success/warning ne changent pas
    ========================================================= */
 html[data-theme="light"] {
+  --shadow-sm: 0 1px 4px rgba(246, 114, 165, 0.07);
+  --shadow: 0 5px 11px rgba(246, 114, 165, 0.1);
+  --shadow-strong: 0 8px 18px rgba(246, 114, 165, 0.13);
   --bg: #ffffff;
   --surface: #ffffff;
   --surface-2: #fff5f8;
-  --text: #0f0f10;
-  --muted: #6b6b6f;
+  --text: #111111;
+  --muted: #3a3a3a;
   --border: #f3d3df;
 
   /* Primary button (dégradé rose) */
@@ -61,7 +64,7 @@ html[data-theme="light"] {
 
   /* Inputs (pas de jaune) */
   --input-bg: #ffffff;
-  --input-text: #0f0f10;
+  --input-text: #111111;
   --input-border: rgba(35, 60, 84, 0.18);
   --input-focus: var(--brand-pink);
 
@@ -76,6 +79,20 @@ html[data-theme="light"] {
   --menu-toggle-shadow: 0 4px 12px rgba(246, 114, 165, 0.2);
   --menu-toggle-shadow-hover: 0 8px 16px rgba(246, 114, 165, 0.24);
   --menu-toggle-focus: rgba(246, 114, 165, 0.45);
+  --switch-active-ring: rgba(246, 114, 165, 0.28);
+  --switch-active-border: #ea4c96;
+  --icon-emphasis-shadow: 0 0 6px rgba(246, 114, 165, 0.2);
+  --menu-shadow: 0 6px 14px rgba(246, 114, 165, 0.14), 0 0 0 1px rgba(246, 114, 165, 0.12);
+  --menu-text: #111111;
+  --menu-icon: #111111;
+  --menu-bg: #fff3f8;
+  --menu-hover-bg: rgba(246, 114, 165, 0.12);
+  --ui-accent-surface: #fff2f8;
+  --ui-accent-border: rgba(246, 114, 165, 0.42);
+  --ui-accent-text: #111111;
+  --ui-accent-icon: #111111;
+  --ui-accent-shadow: 0 5px 12px rgba(246, 114, 165, 0.1);
+  --ui-icon-global: var(--ui-accent-icon);
 
   /* ⚠️ STATUS INCHANGÉS */
   --danger: #dc2626;
@@ -89,6 +106,8 @@ html[data-theme="light"] {
   --info-soft: var(--brand-blue-soft);
 
   --overlay: rgba(15, 15, 16, 0.25);
+  --modal-backdrop: rgba(15, 15, 16, 0.55);
+  --media-stage: #f6f7fb;
   --grid-line: rgba(246, 114, 165, 0.10);
 
   --card: var(--surface);
@@ -119,11 +138,14 @@ html[data-theme="light"] {
    ⚠️ danger/success/warning ne changent pas
    ========================================================= */
 html[data-theme="dark"] {
+  --shadow-sm: 0 1px 4px rgba(72, 187, 180, 0.07);
+  --shadow: 0 5px 11px rgba(72, 187, 180, 0.1);
+  --shadow-strong: 0 8px 18px rgba(72, 187, 180, 0.13);
   --bg: var(--brand-night);
   --surface: #111d2f;
   --surface-2: #15253b;
-  --text: #e7eefc;
-  --muted: #9db0cf;
+  --text: #dbe8ff;
+  --muted: #8eabd0;
   --border: #1f314b;
 
   /* Primary button (dégradé bleu->vert) */
@@ -140,7 +162,7 @@ html[data-theme="dark"] {
 
   /* Inputs (pas de jaune) */
   --input-bg: #0f1a2a;
-  --input-text: #e7eefc;
+  --input-text: #dbe8ff;
   --input-border: #243a5a;
   --input-focus: var(--brand-green);
 
@@ -155,6 +177,20 @@ html[data-theme="dark"] {
   --menu-toggle-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
   --menu-toggle-shadow-hover: 0 10px 20px rgba(0, 0, 0, 0.35);
   --menu-toggle-focus: rgba(108, 162, 255, 0.45);
+  --switch-active-ring: rgba(72, 187, 180, 0.32);
+  --switch-active-border: var(--brand-green);
+  --icon-emphasis-shadow: 0 0 8px rgba(72, 187, 180, 0.28);
+  --menu-shadow: 0 7px 16px rgba(72, 187, 180, 0.16), 0 0 0 1px rgba(72, 187, 180, 0.14);
+  --menu-text: #dbe8ff;
+  --menu-icon: var(--brand-green);
+  --menu-bg: var(--surface-2);
+  --menu-hover-bg: rgba(72, 187, 180, 0.14);
+  --ui-accent-surface: var(--surface-2);
+  --ui-accent-border: color-mix(in srgb, var(--accent), var(--border) 68%);
+  --ui-accent-text: var(--text);
+  --ui-accent-icon: var(--brand-green);
+  --ui-accent-shadow: 0 4px 10px rgba(72, 187, 180, 0.12);
+  --ui-icon-global: var(--ui-accent-icon);
 
   /* ⚠️ STATUS INCHANGÉS */
   --danger: #f87171;
@@ -168,6 +204,8 @@ html[data-theme="dark"] {
   --info-soft: var(--brand-blue-soft);
 
   --overlay: rgba(8, 16, 28, 0.6);
+  --modal-backdrop: rgba(8, 16, 28, 0.72);
+  --media-stage: #0a0f19;
   --grid-line: rgba(231, 238, 252, 0.06);
 
   --card: var(--surface);
@@ -295,13 +333,15 @@ textarea {
 }
 
 .material-symbols-rounded {
-  font-variation-settings: "FILL" 1, "wght" 500, "GRAD" 0, "opsz" 20;
-  font-size: 18px;
+  font-variation-settings: "FILL" 1, "wght" 580, "GRAD" 0, "opsz" 24;
+  font-size: 19px;
   line-height: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   vertical-align: middle;
+  color: inherit;
+  text-shadow: var(--icon-emphasis-shadow);
 }
 
 /* =========================================================
@@ -500,4 +540,41 @@ textarea:focus {
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
+}
+
+/* UI accent applied app-wide (light: rose / dark: green) */
+button.btn:not(.primary):not(.danger):not(.sidebar-toggle),
+.chip,
+.icon-btn,
+.theme-btn,
+.lang-btn {
+  background: var(--ui-accent-surface);
+  border-color: var(--ui-accent-border);
+  color: var(--ui-accent-text);
+  box-shadow: var(--ui-accent-shadow);
+}
+
+button.btn:not(.primary):not(.danger):not(.sidebar-toggle):hover,
+.chip:hover,
+.icon-btn:hover,
+.theme-btn:hover,
+.lang-btn:hover {
+  border-color: var(--ui-accent-icon);
+  filter: brightness(1.02);
+}
+
+button.btn:not(.primary):not(.danger):not(.sidebar-toggle) .label,
+.chip,
+.icon-btn,
+.theme-btn,
+.lang-btn {
+  color: var(--ui-accent-text);
+}
+
+button.btn:not(.primary):not(.danger):not(.sidebar-toggle) .material-symbols-rounded,
+.chip .material-symbols-rounded,
+.icon-btn .material-symbols-rounded,
+.theme-btn .material-symbols-rounded,
+.lang-btn .material-symbols-rounded {
+  color: var(--ui-accent-icon);
 }

@@ -34,7 +34,7 @@
           <button class="btn chip" (click)="openMenu('type'); $event.stopPropagation()">
             {{ i18n.t("dashboard.filter.type.label") }} <span class="value">{{ i18n.t(selectedType.labelKey) }}</span> ▾
           </button>
-          <ui-menu [open]="menuOpen === 'type'" class="chip-menu">
+          <ui-menu [open]="menuOpen === 'type'" class="chip-menu" (dismiss)="menuOpen = null">
             <ui-menu-item *ngFor="let option of typeOptions" (select)="selectType(option)">
               {{ i18n.t(option.labelKey) }}
             </ui-menu-item>
@@ -46,7 +46,7 @@
             {{ i18n.t("dashboard.filter.contacts.label") }}
             <span class="value">{{ i18n.t(selectedContact.labelKey) }}</span> ▾
           </button>
-          <ui-menu [open]="menuOpen === 'contacts'" class="chip-menu">
+          <ui-menu [open]="menuOpen === 'contacts'" class="chip-menu" (dismiss)="menuOpen = null">
             <ui-menu-item *ngFor="let option of contactOptions" (select)="selectContact(option)">
               {{ i18n.t(option.labelKey) }}
             </ui-menu-item>
@@ -57,7 +57,7 @@
           <button class="btn chip" (click)="openMenu('date'); $event.stopPropagation()">
             {{ i18n.t("dashboard.filter.date.label") }} <span class="value">{{ i18n.t(selectedDate.labelKey) }}</span> ▾
           </button>
-          <ui-menu [open]="menuOpen === 'date'" class="chip-menu">
+          <ui-menu [open]="menuOpen === 'date'" class="chip-menu" (dismiss)="menuOpen = null">
             <ui-menu-item *ngFor="let option of dateOptions" (select)="selectDate(option)">
               {{ i18n.t(option.labelKey) }}
             </ui-menu-item>
@@ -69,7 +69,7 @@
             {{ i18n.t("dashboard.filter.location.label") }}
             <span class="value">{{ i18n.t(selectedLocation.labelKey) }}</span> ▾
           </button>
-          <ui-menu [open]="menuOpen === 'location'" class="chip-menu">
+          <ui-menu [open]="menuOpen === 'location'" class="chip-menu" (dismiss)="menuOpen = null">
             <ui-menu-item *ngFor="let option of locationOptions" (select)="selectDriveLocation(option)">
               {{ i18n.t(option.labelKey) }}
             </ui-menu-item>
@@ -157,19 +157,23 @@
           <tbody *ngIf="suggested.length">
             <tr *ngFor="let item of suggested" (click)="openItem(item)">
               <td class="name-cell">
-                <span class="material-symbols-rounded icon">{{ fileIcon(item) }}</span>
-                <span class="name" [title]="displayName(item.name)">{{ displayName(item.name) }}</span>
+                <div class="name-cell-inner">
+                  <span class="material-symbols-rounded icon">{{ fileIcon(item) }}</span>
+                  <span class="name" [title]="displayName(item.name)">{{ displayName(item.name) }}</span>
+                </div>
               </td>
               <td class="reason">{{ reason(item) }}</td>
               <td class="owner">
-                <span class="avatar">{{ ownerInitial() }}</span>
-                <span>{{ ownerLabel() }}</span>
+                <div class="owner-inner">
+                  <span class="avatar">{{ ownerInitial() }}</span>
+                  <span>{{ ownerLabel() }}</span>
+                </div>
               </td>
               <td class="location">{{ i18n.t("dashboard.location.drive") }}</td>
               <td class="menu-col">
                 <div class="row-menu-wrap">
                   <button class="btn row-menu" (click)="openRowMenu(item.id, $event)">⋮</button>
-                  <ui-menu [open]="rowMenuOpen === item.id" class="row-menu-panel">
+                  <ui-menu [open]="rowMenuOpen === item.id" class="row-menu-panel" (dismiss)="rowMenuOpen = null">
                     <ui-menu-item (select)="openItem(item)">{{ i18n.t("common.open") }}</ui-menu-item>
                     <ui-menu-item (select)="download(item)">{{ i18n.t("common.download") }}</ui-menu-item>
                     <ui-menu-item (select)="rename(item)">{{ i18n.t("common.rename") }}</ui-menu-item>

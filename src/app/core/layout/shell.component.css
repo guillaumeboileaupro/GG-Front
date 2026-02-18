@@ -67,9 +67,9 @@
 }
 
 .theme-btn.active {
-  border-color: var(--accent);
-  color: var(--text);
-  box-shadow: 0 0 0 2px rgba(255, 112, 161, 0.25);
+  border-color: var(--switch-active-border);
+  color: var(--switch-active-border);
+  box-shadow: 0 0 0 2px var(--switch-active-ring);
 }
 
 .switch-separator {
@@ -99,8 +99,8 @@
 }
 
 .lang-btn.active {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 2px rgba(255, 112, 161, 0.25);
+  border-color: var(--switch-active-border);
+  box-shadow: 0 0 0 2px var(--switch-active-ring);
 }
 
 @media (max-width: 900px) {

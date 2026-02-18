@@ -13,7 +13,7 @@
             </div>
             <div class="root-actions">
               <button class="btn ghost" (click)="openMenu('root'); $event.stopPropagation()">+</button>
-              <ui-menu [open]="menuOpenId === 'root'" class="row-menu">
+              <ui-menu [open]="menuOpenId === 'root'" class="row-menu" (dismiss)="menuOpenId = null">
                 <ui-menu-item (select)="createFolder(null)">{{ i18n.t("drive.newFolder") }}</ui-menu-item>
                 <ui-menu-item (select)="createFile(null)">{{ i18n.t("drive.newFile") }}</ui-menu-item>
               </ui-menu>
@@ -43,7 +43,7 @@
           ><span class="material-symbols-rounded">folder</span> {{ displayName(node.name) }}</span
         >
         <button class="btn menu-btn" (click)="openMenu(node.id); $event.stopPropagation()">⋮</button>
-        <ui-menu [open]="menuOpenId === node.id" class="row-menu">
+        <ui-menu [open]="menuOpenId === node.id" class="row-menu" (dismiss)="menuOpenId = null">
           <ui-menu-item (select)="createFile(node.id)">{{ i18n.t("drive.newFile") }}</ui-menu-item>
           <ui-menu-item (select)="createFolder(node.id)">{{ i18n.t("drive.newFolder") }}</ui-menu-item>
           <ui-menu-item (select)="renameFolder(node)">{{ i18n.t("common.rename") }}</ui-menu-item>

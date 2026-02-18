@@ -207,7 +207,7 @@
           <button class="btn ghost icon-btn" type="button" (click)="toggleMenu(entry)">
             <span class="material-symbols-rounded">more_horiz</span>
           </button>
-          <ui-menu [open]="openMenuId === entry.path">
+          <ui-menu [open]="openMenuId === entry.path" (dismiss)="openMenuId = null">
             <ui-menu-item (select)="openEntry(entry); openMenuId = null">{{ i18n.t("common.open") }}</ui-menu-item>
             <ui-menu-item
               *ngIf="entry.type === 'file'"

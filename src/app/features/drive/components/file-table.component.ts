@@ -14,11 +14,20 @@ import { I18nService } from "../../../core/utils/i18n.service";
   templateUrl: './file-table.component.html',
   styles: [
     `
+      .file-table-shell {
+        width: 100%;
+        overflow: visible;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: var(--surface);
+        position: relative;
+      }
       .file-table {
         width: 100%;
-        border-collapse: collapse;
-        background: var(--surface);
-        border: 1px solid var(--border);
+        table-layout: fixed;
+        border-collapse: separate;
+        border-spacing: 0;
+        background: transparent;
         font-size: 12px;
         color: var(--text);
       }
@@ -27,15 +36,19 @@ import { I18nService } from "../../../core/utils/i18n.service";
         color: var(--muted);
         font-weight: 600;
         font-size: 11px;
-        padding: 6px 8px;
+        padding: 9px 10px;
         border-bottom: 1px solid var(--border);
+        background: var(--surface-2);
+        box-sizing: border-box;
       }
       td {
-        padding: 4px 8px;
-        border-bottom: 1px solid var(--border);
+        padding: 9px 10px;
+        vertical-align: middle;
+        box-sizing: border-box;
       }
       .file-row {
         transition: background 0.1s ease;
+        box-shadow: inset 0 -1px 0 var(--border);
       }
       .file-row:hover {
         background: var(--hover);
@@ -48,65 +61,95 @@ import { I18nService } from "../../../core/utils/i18n.service";
         outline-offset: -2px;
       }
       .checkbox-col {
-        width: 28px;
+        width: 34px;
+      }
+      .checkbox-col input[type="checkbox"] {
+        accent-color: var(--accent);
+        width: 15px;
+        height: 15px;
+        cursor: pointer;
+      }
+      .name-col {
+        width: 46%;
+      }
+      .type-col {
+        width: 10%;
+      }
+      .volume-col {
+        width: 12%;
+      }
+      .size-col {
+        width: 12%;
+      }
+      .date-col {
+        width: 16%;
       }
       .menu-col {
-        width: 32px;
+        width: 54px;
         text-align: right;
+        position: relative;
+        overflow: visible;
+        padding-right: 8px;
       }
       .name-cell {
         display: flex;
         align-items: center;
         gap: 8px;
+        min-width: 0;
       }
       .file-name {
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
-        max-width: 340px;
         display: inline-block;
+        max-width: 100%;
+        line-height: 1.35;
+        text-decoration: none;
       }
       .file-icon {
-        font-size: 14px;
+        font-size: 16px;
+        color: var(--muted);
       }
       .row-menu {
+        right: 6px;
+        top: auto;
+        bottom: calc(100% + 6px);
+        z-index: 240;
+      }
+      .row-menu .menu {
         right: 0;
+        z-index: 240;
       }
       .row-menu-trigger {
-        border: none;
-        background: transparent;
-        color: var(--text);
+        border: 1px solid var(--border);
+        background: var(--card);
+        color: var(--menu-icon, var(--text));
         cursor: pointer;
         font-size: 16px;
         line-height: 1;
-        padding: 2px 4px;
+        width: 28px;
+        height: 28px;
+        padding: 0;
         border-radius: 8px;
-        opacity: 0;
-        pointer-events: none;
-      }
-      .file-row:hover .row-menu-trigger,
-      .file-row.selected .row-menu-trigger {
         opacity: 1;
-        pointer-events: auto;
-      }
-      .file-row input[type="checkbox"] {
-        opacity: 0;
-        pointer-events: none;
-      }
-      .file-row:hover input[type="checkbox"],
-      .file-row.selected input[type="checkbox"] {
-        opacity: 1;
-        pointer-events: auto;
       }
       .volume-cell {
         color: var(--muted);
         font-size: 11px;
         white-space: nowrap;
       }
+      .type-cell,
+      .size-cell,
+      .date-cell {
+        white-space: nowrap;
+      }
+      .date-cell {
+        color: var(--muted);
+      }
       .empty-row td {
         padding: 18px 10px;
         text-align: center;
-        border-bottom: none;
+        box-shadow: none;
       }
       .empty-state {
         display: flex;
@@ -153,7 +196,7 @@ import { I18nService } from "../../../core/utils/i18n.service";
       }
       @media (max-width: 900px) {
         .file-name {
-          max-width: 200px;
+          max-width: 260px;
         }
       }
     `

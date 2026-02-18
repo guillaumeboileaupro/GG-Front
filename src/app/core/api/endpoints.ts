@@ -25,6 +25,8 @@ export const endpoints = {
     upload: "/files/upload",
     list: "/files",
     download: "/files/download",
+    zipInspect: "/files/zip/inspect",
+    zipExtract: "/files/zip/extract",
     folders: "/folders",
     move: "/files/move",
     delete: "/files"

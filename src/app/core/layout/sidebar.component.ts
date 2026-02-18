@@ -54,6 +54,7 @@ export class SidebarComponent {
         { labelKey: "sidebar.item.trash", path: "/drive", icon: "delete", queryParams: { trash: "1" } },
         { labelKey: "sidebar.item.files", path: "/files", icon: "folder_open" },
         { labelKey: "sidebar.item.photos", path: "/photos", icon: "image" },
+        { labelKey: "sidebar.item.media", path: "/media", icon: "perm_media" },
         { labelKey: "sidebar.item.albums", path: "/albums", icon: "photo_library" },
         { labelKey: "sidebar.item.shares", path: "/shared", icon: "share" }
       ]

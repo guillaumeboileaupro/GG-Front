@@ -1,0 +1,181 @@
+<section class="media-page">
+  <header class="media-header">
+    <h2>{{ i18n.t("media.title") }}</h2>
+    <p>{{ i18n.t("media.subtitle") }}</p>
+  </header>
+
+  <section class="media-card">
+    <div class="media-card-header">
+      <h3>{{ i18n.t("media.audio.title") }}</h3>
+      <div class="count">{{ audioPlaylist.length }}</div>
+    </div>
+
+    <div class="dropzone" [class.drag-over]="audioDragOver" (dragover)="onAudioDragOver($event)" (dragleave)="onAudioDragLeave($event)" (drop)="onAudioDrop($event)">
+      {{ i18n.t("media.audio.dropzone") }}
+    </div>
+
+    <div class="media-controls">
+      <input type="url" [placeholder]="i18n.t('media.audio.urlPlaceholder')" [(ngModel)]="audioInput" />
+      <button class="btn ghost" type="button" (click)="applyAudioUrl()">{{ i18n.t("media.action.addToList") }}</button>
+      <label class="btn ghost file-btn">
+        {{ i18n.t("media.audio.pick") }}
+        <input type="file" accept="audio/*" (change)="onAudioFileChange($event)" />
+      </label>
+      <button class="btn ghost" type="button" (click)="clearAudio()">{{ i18n.t("media.action.clear") }}</button>
+    </div>
+
+    <div class="error" *ngIf="audioError">{{ audioError }}</div>
+
+    <div class="playlist" *ngIf="audioPlaylist.length; else emptyAudioList">
+      <button
+        type="button"
+        class="playlist-item"
+        *ngFor="let entry of audioPlaylist"
+        [class.active]="isCurrentAudio(entry)"
+        (click)="selectAudio(entry)"
+      >
+        <span class="name">{{ entry.title }}</span>
+        <span class="row-actions">
+          <span class="tag">{{ entry.sourceType }}</span>
+          <span class="remove" (click)="$event.stopPropagation(); removeAudio(entry)">✕</span>
+        </span>
+      </button>
+    </div>
+
+    <ng-template #emptyAudioList>
+      <div class="empty">{{ i18n.t("media.playlist.emptyAudio") }}</div>
+    </ng-template>
+
+    <div class="source" *ngIf="audioSource">{{ audioSource }}</div>
+    <div class="meta" *ngIf="audioMeta">{{ audioMeta }}</div>
+
+    <div class="player-wrap" *ngIf="audioUrl">
+      <audio
+        #audioPlayer
+        controls
+        [src]="audioUrl"
+        (loadedmetadata)="onAudioMetadata()"
+        (timeupdate)="onAudioTimeUpdate()"
+        (error)="onAudioError()"
+      ></audio>
+
+      <div class="timeline">
+        <span>{{ formatDuration(audioCurrentTime) }}</span>
+        <input type="range" [min]="0" [max]="audioDuration || 0" [value]="audioCurrentTime" (input)="seekAudio(($any($event.target).value))" />
+        <span>{{ formatDuration(audioDuration) }}</span>
+      </div>
+
+      <div class="player-actions">
+        <button class="btn ghost" type="button" (click)="jumpAudio(-10)">{{ i18n.t("media.action.backward10") }}</button>
+        <button class="btn ghost" type="button" (click)="jumpAudio(10)">{{ i18n.t("media.action.forward10") }}</button>
+        <button class="btn ghost" type="button" (click)="toggleAudioPlayback()">{{ i18n.t("media.action.playPause") }}</button>
+        <button class="btn ghost" type="button" (click)="restartAudio()">{{ i18n.t("media.action.restart") }}</button>
+        <button class="btn ghost" type="button" (click)="toggleAudioMute()">
+          {{ audioMuted ? i18n.t("media.action.unmute") : i18n.t("media.action.mute") }}
+        </button>
+        <label class="speed">
+          <span>{{ i18n.t("media.action.speed") }}</span>
+          <select [ngModel]="audioRate" (ngModelChange)="setAudioRate($event)">
+            <option [ngValue]="0.75">0.75x</option>
+            <option [ngValue]="1">1x</option>
+            <option [ngValue]="1.25">1.25x</option>
+            <option [ngValue]="1.5">1.5x</option>
+            <option [ngValue]="2">2x</option>
+          </select>
+        </label>
+        <label class="speed">
+          <span>{{ i18n.t("media.action.volume") }}</span>
+          <input type="range" min="0" max="1" step="0.01" [value]="audioVolume" (input)="setAudioVolume(($any($event.target).value))" />
+        </label>
+      </div>
+    </div>
+  </section>
+
+  <section class="media-card">
+    <div class="media-card-header">
+      <h3>{{ i18n.t("media.video.title") }}</h3>
+      <div class="count">{{ videoPlaylist.length }}</div>
+    </div>
+
+    <div class="dropzone" [class.drag-over]="videoDragOver" (dragover)="onVideoDragOver($event)" (dragleave)="onVideoDragLeave($event)" (drop)="onVideoDrop($event)">
+      {{ i18n.t("media.video.dropzone") }}
+    </div>
+
+    <div class="media-controls">
+      <input type="url" [placeholder]="i18n.t('media.video.urlPlaceholder')" [(ngModel)]="videoInput" />
+      <button class="btn ghost" type="button" (click)="applyVideoUrl()">{{ i18n.t("media.action.addToList") }}</button>
+      <label class="btn ghost file-btn">
+        {{ i18n.t("media.video.pick") }}
+        <input type="file" accept="video/*" (change)="onVideoFileChange($event)" />
+      </label>
+      <button class="btn ghost" type="button" (click)="clearVideo()">{{ i18n.t("media.action.clear") }}</button>
+    </div>
+
+    <div class="error" *ngIf="videoError">{{ videoError }}</div>
+
+    <div class="playlist" *ngIf="videoPlaylist.length; else emptyVideoList">
+      <button
+        type="button"
+        class="playlist-item"
+        *ngFor="let entry of videoPlaylist"
+        [class.active]="isCurrentVideo(entry)"
+        (click)="selectVideo(entry)"
+      >
+        <span class="name">{{ entry.title }}</span>
+        <span class="row-actions">
+          <span class="tag">{{ entry.sourceType }}</span>
+          <span class="remove" (click)="$event.stopPropagation(); removeVideo(entry)">✕</span>
+        </span>
+      </button>
+    </div>
+
+    <ng-template #emptyVideoList>
+      <div class="empty">{{ i18n.t("media.playlist.emptyVideo") }}</div>
+    </ng-template>
+
+    <div class="source" *ngIf="videoSource">{{ videoSource }}</div>
+    <div class="meta" *ngIf="videoMeta">{{ videoMeta }}</div>
+
+    <div class="player-wrap video" *ngIf="videoUrl">
+      <video
+        #videoPlayer
+        controls
+        [src]="videoUrl"
+        (loadedmetadata)="onVideoMetadata()"
+        (timeupdate)="onVideoTimeUpdate()"
+        (error)="onVideoError()"
+      ></video>
+
+      <div class="timeline">
+        <span>{{ formatDuration(videoCurrentTime) }}</span>
+        <input type="range" [min]="0" [max]="videoDuration || 0" [value]="videoCurrentTime" (input)="seekVideo(($any($event.target).value))" />
+        <span>{{ formatDuration(videoDuration) }}</span>
+      </div>
+
+      <div class="player-actions">
+        <button class="btn ghost" type="button" (click)="jumpVideo(-10)">{{ i18n.t("media.action.backward10") }}</button>
+        <button class="btn ghost" type="button" (click)="jumpVideo(10)">{{ i18n.t("media.action.forward10") }}</button>
+        <button class="btn ghost" type="button" (click)="toggleVideoPlayback()">{{ i18n.t("media.action.playPause") }}</button>
+        <button class="btn ghost" type="button" (click)="restartVideo()">{{ i18n.t("media.action.restart") }}</button>
+        <button class="btn ghost" type="button" (click)="toggleVideoMute()">
+          {{ videoMuted ? i18n.t("media.action.unmute") : i18n.t("media.action.mute") }}
+        </button>
+        <button class="btn ghost" type="button" (click)="openVideoFullscreen()">{{ i18n.t("media.action.fullscreen") }}</button>
+        <label class="speed">
+          <span>{{ i18n.t("media.action.speed") }}</span>
+          <select [ngModel]="videoRate" (ngModelChange)="setVideoRate($event)">
+            <option [ngValue]="0.75">0.75x</option>
+            <option [ngValue]="1">1x</option>
+            <option [ngValue]="1.25">1.25x</option>
+            <option [ngValue]="1.5">1.5x</option>
+            <option [ngValue]="2">2x</option>
+          </select>
+        </label>
+        <label class="speed">
+          <span>{{ i18n.t("media.action.volume") }}</span>
+          <input type="range" min="0" max="1" step="0.01" [value]="videoVolume" (input)="setVideoVolume(($any($event.target).value))" />
+        </label>
+      </div>
+    </div>
+  </section>
+</section>

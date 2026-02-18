@@ -1,15 +1,22 @@
 import { CommonModule } from "@angular/common";
 import { Component, ElementRef, OnInit, ViewChild } from "@angular/core";
 import { HttpEventType } from "@angular/common/http";
+import { FormsModule } from "@angular/forms";
 import { UserFileItemDto } from "personal-cloud-shared";
 import { ApiService } from "../../core/api/api.service";
 import { DialogService } from "../../core/ui/dialog.service";
 import { I18nService } from "../../core/utils/i18n.service";
 
+type ZipEntrySelection = {
+  path: string;
+  size: number;
+  selected: boolean;
+};
+
 @Component({
   selector: "app-files",
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, FormsModule],
   templateUrl: "./files.component.html",
   styleUrls: ["./files.component.css"]
 })
@@ -22,6 +29,13 @@ export class FilesComponent implements OnInit {
   dragOver = false;
   error: string | null = null;
   status: string | null = null;
+  zipModalOpen = false;
+  zipLoading = false;
+  zipExtracting = false;
+  zipTargetPath = "";
+  zipDestinationPath = "";
+  zipEntries: ZipEntrySelection[] = [];
+  zipError: string | null = null;
 
   @ViewChild("fileInput") fileInput?: ElementRef<HTMLInputElement>;
 
@@ -207,6 +221,89 @@ export class FilesComponent implements OnInit {
       },
       error: (err) => {
         this.error = err.message || this.i18n.t("files.error.download");
+      }
+    });
+  }
+
+  isZip(item: UserFileItemDto) {
+    return item.type === "file" && item.name.toLowerCase().endsWith(".zip");
+  }
+
+  openZipModal(item: UserFileItemDto) {
+    if (!this.isZip(item)) return;
+
+    this.zipLoading = true;
+    this.zipError = null;
+    this.zipTargetPath = item.path;
+    this.zipDestinationPath = this.currentPath;
+    this.zipEntries = [];
+
+    this.api.inspectUserZip(item.path).subscribe({
+      next: (resp) => {
+        this.zipEntries = (resp.entries || []).map((entry) => ({
+          path: entry.path,
+          size: entry.size,
+          selected: true
+        }));
+        this.zipLoading = false;
+        this.zipModalOpen = true;
+      },
+      error: (err) => {
+        this.zipError = err.message || this.i18n.t("files.zip.error.inspect");
+        this.zipLoading = false;
+      }
+    });
+  }
+
+  closeZipModal() {
+    if (this.zipExtracting) return;
+    this.zipModalOpen = false;
+    this.zipLoading = false;
+    this.zipTargetPath = "";
+    this.zipDestinationPath = "";
+    this.zipEntries = [];
+    this.zipError = null;
+  }
+
+  zipAllSelected() {
+    return this.zipEntries.length > 0 && this.zipEntries.every((entry) => entry.selected);
+  }
+
+  toggleZipAll(value: boolean) {
+    this.zipEntries = this.zipEntries.map((entry) => ({ ...entry, selected: value }));
+  }
+
+  selectedZipCount() {
+    return this.zipEntries.filter((entry) => entry.selected).length;
+  }
+
+  confirmZipExtract() {
+    if (!this.zipTargetPath) return;
+    const selectedEntries = this.zipEntries.filter((entry) => entry.selected).map((entry) => entry.path);
+    if (!selectedEntries.length) {
+      this.zipError = this.i18n.t("files.zip.error.noSelection");
+      return;
+    }
+
+    this.zipExtracting = true;
+    this.zipError = null;
+    this.api.extractUserZip({
+      zipPath: this.zipTargetPath,
+      destinationPath: this.zipDestinationPath || "",
+      entries: selectedEntries
+    }).subscribe({
+      next: (resp) => {
+        this.status = this.i18n.t("files.zip.status.extracted", undefined, {
+          count: String(resp.extracted),
+          path: resp.destinationPath || "/"
+        });
+        this.zipExtracting = false;
+        this.closeZipModal();
+        this.refresh();
+      },
+      error: (err) => {
+        this.zipError = err.message || this.i18n.t("files.zip.error.extract");
+        this.zipExtracting = false;
       }
     });
   }

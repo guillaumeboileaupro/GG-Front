@@ -36,11 +36,21 @@
       </div>
       <div class="new-menu">
         <ui-button variant="primary" (click)="toggleFab()">{{ i18n.t("drive.new") }}</ui-button>
-        <ui-menu [open]="fabOpen" class="fab-menu">
+        <ui-menu [open]="fabOpen" class="fab-menu" (dismiss)="closeFab()">
           <ui-menu-item (select)="createFolder(); closeFab()">{{ i18n.t("drive.newFolder") }}</ui-menu-item>
           <ui-menu-item (select)="closeFab(); openFilePicker()">{{ i18n.t("drive.importFile") }}</ui-menu-item>
+          <ui-menu-item (select)="closeFab(); openFolderPicker()">{{ i18n.t("drive.importFolder") }}</ui-menu-item>
         </ui-menu>
         <input #fileInput type="file" class="hidden" multiple (change)="onUpload($event.target?.files || [])" />
+        <input
+          #folderInput
+          type="file"
+          class="hidden"
+          multiple
+          webkitdirectory
+          directory
+          (change)="onUpload($event.target?.files || [])"
+        />
       </div>
     </div>
   </header>
@@ -231,6 +241,12 @@
             <button class="icon-btn" *ngIf="isImage(file)" (click)="openInPhotos(file)" [attr.title]="i18n.t('drive.menu.openInPhotos')">
               <span class="material-symbols-rounded">image</span>
             </button>
+            <button class="icon-btn" *ngIf="isImage(file)" (click)="openImageViewer(file)" [attr.title]="i18n.t('drive.media.openImage')">
+              <span class="material-symbols-rounded">photo</span>
+            </button>
+            <button class="icon-btn" *ngIf="isVideo(file)" (click)="openVideoViewer(file)" [attr.title]="i18n.t('drive.media.openVideo')">
+              <span class="material-symbols-rounded">play_circle</span>
+            </button>
           </div>
         </div>
         <ng-template #noSelection>
@@ -255,6 +271,32 @@
         <div class="pdf-loading" *ngIf="pdfViewerLoading">{{ i18n.t("drive.pdf.loading") }}</div>
         <div class="pdf-error" *ngIf="pdfViewerError">{{ pdfViewerError }}</div>
         <iframe *ngIf="pdfViewerSafeUrl && !pdfViewerLoading" [src]="pdfViewerSafeUrl" title="PDF"></iframe>
+      </div>
+    </div>
+  </div>
+
+  <div class="pdf-backdrop" *ngIf="mediaViewerOpen" (click)="closeMediaViewer()">
+    <div class="pdf-viewer media-viewer" (click)="$event.stopPropagation()">
+      <div class="pdf-header">
+        <div class="pdf-title">{{ mediaViewerName }}</div>
+        <div class="pdf-actions">
+          <button class="btn ghost" (click)="closeMediaViewer()">{{ i18n.t("common.close") }}</button>
+          <a class="btn ghost" *ngIf="mediaViewerUrl" [href]="mediaViewerUrl" [attr.download]="mediaViewerName">
+            {{ i18n.t("common.download") }}
+          </a>
+        </div>
+      </div>
+      <div class="pdf-body media-body">
+        <div class="pdf-loading" *ngIf="mediaViewerLoading">{{ i18n.t("common.loading") }}</div>
+        <div class="pdf-error" *ngIf="mediaViewerError">{{ mediaViewerError }}</div>
+        <img *ngIf="!mediaViewerLoading && !mediaViewerError && mediaViewerType === 'image' && mediaViewerUrl" [src]="mediaViewerUrl" [alt]="mediaViewerName || 'image'" />
+        <video
+          *ngIf="!mediaViewerLoading && !mediaViewerError && mediaViewerType === 'video' && mediaViewerUrl"
+          [src]="mediaViewerUrl"
+          controls
+          autoplay
+          playsinline
+        ></video>
       </div>
     </div>
   </div>

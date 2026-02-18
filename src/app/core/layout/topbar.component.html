@@ -48,7 +48,7 @@
       >
         <span class="material-symbols-rounded" aria-hidden="true">schedule</span>
       </button>
-      <ui-menu [open]="timeMenuOpen" class="time-menu">
+      <ui-menu [open]="timeMenuOpen" class="time-menu" (dismiss)="timeMenuOpen = false">
         <ui-menu-item *ngFor="let option of timezoneOptions" (select)="setSecondaryZone(option.id)">
           {{ option.label }}
         </ui-menu-item>
@@ -60,7 +60,7 @@
         <span class="role">{{ userRoleLabel(u) }}</span>
       </div>
       <div class="avatar" (click)="toggleMenu()">{{ userInitial(u) }}</div>
-      <ui-menu [open]="menuOpen" class="user-menu">
+      <ui-menu [open]="menuOpen" class="user-menu" (dismiss)="menuOpen = false">
         <ui-menu-item (select)="goUser()">{{ i18n.t("topbar.menu.account") }}</ui-menu-item>
         <ui-menu-item (select)="goSettings()">{{ i18n.t("topbar.menu.settings") }}</ui-menu-item>
         <ui-menu-item (select)="logout()">{{ i18n.t("topbar.menu.logout") }}</ui-menu-item>

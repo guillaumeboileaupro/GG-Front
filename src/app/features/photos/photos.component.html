@@ -138,7 +138,7 @@
                 ⋮
               </button>
             </div>
-            <ui-menu [open]="menuOpenId === photo.id" class="tile-menu">
+            <ui-menu [open]="menuOpenId === photo.id" class="tile-menu" (dismiss)="menuOpenId = null">
               <ui-menu-item (select)="download(photo)">{{ i18n.t("common.download") }}</ui-menu-item>
               <ui-menu-item (select)="openMoveDialog([photo.id])">{{ i18n.t("photos.action.moveToDrive") }}</ui-menu-item>
               <ui-menu-item (select)="openInDrive(photo)">{{ i18n.t("photos.action.openInDrive") }}</ui-menu-item>

@@ -1,5 +1,5 @@
 import { CommonModule } from "@angular/common";
-import { Component, ElementRef, OnInit, ViewChild } from "@angular/core";
+import { Component, ElementRef, OnDestroy, OnInit, ViewChild } from "@angular/core";
 import { DomSanitizer, SafeResourceUrl } from "@angular/platform-browser";
 import { HttpEventType } from "@angular/common/http";
 import { forkJoin, of, catchError } from "rxjs";
@@ -41,7 +41,7 @@ import { SharePanelComponent } from "../share-panel/share-panel.component";
   templateUrl: "./drive.component.html",
   styleUrls: ["./drive.component.css"]
 })
-export class DriveComponent implements OnInit {
+export class DriveComponent implements OnInit, OnDestroy {
   files: DriveFileDto[] = [];
   folders: DriveFileDto[] = [];
   selectedFolderId: string | null = null;
@@ -81,8 +81,15 @@ export class DriveComponent implements OnInit {
   pdfViewerName: string | null = null;
   pdfViewerLoading = false;
   pdfViewerError: string | null = null;
+  mediaViewerOpen = false;
+  mediaViewerType: "image" | "video" | null = null;
+  mediaViewerUrl: string | null = null;
+  mediaViewerName: string | null = null;
+  mediaViewerLoading = false;
+  mediaViewerError: string | null = null;
 
   @ViewChild("fileInput") fileInput?: ElementRef<HTMLInputElement>;
+  @ViewChild("folderInput") folderInput?: ElementRef<HTMLInputElement>;
 
   constructor(
     private api: ApiService,
@@ -106,6 +113,11 @@ export class DriveComponent implements OnInit {
       this.showTrash = params["trash"] === "1" || params["trash"] === "true";
       this.loadFiles();
     });
+  }
+
+  ngOnDestroy(): void {
+    this.revokePdfUrl();
+    this.revokeMediaUrl();
   }
 
   loadFiles() {
@@ -197,6 +209,12 @@ export class DriveComponent implements OnInit {
     }
   }
 
+  openFolderPicker() {
+    if (this.folderInput?.nativeElement) {
+      this.folderInput.nativeElement.click();
+    }
+  }
+
   downloadFile(file: DriveFileDto) {
     this.api.downloadFile(file.id).subscribe({
       next: (resp) => {
@@ -259,6 +277,10 @@ export class DriveComponent implements OnInit {
       this.onFolderSelected(file);
     } else if (this.isPdf(file)) {
       this.openPdfViewer(file);
+    } else if (this.isImage(file)) {
+      this.openImageViewer(file);
+    } else if (this.isVideo(file)) {
+      this.openVideoViewer(file);
     } else {
       this.downloadFile(file);
     }
@@ -470,6 +492,13 @@ export class DriveComponent implements OnInit {
     );
   }
 
+  isVideo(file: DriveFileDto): boolean {
+    const type = (file.type || "").toLowerCase();
+    if (type.startsWith("video/")) return true;
+    const name = (file.name || "").toLowerCase();
+    return /\.(mp4|webm|ogg|mov|m4v|mkv|avi)$/i.test(name);
+  }
+
   selectVolume(volume: StorageVolumeUsageDto) {
     this.selectedVolumeId = volume.id;
     if (typeof window === "undefined") return;
@@ -555,12 +584,56 @@ export class DriveComponent implements OnInit {
     this.revokePdfUrl();
   }
 
+  openImageViewer(file: DriveFileDto) {
+    this.openMediaViewer(file, "image");
+  }
+
+  openVideoViewer(file: DriveFileDto) {
+    this.openMediaViewer(file, "video");
+  }
+
+  closeMediaViewer() {
+    this.mediaViewerOpen = false;
+    this.mediaViewerType = null;
+    this.mediaViewerLoading = false;
+    this.mediaViewerError = null;
+    this.mediaViewerName = null;
+    this.revokeMediaUrl();
+  }
+
+  private openMediaViewer(file: DriveFileDto, type: "image" | "video") {
+    this.mediaViewerOpen = true;
+    this.mediaViewerType = type;
+    this.mediaViewerName = file.name || (type === "video" ? "Video" : "Image");
+    this.mediaViewerLoading = true;
+    this.mediaViewerError = null;
+    this.revokeMediaUrl();
+    this.api.downloadFile(file.id).subscribe({
+      next: (resp) => {
+        const blob = resp.body as Blob;
+        this.mediaViewerUrl = URL.createObjectURL(blob);
+        this.mediaViewerLoading = false;
+      },
+      error: () => {
+        this.mediaViewerLoading = false;
+        this.mediaViewerError = this.i18n.t("drive.media.error");
+      }
+    });
+  }
+
   private revokePdfUrl() {
     if (this.pdfViewerUrl) {
       URL.revokeObjectURL(this.pdfViewerUrl);
       this.pdfViewerUrl = null;
     }
     this.pdfViewerSafeUrl = null;
+  }
+
+  private revokeMediaUrl() {
+    if (this.mediaViewerUrl) {
+      URL.revokeObjectURL(this.mediaViewerUrl);
+      this.mediaViewerUrl = null;
+    }
   }
 
   setView(mode: "list" | "grid") {

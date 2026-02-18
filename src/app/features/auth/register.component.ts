@@ -13,6 +13,7 @@ import { I18nService } from "../../core/utils/i18n.service";
   styleUrls: ["./register.component.css"]
 })
 export class RegisterComponent {
+  private readonly strongPasswordPattern = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z\d]).+$/;
   loading = false;
   error: string | null = null;
   showPassword = false;
@@ -24,7 +25,7 @@ export class RegisterComponent {
     displayName: ["", [Validators.required, Validators.minLength(2)]],
     email: ["", [Validators.required, Validators.email]],
     phone: [""],
-    password: ["", [Validators.required, Validators.minLength(6)]],
+    password: ["", [Validators.required, Validators.minLength(10), Validators.pattern(this.strongPasswordPattern)]],
     confirmPassword: ["", [Validators.required]]
   });
 
@@ -59,6 +60,12 @@ export class RegisterComponent {
           this.router.navigateByUrl("/dashboard");
         },
         error: (err) => {
+          const backendMessage = String(err?.error?.message || "").toLowerCase();
+          if (backendMessage.includes("pending admin approval")) {
+            this.loading = false;
+            this.error = this.i18n.t("auth.error.pendingApproval");
+            return;
+          }
           // Si le compte existe déjà, on tente un login direct avec les mêmes identifiants.
           if (err?.status === 409) {
             this.auth.login({ email: v.email, password: v.password }).subscribe({

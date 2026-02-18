@@ -20,7 +20,7 @@
               (change)="toggleSelect.emit(file)"
             />
             <div class="tile-menu-shell" (click)="$event.stopPropagation()">
-                <ui-menu [open]="openMenu === file.id" class="tile-menu">
+                <ui-menu [open]="openMenu === file.id" class="tile-menu" (dismiss)="openMenu = null">
                 <ui-menu-item (select)="download.emit(file); openMenu = null">{{ i18n.t("common.download") }}</ui-menu-item>
                 <ui-menu-item (select)="share.emit(file); openMenu = null">{{ i18n.t("common.share") }}</ui-menu-item>
                 <ui-menu-item *ngIf="isImage(file)" (select)="openInPhotos.emit(file); openMenu = null">

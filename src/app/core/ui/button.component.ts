@@ -29,9 +29,10 @@ type ButtonVariant = "primary" | "ghost" | "tonal" | "danger" | "text";
         transform: translateY(1px);
       }
       :host(.primary) {
-        --button-bg: var(--btn-bg);
+        --button-bg: linear-gradient(var(--btn-grad-angle), var(--btn-grad-start), var(--btn-grad-end));
         --button-fg: var(--btn-text);
-        border-color: var(--btn-bg);
+        border-color: transparent;
+        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
       }
       :host(.ghost) {
         --button-bg: transparent;

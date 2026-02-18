@@ -38,6 +38,7 @@ import { FilesComponent } from "./features/files/files.component";
 import { ContactsComponent } from "./features/contacts/contacts.component";
 import { HelpComponent } from "./features/help/help.component";
 import { WeatherPageComponent } from "./features/weather/weather-page.component";
+import { MediaComponent } from "./features/media/media.component";
 
 
 const PublicCvLoggedOutOnlyMatch: CanMatchFn = () => {
@@ -70,6 +71,7 @@ export const routes: Routes = [
       { path: "drive", component: DriveComponent },
       { path: "files", component: FilesComponent },
       { path: "photos", component: PhotosComponent },
+      { path: "media", component: MediaComponent },
       { path: "photos/:id/raw", component: RawDevelopComponent },
       { path: "albums", component: AlbumsComponent },
       { path: "triage-images", redirectTo: "albums", pathMatch: "full" },

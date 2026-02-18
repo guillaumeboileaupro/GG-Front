@@ -55,6 +55,9 @@
         <button class="btn ghost" type="button" *ngIf="item.type === 'file'" (click)="download(item)">
           {{ i18n.t("files.action.download") }}
         </button>
+        <button class="btn ghost" type="button" *ngIf="isZip(item)" (click)="openZipModal(item)">
+          {{ i18n.t("files.action.unzip") }}
+        </button>
         <button class="btn danger" type="button" (click)="remove(item)">{{ i18n.t("files.action.delete") }}</button>
       </div>
     </article>
@@ -68,3 +71,46 @@
     <p>{{ i18n.t("common.loading") }}</p>
   </section>
 </ng-template>
+
+<div class="zip-modal-backdrop" *ngIf="zipModalOpen" (click)="closeZipModal()">
+  <section class="zip-modal" (click)="$event.stopPropagation()">
+    <header class="zip-modal-header">
+      <h3>{{ i18n.t("files.zip.title") }}</h3>
+      <button class="btn ghost" type="button" (click)="closeZipModal()">{{ i18n.t("common.cancel") }}</button>
+    </header>
+
+    <div class="zip-meta">{{ zipTargetPath }}</div>
+
+    <label class="zip-destination">
+      <span>{{ i18n.t("files.zip.destination") }}</span>
+      <input type="text" [(ngModel)]="zipDestinationPath" [placeholder]="i18n.t('files.root')" />
+    </label>
+
+    <div class="zip-select-all">
+      <label>
+        <input type="checkbox" [checked]="zipAllSelected()" (change)="toggleZipAll($any($event.target).checked)" />
+        <span>{{ i18n.t("files.zip.selectAll") }}</span>
+      </label>
+      <span>{{ selectedZipCount() }} / {{ zipEntries.length }}</span>
+    </div>
+
+    <div class="zip-entries">
+      <label class="zip-entry" *ngFor="let entry of zipEntries">
+        <input type="checkbox" [(ngModel)]="entry.selected" />
+        <span class="path">{{ entry.path }}</span>
+        <span class="size">{{ formatSize(entry.size) }}</span>
+      </label>
+    </div>
+
+    <div class="error" *ngIf="zipError">{{ zipError }}</div>
+
+    <footer class="zip-actions">
+      <button class="btn ghost" type="button" (click)="closeZipModal()" [disabled]="zipExtracting">
+        {{ i18n.t("common.cancel") }}
+      </button>
+      <button class="btn" type="button" (click)="confirmZipExtract()" [disabled]="zipExtracting || !zipEntries.length">
+        {{ zipExtracting ? i18n.t("common.loading") : i18n.t("files.zip.confirm") }}
+      </button>
+    </footer>
+  </section>
+</div>

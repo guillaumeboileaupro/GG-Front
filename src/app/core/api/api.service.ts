@@ -155,6 +155,28 @@ export type StorageTargetResponseDto = {
   targetName: string;
 };
 
+export type ZipEntryDto = {
+  path: string;
+  size: number;
+};
+
+export type InspectZipResponseDto = {
+  zipPath: string;
+  entries: ZipEntryDto[];
+};
+
+export type ExtractZipRequestDto = {
+  zipPath: string;
+  destinationPath?: string;
+  entries?: string[];
+};
+
+export type ExtractZipResponseDto = {
+  ok: true;
+  destinationPath: string;
+  extracted: number;
+};
+
 export type StorageUploadItemDto = {
   name: string;
   path: string;
@@ -866,6 +888,19 @@ export class ApiService {
     const httpParams = new HttpParams().set("path", path);
     return this.http
       .get(this.url(endpoints.files.download), { responseType: "blob", observe: "response", params: httpParams })
+      .pipe(catchError(this.handleError));
+  }
+
+  inspectUserZip(path: string) {
+    const httpParams = new HttpParams().set("path", path);
+    return this.http
+      .get<InspectZipResponseDto>(this.url(endpoints.files.zipInspect), { params: httpParams })
+      .pipe(catchError(this.handleError));
+  }
+
+  extractUserZip(payload: ExtractZipRequestDto) {
+    return this.http
+      .post<ExtractZipResponseDto>(this.url(endpoints.files.zipExtract), payload)
       .pipe(catchError(this.handleError));
   }
 

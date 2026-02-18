@@ -21,7 +21,7 @@
   border: 1px solid var(--page-border);
   background: var(--page-card);
   border-radius: 16px;
-  box-shadow: 0 10px 24px color-mix(in srgb, var(--page-bg), transparent 70%);
+  box-shadow: var(--shadow-sm);
   padding: 16px;
 }
 
@@ -142,9 +142,10 @@
 
 .chip {
   border-radius: 999px;
-  border: 1px solid var(--page-border);
-  background: var(--page-card-soft);
-  color: var(--page-text);
+  border: 1px solid color-mix(in srgb, var(--menu-icon, var(--page-accent)), var(--page-border) 52%);
+  background: var(--menu-bg, var(--page-card-soft));
+  color: var(--menu-text, var(--page-text));
+  box-shadow: var(--menu-shadow, none);
   font-size: 13px;
   padding: 8px 12px;
   display: inline-flex;
@@ -155,7 +156,7 @@
 }
 
 .chip .value {
-  color: var(--page-muted);
+  color: var(--menu-icon, var(--page-muted));
   font-weight: 500;
 }
 
@@ -322,9 +323,20 @@
 }
 
 .name-cell {
+  white-space: nowrap;
+}
+
+.name-cell-inner {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
+}
+
+.suggested-table .name-cell .icon {
+  color: var(--page-accent);
+  font-size: 20px;
+  opacity: 1;
 }
 
 .name {
@@ -339,6 +351,10 @@
 }
 
 .owner {
+  white-space: nowrap;
+}
+
+.owner-inner {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -368,14 +384,15 @@
 }
 
 .row-menu {
-  border: 1px solid transparent;
-  background: transparent;
+  border: 1px solid color-mix(in srgb, var(--menu-icon, var(--page-accent)), var(--page-border) 55%);
+  background: var(--menu-bg, transparent);
   border-radius: 8px;
   width: 28px;
   height: 28px;
   cursor: pointer;
-  color: var(--page-text);
-  opacity: 0.2;
+  color: var(--menu-icon, var(--page-text));
+  opacity: 0.92;
+  box-shadow: var(--menu-shadow, none);
 }
 
 .suggested-table tr:hover .row-menu {
