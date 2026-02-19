@@ -5,7 +5,6 @@ import { Router } from "@angular/router";
 import { Subscription } from "rxjs";
 import { AuthService } from "../auth/auth.service";
 import { LayoutService } from "./layout.service";
-import { IconButtonComponent } from "../ui/icon-button.component";
 import { MenuComponent } from "../ui/menu.component";
 import { MenuItemComponent } from "../ui/menu-item.component";
 import { GlobalAudioPlayerService } from "../media/global-audio-player.service";
@@ -17,7 +16,7 @@ import { SettingsService } from "../../features/settings/services/settings.servi
 @Component({
   selector: "topbar",
   standalone: true,
-  imports: [CommonModule, FormsModule, IconButtonComponent, MenuComponent, MenuItemComponent],
+  imports: [CommonModule, FormsModule, MenuComponent, MenuItemComponent],
   templateUrl: "./topbar.component.html",
   styleUrls: ["./topbar.component.css"]
 })

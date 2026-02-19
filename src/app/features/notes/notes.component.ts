@@ -1,7 +1,7 @@
 import { CommonModule } from "@angular/common";
 import { Component, OnDestroy, OnInit } from "@angular/core";
 import { FormsModule } from "@angular/forms";
-import { ActivatedRoute, Router, RouterLink } from "@angular/router";
+import { ActivatedRoute, Router } from "@angular/router";
 import { debounceTime, filter, Subject, Subscription } from "rxjs";
 import {
   NoteDto,
@@ -20,7 +20,7 @@ import { SharePanelComponent } from "../share-panel/share-panel.component";
 @Component({
   selector: "app-notes",
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, EmptyStateComponent, SharePanelComponent],
+  imports: [CommonModule, FormsModule, EmptyStateComponent, SharePanelComponent],
   templateUrl: "./notes.component.html",
   styleUrls: ["./notes.component.css"]
 })
