@@ -12,7 +12,6 @@ export class AuthService {
 
   constructor(private api: ApiService, private tokens: TokenStorageService) {
     this.accessTokenSignal.set(this.tokens.getAccessToken());
-    this.syncAccessTokenCookie(this.accessTokenSignal());
   }
 
   async initFromStorage(): Promise<void> {
@@ -107,25 +106,13 @@ export class AuthService {
   private persistSession(session: AuthSessionDto) {
     this.tokens.setTokens(session.token);
     this.accessTokenSignal.set(session.token?.accessToken || null);
-    this.syncAccessTokenCookie(session.token?.accessToken || null);
   }
 
   private persistTokens(tokens: AuthTokenDto) {
     this.tokens.setTokens(tokens);
     if (tokens.accessToken) {
       this.accessTokenSignal.set(tokens.accessToken);
-      this.syncAccessTokenCookie(tokens.accessToken);
     }
-  }
-
-  private syncAccessTokenCookie(token: string | null) {
-    if (typeof document === "undefined") return;
-    if (!token) {
-      document.cookie = "pc_at=; Path=/; Max-Age=0; SameSite=Lax";
-      return;
-    }
-    const secure = typeof window !== "undefined" && window.location.protocol === "https:" ? "; Secure" : "";
-    document.cookie = `pc_at=${encodeURIComponent(token)}; Path=/; SameSite=Lax${secure}`;
   }
 
   private clearCsrfCookie() {
@@ -137,7 +124,6 @@ export class AuthService {
     this.tokens.clear();
     this.userSignal.set(null);
     this.accessTokenSignal.set(null);
-    this.syncAccessTokenCookie(null);
     this.clearCsrfCookie();
   }
 }

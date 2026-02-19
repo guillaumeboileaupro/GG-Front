@@ -272,7 +272,7 @@
       <div class="pdf-body">
         <div class="pdf-loading" *ngIf="pdfViewerLoading">{{ i18n.t("drive.pdf.loading") }}</div>
         <div class="pdf-error" *ngIf="pdfViewerError">{{ pdfViewerError }}</div>
-        <iframe *ngIf="pdfViewerSafeUrl && !pdfViewerLoading" [src]="pdfViewerSafeUrl" title="PDF"></iframe>
+        <iframe *ngIf="pdfViewerUrl && !pdfViewerLoading" [src]="pdfViewerUrl" title="PDF"></iframe>
       </div>
     </div>
   </div>

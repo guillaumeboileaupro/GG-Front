@@ -1,6 +1,5 @@
 import { CommonModule } from "@angular/common";
 import { Component, ElementRef, OnDestroy, OnInit, ViewChild } from "@angular/core";
-import { DomSanitizer, SafeResourceUrl } from "@angular/platform-browser";
 import { HttpEventType } from "@angular/common/http";
 import { forkJoin, of, catchError } from "rxjs";
 import { ActivatedRoute, Router } from "@angular/router";
@@ -79,7 +78,6 @@ export class DriveComponent implements OnInit, OnDestroy {
 
   pdfViewerOpen = false;
   pdfViewerUrl: string | null = null;
-  pdfViewerSafeUrl: SafeResourceUrl | null = null;
   pdfViewerName: string | null = null;
   pdfViewerLoading = false;
   pdfViewerError: string | null = null;
@@ -99,7 +97,6 @@ export class DriveComponent implements OnInit, OnDestroy {
     private dialog: DialogService,
     private route: ActivatedRoute,
     private router: Router,
-    private sanitizer: DomSanitizer,
     public i18n: I18nService
   ) {}
 
@@ -594,7 +591,6 @@ export class DriveComponent implements OnInit, OnDestroy {
       next: (resp) => {
         const blob = resp.body as Blob;
         this.pdfViewerUrl = URL.createObjectURL(blob);
-        this.pdfViewerSafeUrl = this.sanitizer.bypassSecurityTrustResourceUrl(this.pdfViewerUrl);
         this.pdfViewerLoading = false;
       },
       error: () => {
@@ -654,7 +650,6 @@ export class DriveComponent implements OnInit, OnDestroy {
       URL.revokeObjectURL(this.pdfViewerUrl);
       this.pdfViewerUrl = null;
     }
-    this.pdfViewerSafeUrl = null;
   }
 
   private revokeMediaUrl() {
