@@ -1,4 +1,5 @@
 import { Component, OnDestroy, OnInit } from "@angular/core";
+import { DomSanitizer, SafeHtml } from "@angular/platform-browser";
 import { Subscription } from "rxjs";
 import { WEATHER_ICON_SVG, WeatherIconKey } from "./weather-icons";
 import {
@@ -51,11 +52,12 @@ export class WeatherComponent implements OnInit, OnDestroy {
   private localeSub?: Subscription;
 
 
-  private iconCache: Record<string, string> = {};
+  private iconCache: Record<string, SafeHtml> = {};
 
   constructor(
     private weather: WeatherService,
     private snack: SnackbarService,
+    private sanitizer: DomSanitizer,
     public i18n: I18nService
   ) {}
 
@@ -269,7 +271,8 @@ export class WeatherComponent implements OnInit, OnDestroy {
 
   iconSafe(icon: WeatherIconKey) {
     if (!this.iconCache[icon]) {
-      this.iconCache[icon] = WEATHER_ICON_SVG[icon];
+      // Safe source: local static icon map, not user-provided HTML.
+      this.iconCache[icon] = this.sanitizer.bypassSecurityTrustHtml(WEATHER_ICON_SVG[icon]);
     }
     return this.iconCache[icon];
   }
