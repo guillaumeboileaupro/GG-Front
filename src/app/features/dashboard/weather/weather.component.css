@@ -154,6 +154,29 @@
   color: var(--danger);
 }
 
+.weather-precision {
+  margin-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.precision-pill {
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.precision-text {
+  font-size: 12px;
+  color: var(--muted);
+}
+
 .forecast {
   margin-top: 18px;
 }

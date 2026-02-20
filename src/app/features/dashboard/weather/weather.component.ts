@@ -37,6 +37,9 @@ export class WeatherComponent implements OnInit, OnDestroy {
   sunriseLabel = "";
   sunsetLabel = "";
   highAccuracy = false;
+  usingDeviceLocation = true;
+  resolvingLocation = false;
+  locationAccuracyMeters: number | null = null;
   currentCoords: { lat: number; lon: number } | null = null;
 
   pickerOpen = false;
@@ -96,17 +99,33 @@ export class WeatherComponent implements OnInit, OnDestroy {
       return;
     }
     this.loading = true;
+    this.resolvingLocation = true;
+    this.usingDeviceLocation = true;
+    this.locationAccuracyMeters = null;
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         const { latitude, longitude } = pos.coords;
+        this.locationAccuracyMeters = Number.isFinite(pos.coords.accuracy) ? Math.round(pos.coords.accuracy) : null;
+        this.resolvingLocation = false;
         this.fetchWeather(latitude, longitude, true);
       },
       () => {
         this.loading = false;
+        this.resolvingLocation = false;
         this.error = this.i18n.t("weather.error.geoDenied");
       },
       { enableHighAccuracy: this.highAccuracy, timeout: this.highAccuracy ? 15000 : 8000 }
     );
+  }
+
+  onHighAccuracyToggle() {
+    this.snack.show(
+      this.highAccuracy ? this.i18n.t("weather.status.precisionEnabled") : this.i18n.t("weather.status.precisionDisabled"),
+      "info"
+    );
+    if (this.usingDeviceLocation) {
+      this.useCurrentLocation();
+    }
   }
 
   private loadForCity(city: WeatherCity) {
@@ -147,6 +166,8 @@ export class WeatherComponent implements OnInit, OnDestroy {
     this.currentCoords = { lat: city.lat, lon: city.lon };
     this.persistRecent(city);
     this.closePicker();
+    this.usingDeviceLocation = false;
+    this.locationAccuracyMeters = null;
     this.fetchWeather(city.lat, city.lon, false, city.timezone);
   }
 
@@ -166,6 +187,8 @@ export class WeatherComponent implements OnInit, OnDestroy {
     this.selected = city;
     this.locationLabel = this.formatCity(city);
     this.currentCoords = { lat: city.lat, lon: city.lon };
+    this.usingDeviceLocation = false;
+    this.locationAccuracyMeters = null;
     this.fetchWeather(city.lat, city.lon, false, city.timezone);
   }
 
@@ -321,6 +344,10 @@ export class WeatherComponent implements OnInit, OnDestroy {
   formatRainChance(value: number) {
     const rounded = Math.round(value);
     return this.i18n.t("weather.rainChance", undefined, { value: rounded });
+  }
+
+  precisionModeLabel() {
+    return this.highAccuracy ? this.i18n.t("weather.precision.mode.high") : this.i18n.t("weather.precision.mode.low");
   }
   
   meteoblueUrl() {

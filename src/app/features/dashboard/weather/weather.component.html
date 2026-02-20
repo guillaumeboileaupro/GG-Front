@@ -44,10 +44,19 @@
     <button class="btn ghost" type="button" (click)="useCurrentLocation()">{{ i18n.t("weather.action.myPosition") }}</button>
     <button class="btn ghost" type="button" (click)="openPicker()">{{ i18n.t("weather.action.changeCity") }}</button>
     <label class="weather-toggle">
-      <input type="checkbox" [(ngModel)]="highAccuracy" />
+      <input type="checkbox" [(ngModel)]="highAccuracy" (change)="onHighAccuracyToggle()" />
       <span>{{ i18n.t("weather.action.highAccuracy") }}</span>
     </label>
     <a class="ghost link" [href]="meteoblueUrl()" target="_blank" rel="noopener">{{ i18n.t("weather.action.meteoblue") }}</a>
+  </div>
+
+  <div class="weather-precision">
+    <span class="precision-pill">{{ precisionModeLabel() }}</span>
+    <span class="precision-text">{{ i18n.t("weather.precision.timeout", undefined, { seconds: highAccuracy ? 15 : 8 }) }}</span>
+    <span class="precision-text" *ngIf="usingDeviceLocation && locationAccuracyMeters !== null">
+      {{ i18n.t("weather.precision.accuracy", undefined, { meters: locationAccuracyMeters }) }}
+    </span>
+    <span class="precision-text" *ngIf="resolvingLocation">{{ i18n.t("weather.precision.refreshing") }}</span>
   </div>
 
   <div class="weather-status" *ngIf="loading">{{ i18n.t("weather.loading") }}</div>
