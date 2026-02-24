@@ -555,6 +555,8 @@
   "photos.viewer.album": "Album",
   "photos.viewer.drive": "Drive",
   "photos.viewer.rawDevelop": "Développer RAW",
+  "photos.viewer.rotateLeft": "Tourner à gauche",
+  "photos.viewer.rotateRight": "Tourner à droite",
   "photos.viewer.previewUnavailable": "Aperçu indisponible",
   "photos.viewer.rawOpen": "Ouvrir RAW",
   "photos.viewer.rawUnavailable": "RAW indisponible pour cette photo.",

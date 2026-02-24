@@ -90,6 +90,7 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
   viewerIndex = 0;
   viewerInfoOpen = false;
   viewerZoom = 1;
+  viewerRotation = 0;
   viewerPan = { x: 0, y: 0 };
   viewerDragging = false;
   viewerDragStart = { x: 0, y: 0 };
@@ -142,6 +143,7 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
   private fileLoading = new Set<string>();
   private thumbFailed = new Set<string>();
   private fileFailed = new Set<string>();
+  private viewerNaturalSize: { width: number; height: number } | null = null;
 
   private map?: L.Map;
   private mapReady = false;
@@ -618,7 +620,7 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
     this.viewerIndex = index;
     this.viewerOpen = true;
     this.viewerInfoOpen = true;
-    this.resetZoom();
+    this.resetViewState();
     const current = this.activePhoto;
     if (current) {
       this.ensureFile(current);
@@ -640,6 +642,7 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
     this.viewerOpen = false;
     this.viewerInfoOpen = false;
     this.viewerDragging = false;
+    this.viewerNaturalSize = null;
   }
 
   get activePhoto(): PhotoDto | null {
@@ -649,7 +652,7 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
   prevPhoto() {
     if (!this.filtered.length) return;
     this.viewerIndex = (this.viewerIndex - 1 + this.filtered.length) % this.filtered.length;
-    this.resetZoom();
+    this.resetViewState();
     const current = this.activePhoto;
     if (current) {
       this.ensureFile(current);
@@ -660,7 +663,7 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
   nextPhoto() {
     if (!this.filtered.length) return;
     this.viewerIndex = (this.viewerIndex + 1) % this.filtered.length;
-    this.resetZoom();
+    this.resetViewState();
     const current = this.activePhoto;
     if (current) {
       this.ensureFile(current);
@@ -695,6 +698,38 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
     this.setZoom(this.viewerZoom - 0.25);
   }
 
+  rotateLeft() {
+    this.viewerRotation = ((this.viewerRotation - 90) % 360 + 360) % 360;
+  }
+
+  rotateRight() {
+    this.viewerRotation = (this.viewerRotation + 90) % 360;
+  }
+
+  resetRotation() {
+    this.viewerRotation = 0;
+  }
+
+  onViewerImageLoad(event: Event) {
+    const image = event.target as HTMLImageElement | null;
+    if (!image) return;
+    if (Number.isFinite(image.naturalWidth) && Number.isFinite(image.naturalHeight) && image.naturalWidth > 0 && image.naturalHeight > 0) {
+      this.viewerNaturalSize = { width: image.naturalWidth, height: image.naturalHeight };
+    }
+  }
+
+  isViewerPortrait(): boolean {
+    return this.getViewerOrientation() === "portrait";
+  }
+
+  isViewerLandscape(): boolean {
+    return this.getViewerOrientation() === "landscape";
+  }
+
+  isViewerSquare(): boolean {
+    return this.getViewerOrientation() === "square";
+  }
+
   setZoom(value: number) {
     this.viewerZoom = Math.min(4, Math.max(1, Number(value.toFixed(2))));
     if (this.viewerZoom === 1) {
@@ -711,7 +746,7 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
 
   viewerTransform() {
     return {
-      transform: `translate(${this.viewerPan.x}px, ${this.viewerPan.y}px) scale(${this.viewerZoom})`
+      transform: `translate(${this.viewerPan.x}px, ${this.viewerPan.y}px) scale(${this.viewerZoom}) rotate(${this.viewerRotation}deg)`
     };
   }
 
@@ -1081,6 +1116,35 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
     const lon = Number((gps as Record<string, unknown>)["lon"]);
     if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
     return { lat, lon };
+  }
+
+  private resetViewState() {
+    this.resetZoom();
+    this.resetRotation();
+    this.viewerNaturalSize = null;
+  }
+
+  private getViewerOrientation(): "portrait" | "landscape" | "square" {
+    const current = this.activePhoto;
+    if (!current) return "landscape";
+    const dimensions = this.getViewerDimensions(current);
+    if (!dimensions) return "landscape";
+    const ratio = dimensions.width / dimensions.height;
+    if (ratio < 0.92) return "portrait";
+    if (ratio > 1.08) return "landscape";
+    return "square";
+  }
+
+  private getViewerDimensions(photo: PhotoDto): { width: number; height: number } | null {
+    const width = Number(photo.width);
+    const height = Number(photo.height);
+    if (Number.isFinite(width) && Number.isFinite(height) && width > 0 && height > 0) {
+      return { width, height };
+    }
+    if (this.viewerNaturalSize && this.viewerNaturalSize.width > 0 && this.viewerNaturalSize.height > 0) {
+      return this.viewerNaturalSize;
+    }
+    return null;
   }
 
   private ensureThumbnail(photo: PhotoDto) {

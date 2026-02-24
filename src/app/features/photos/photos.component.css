@@ -459,6 +459,26 @@
   grid-template-columns: minmax(0, 1fr) auto;
 }
 
+.viewer.photo-landscape {
+  width: min(97vw, 1360px);
+}
+
+.viewer.photo-square {
+  width: min(92vw, 1180px);
+}
+
+.viewer.photo-portrait {
+  width: min(82vw, 980px);
+}
+
+.viewer.with-sidebar.photo-square {
+  width: min(96vw, 1300px);
+}
+
+.viewer.with-sidebar.photo-portrait {
+  width: min(96vw, 1220px);
+}
+
 .viewer-main {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
@@ -499,8 +519,10 @@
 
 .viewer-toolbar .viewer-center {
   justify-self: center;
-  display: inline-flex;
+  display: flex;
   align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
   gap: 10px;
   color: var(--text);
   background: var(--surface-2);
@@ -522,6 +544,11 @@
 
 .viewer-toolbar .btn {
   padding-inline: 14px;
+}
+
+.viewer-rotate-btn {
+  min-width: 40px;
+  text-align: center;
 }
 
 .viewer-stage {

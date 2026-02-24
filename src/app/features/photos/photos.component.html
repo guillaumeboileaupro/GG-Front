@@ -232,7 +232,14 @@
   />
 
   <div class="modal-backdrop" *ngIf="viewerOpen" (click)="closeViewer()">
-    <div class="viewer" (click)="$event.stopPropagation()">
+    <div
+      class="viewer"
+      [class.with-sidebar]="viewerInfoOpen"
+      [class.photo-portrait]="isViewerPortrait()"
+      [class.photo-landscape]="isViewerLandscape()"
+      [class.photo-square]="isViewerSquare()"
+      (click)="$event.stopPropagation()"
+    >
       <div class="viewer-main">
         <div class="viewer-toolbar">
           <div class="viewer-left">
@@ -243,6 +250,21 @@
             <button class="btn ghost" (click)="zoomOut()">-</button>
             <span>{{ viewerZoom.toFixed(2) }}x</span>
             <button class="btn ghost" (click)="zoomIn()">+</button>
+            <button class="btn ghost viewer-rotate-btn" type="button" [title]="i18n.t('photos.viewer.rotateLeft')" (click)="rotateLeft()">
+              ↺
+            </button>
+            <button class="btn ghost viewer-rotate-btn" type="button" [title]="i18n.t('photos.viewer.rotateRight')" (click)="rotateRight()">
+              ↻
+            </button>
+            <button
+              class="btn ghost viewer-rotate-btn"
+              type="button"
+              [title]="i18n.t('common.reset')"
+              [disabled]="viewerRotation === 0"
+              (click)="resetRotation()"
+            >
+              0°
+            </button>
           </div>
           <div class="viewer-right">
             <button class="btn ghost" (click)="toggleViewerInfo()">{{ i18n.t("photos.viewer.details") }}</button>
@@ -263,6 +285,7 @@
               [src]="fullUrl"
               [alt]="activePhoto ? activePhoto.id : ''"
               [ngStyle]="viewerTransform()"
+              (load)="onViewerImageLoad($event)"
               draggable="false"
             />
             <ng-template #viewerPlaceholder>
