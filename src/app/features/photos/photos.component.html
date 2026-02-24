@@ -317,6 +317,10 @@
               <input type="number" step="0.000001" [(ngModel)]="editLng" />
             </label>
           </div>
+          <label class="field">
+            <span>{{ i18n.t("photos.info.keywordsHelp") }}</span>
+            <textarea rows="2" [(ngModel)]="editManualKeywords" [placeholder]="i18n.t('photos.info.keywordsPlaceholder')"></textarea>
+          </label>
           <div class="edit-actions">
             <button class="btn ghost" type="button" (click)="useCurrentLocation()">{{ i18n.t("photos.info.myPosition") }}</button>
             <button class="btn ghost" type="button" (click)="clearLocation()">{{ i18n.t("common.remove") }}</button>
@@ -325,14 +329,6 @@
             </button>
           </div>
           <div class="muted" *ngIf="editStatus">{{ editStatus }}</div>
-        </div>
-
-        <div class="info-section">
-          <div class="section-title">{{ i18n.t("photos.info.keywords") }}</div>
-          <label class="field">
-            <span>{{ i18n.t("photos.info.keywordsHelp") }}</span>
-            <textarea rows="2" [(ngModel)]="editManualKeywords" [placeholder]="i18n.t('photos.info.keywordsPlaceholder')"></textarea>
-          </label>
         </div>
 
         <div class="info-section">
