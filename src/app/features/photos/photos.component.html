@@ -131,20 +131,22 @@
               >
                 {{ photo.isFavorite ? "★" : "☆" }}
               </button>
-              <button
-                class="btn menu-btn"
-                [attr.title]="i18n.t('common.actions')"
-                (click)="menuOpenId = menuOpenId === photo.id ? null : photo.id; $event.stopPropagation()"
-              >
-                ⋮
-              </button>
+              <div class="tile-menu-shell" (click)="$event.stopPropagation()">
+                <ui-menu [open]="menuOpenId === photo.id" class="tile-menu" (dismiss)="menuOpenId = null">
+                  <ui-menu-item (select)="download(photo)">{{ i18n.t("common.download") }}</ui-menu-item>
+                  <ui-menu-item (select)="openMoveDialog([photo.id])">{{ i18n.t("photos.action.moveToDrive") }}</ui-menu-item>
+                  <ui-menu-item (select)="openInDrive(photo)">{{ i18n.t("photos.action.openInDrive") }}</ui-menu-item>
+                  <ui-menu-item (select)="openDeleteDialog([photo.id])">{{ i18n.t("common.delete") }}</ui-menu-item>
+                </ui-menu>
+                <button
+                  class="btn menu-btn"
+                  [attr.title]="i18n.t('common.actions')"
+                  (click)="menuOpenId = menuOpenId === photo.id ? null : photo.id"
+                >
+                  ⋮
+                </button>
+              </div>
             </div>
-            <ui-menu [open]="menuOpenId === photo.id" class="tile-menu" (dismiss)="menuOpenId = null">
-              <ui-menu-item (select)="download(photo)">{{ i18n.t("common.download") }}</ui-menu-item>
-              <ui-menu-item (select)="openMoveDialog([photo.id])">{{ i18n.t("photos.action.moveToDrive") }}</ui-menu-item>
-              <ui-menu-item (select)="openInDrive(photo)">{{ i18n.t("photos.action.openInDrive") }}</ui-menu-item>
-              <ui-menu-item (select)="openDeleteDialog([photo.id])">{{ i18n.t("common.delete") }}</ui-menu-item>
-            </ui-menu>
           </div>
         </div>
       </article>

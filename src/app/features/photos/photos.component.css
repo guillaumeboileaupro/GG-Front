@@ -372,6 +372,7 @@
 .tile-buttons {
   display: inline-flex;
   gap: 4px;
+  align-items: flex-start;
 }
 
 .menu-btn,
@@ -388,8 +389,11 @@
   font-size: 12px;
 }
 
-.tile-menu {
+.tile-menu-shell {
   position: relative;
+}
+
+.tile-menu {
   right: 0;
 }
 
