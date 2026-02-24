@@ -268,9 +268,10 @@
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 12px;
-  overflow: hidden;
+  overflow: visible;
   cursor: pointer;
   position: relative;
+  z-index: 0;
   transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 
@@ -284,10 +285,18 @@
   box-shadow: 0 0 0 2px var(--accent-soft);
 }
 
+.tile:hover,
+.tile.selected,
+.tile.menu-open {
+  z-index: 3;
+}
+
 .thumb {
   position: relative;
   width: 100%;
   aspect-ratio: 1 / 1;
+  border-radius: inherit;
+  overflow: hidden;
   background: var(--surface-2);
   display: grid;
   place-items: center;
@@ -346,6 +355,7 @@
   justify-content: space-between;
   padding: 6px;
   opacity: 0;
+  z-index: 4;
   transition: opacity 0.2s ease;
 }
 
@@ -379,6 +389,7 @@
 }
 
 .tile-menu {
+  position: relative;
   right: 0;
 }
 

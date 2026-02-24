@@ -103,6 +103,7 @@
       <article
         class="tile"
         [class.selected]="selected.has(photo.id)"
+        [class.menu-open]="menuOpenId === photo.id"
         (click)="onTileClick(photo, $event)"
       >
         <div class="thumb">
