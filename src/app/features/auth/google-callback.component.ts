@@ -10,6 +10,7 @@ export class GoogleCallbackComponent implements OnInit {
   constructor(private route: ActivatedRoute, private router: Router) {}
 
   ngOnInit(): void {
+    const provider = (this.route.snapshot.queryParamMap.get("provider") || "google").toLowerCase();
     const googleState = (this.route.snapshot.queryParamMap.get("google") || "").toLowerCase();
     const statusFromGoogle = googleState === "connected" ? "ok" : googleState === "error" ? "error" : "";
     const status = statusFromGoogle || this.route.snapshot.queryParamMap.get("status") || "error";
@@ -18,7 +19,7 @@ export class GoogleCallbackComponent implements OnInit {
     const description = this.route.snapshot.queryParamMap.get("description") || "";
     if (window.opener) {
       try {
-        window.opener.postMessage({ type: "google-oauth", status, source, reason, description }, window.location.origin);
+        window.opener.postMessage({ type: "google-oauth", provider, status, source, reason, description }, window.location.origin);
       } catch {
         // noop
       }
@@ -31,6 +32,18 @@ export class GoogleCallbackComponent implements OnInit {
     }
     if (source === "contacts") {
       this.router.navigateByUrl("/contacts");
+      return;
+    }
+    if (source === "cv") {
+      const params = new URLSearchParams();
+      if (status === "ok") {
+        params.set("linkedin", "connected");
+      } else {
+        params.set("linkedin", "error");
+        if (reason) params.set("reason", reason);
+        if (description) params.set("description", description);
+      }
+      this.router.navigateByUrl(`/app/cv?${params.toString()}`);
       return;
     }
     const query = new URLSearchParams();

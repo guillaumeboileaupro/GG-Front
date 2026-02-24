@@ -2,7 +2,7 @@ import { CvEducationDto, CvExperienceDto, CvPublicationDto, CvSkillDto } from "p
 
 /**
  * CV data-source policy:
- * - LinkedIn and ResearchGate are links only (no automated scraping in production).
+ * - LinkedIn and ResearchGate URL analysis is best-effort server-side on public data.
  * - Guided/manual import parses only user-provided files/text.
  * - Official/public APIs (GitHub, ORCID, HAL) can be used for automated enrichment.
  */

@@ -12,53 +12,56 @@ export type PublicCvProfileWithLogos = Omit<PublicCvProfileDto, "education" | "e
 
 export const PUBLIC_CV_PROFILE_FR: PublicCvProfileWithLogos = {
   fullName: "Guillaume Boileau",
-  professionalTitle: "Ingénieur de recherche - Données et systèmes logiciels",
-  subtitle: "Observatoire de la Cote d'Azur - Nice, France",
+  professionalTitle: "Astrophysicien et developpeur logiciel",
+  subtitle: "France",
   orcidId: "0000-0002-3576-6968",
   pdfUrl: "/assets/cv/Guillaume-Boileau-CV.pdf",
-  contacts: [],
+  contacts: [
+    { label: "ORCID", href: "https://orcid.org/0000-0002-3576-6968", icon: "badge" },
+    { label: "GitHub", href: "https://github.com/GuillaumeBoileau", icon: "code" },
+    { label: "theses.fr", href: "https://www.theses.fr/258446889", icon: "school" },
+    { label: "Wikidata", href: "https://www.wikidata.org/wiki/Q121600235", icon: "public" },
+    { label: "Universite Cote d'Azur", href: "https://univ-cotedazur.fr/guillaume-boileau", icon: "school" },
+    { label: "NASA ADS", href: "https://ui.adsabs.harvard.edu/search/q=author:%22Boileau%2C%20Guillaume%22", icon: "science" },
+    { label: "InspireHEP", href: "https://inspirehep.net/authors?q=Guillaume%20Boileau", icon: "science" },
+    { label: "arXiv", href: "https://arxiv.org/search/?query=Guillaume+Boileau&searchtype=author", icon: "article" },
+    { label: "LISA Mission", href: "https://www.lisamission.org/guillaume-boileau-2021-observations-cosmologiques-par-lisa-limitations-dues-au-bruit-et-aux-signaux-astrophysiques/", icon: "satellite_alt" }
+  ],
   education: [
     {
-      dateLabel: "2018 - 2021",
-      title: "Doctorat en informatique",
-      institution: "Universite Cote d'Azur",
+      dateLabel: "2019 - 2021",
+      title: "Doctorat en Astrophysique",
+      institution: "Universite Cote d'Azur – Artemis UMR 7250",
       location: "Nice, France",
-      summary: "Recherche doctorale sur les systèmes distribués assistés par l'IA.",
-      logoKey: "uca"
-    },
-    {
-      dateLabel: "2016 - 2018",
-      title: "Master en ingénierie des données",
-      institution: "Universite Cote d'Azur",
-      location: "Nice, France",
-      summary: "Parcours avancé en modélisation des données, apprentissage automatique et architecture logicielle.",
+      summary: "Observations cosmologiques par LISA : limitations dues au bruit et aux signaux astrophysiques. Soutenu le 28 septembre 2021.",
       logoKey: "uca"
     }
   ],
   experience: [
     {
-      dateLabel: "2022 - Présent",
-      title: "Ingénieur de recherche",
+      dateLabel: "2023 - Present",
+      title: "Postdoctoral Researcher",
       institution: "Observatoire de la Cote d'Azur",
       location: "Nice, France",
-      summary: "Conception et exploitation de services de données scientifiques en production.",
-      bullets: [
-        "Développement de plateformes web sécurisées pour la collaboration scientifique.",
-        "Maintenance de pipelines de données pour l'analyse et la publication.",
-        "Contribution à l'observabilité, à la qualité et aux processus de livraison."
-      ],
+      summary: "Research on gravitational waves, stochastic background detection, and cosmological constraints.",
+      bullets: ["LISA mission data analysis", "Astrophysical noise modelling", "MCMC methods for cosmology"],
       logoKey: "oca"
     },
     {
-      dateLabel: "2021 - 2022",
-      title: "Ingénieur logiciel",
-      institution: "Collaborations R&D académiques et privées",
-      location: "France",
-      bullets: [
-        "Développement d'API backend et de tableaux de bord frontend orientés données.",
-        "Migration d'outils legacy vers des architectures web modernes."
-      ],
+      dateLabel: "2021 - 2023",
+      title: "Postdoctoral Researcher",
+      institution: "Universiteit Antwerpen",
+      location: "Antwerp, Belgium",
+      bullets: ["Gravitational-wave cosmology", "Data modelling and inference pipelines"],
       logoKey: "rnd"
+    },
+    {
+      dateLabel: "2019 - 2021",
+      title: "PhD Candidate",
+      institution: "Observatoire de la Cote d'Azur (Artemis UMR 7250)",
+      location: "Nice, France",
+      bullets: ["Primordial stochastic background studies", "LISA mission methods and limitations"],
+      logoKey: "oca"
     }
   ],
   skillGroups: [
@@ -73,6 +76,20 @@ export const PUBLIC_CV_PROFILE_FR: PublicCvProfileWithLogos = {
     {
       title: "Outils",
       items: ["Angular", "NestJS", "Docker", "Git", "MongoDB"]
+    },
+    {
+      title: "Sujets de recherche",
+      items: [
+        "Ondes gravitationnelles",
+        "Mission LISA",
+        "Fond stochastique d'ondes gravitationnelles (SGWB)",
+        "Cordes cosmiques",
+        "Transitions de phase cosmologiques",
+        "Einstein Telescope",
+        "Corrélations de bruit",
+        "Inférence bayésienne",
+        "MCMC"
+      ]
     }
   ],
   activities: [
@@ -89,53 +106,56 @@ export const PUBLIC_CV_PROFILE_FR: PublicCvProfileWithLogos = {
 
 export const PUBLIC_CV_PROFILE_EN: PublicCvProfileWithLogos = {
   fullName: "Guillaume Boileau",
-  professionalTitle: "Research Engineer - Data and Software Systems",
-  subtitle: "Observatoire de la Cote d'Azur - Nice, France",
+  professionalTitle: "Astrophysicist and Software Developer",
+  subtitle: "France",
   orcidId: "0000-0002-3576-6968",
   pdfUrl: "/assets/cv/Guillaume-Boileau-CV.pdf",
-  contacts: [],
+  contacts: [
+    { label: "ORCID", href: "https://orcid.org/0000-0002-3576-6968", icon: "badge" },
+    { label: "GitHub", href: "https://github.com/GuillaumeBoileau", icon: "code" },
+    { label: "theses.fr", href: "https://www.theses.fr/258446889", icon: "school" },
+    { label: "Wikidata", href: "https://www.wikidata.org/wiki/Q121600235", icon: "public" },
+    { label: "Universite Cote d'Azur", href: "https://univ-cotedazur.fr/guillaume-boileau", icon: "school" },
+    { label: "NASA ADS", href: "https://ui.adsabs.harvard.edu/search/q=author:%22Boileau%2C%20Guillaume%22", icon: "science" },
+    { label: "InspireHEP", href: "https://inspirehep.net/authors?q=Guillaume%20Boileau", icon: "science" },
+    { label: "arXiv", href: "https://arxiv.org/search/?query=Guillaume+Boileau&searchtype=author", icon: "article" },
+    { label: "LISA Mission", href: "https://www.lisamission.org/guillaume-boileau-2021-observations-cosmologiques-par-lisa-limitations-dues-au-bruit-et-aux-signaux-astrophysiques/", icon: "satellite_alt" }
+  ],
   education: [
     {
-      dateLabel: "2018 - 2021",
-      title: "PhD in Computer Science",
-      institution: "Universite Cote d'Azur",
+      dateLabel: "2019 - 2021",
+      title: "PhD in Astrophysics",
+      institution: "Universite Cote d'Azur – Artemis UMR 7250",
       location: "Nice, France",
-      summary: "Doctoral research on AI-assisted systems and distributed processing.",
-      logoKey: "uca"
-    },
-    {
-      dateLabel: "2016 - 2018",
-      title: "MSc in Data Engineering",
-      institution: "Universite Cote d'Azur",
-      location: "Nice, France",
-      summary: "Advanced coursework in data modeling, machine learning, and software architecture.",
+      summary: "Cosmological observations with LISA: limitations from noise and astrophysical signals. Defended September 28, 2021.",
       logoKey: "uca"
     }
   ],
   experience: [
     {
-      dateLabel: "2022 - Present",
-      title: "Research Engineer",
+      dateLabel: "2023 - Present",
+      title: "Postdoctoral Researcher",
       institution: "Observatoire de la Cote d'Azur",
       location: "Nice, France",
-      summary: "Design and delivery of scientific data services in production.",
-      bullets: [
-        "Developed secure web platforms for research collaboration.",
-        "Maintained data pipelines for analysis and publication workflows.",
-        "Contributed to system observability, quality, and release processes."
-      ],
+      summary: "Research on gravitational waves, stochastic background detection, and cosmological constraints.",
+      bullets: ["LISA mission data analysis", "Astrophysical noise modelling", "MCMC methods for cosmology"],
       logoKey: "oca"
     },
     {
-      dateLabel: "2021 - 2022",
-      title: "Software Engineer",
-      institution: "Academic and private R&D collaborations",
-      location: "France",
-      bullets: [
-        "Built backend APIs and frontend dashboards for data-driven products.",
-        "Supported migration of legacy tools to modern web architectures."
-      ],
+      dateLabel: "2021 - 2023",
+      title: "Postdoctoral Researcher",
+      institution: "Universiteit Antwerpen",
+      location: "Antwerp, Belgium",
+      bullets: ["Gravitational-wave cosmology", "Data modelling and inference pipelines"],
       logoKey: "rnd"
+    },
+    {
+      dateLabel: "2019 - 2021",
+      title: "PhD Candidate",
+      institution: "Observatoire de la Cote d'Azur (Artemis UMR 7250)",
+      location: "Nice, France",
+      bullets: ["Primordial stochastic background studies", "LISA mission methods and limitations"],
+      logoKey: "oca"
     }
   ],
   skillGroups: [
@@ -150,6 +170,20 @@ export const PUBLIC_CV_PROFILE_EN: PublicCvProfileWithLogos = {
     {
       title: "Tools",
       items: ["Angular", "NestJS", "Docker", "Git", "MongoDB"]
+    },
+    {
+      title: "Research topics",
+      items: [
+        "Gravitational Waves",
+        "LISA Mission",
+        "Stochastic Gravitational Wave Background (SGWB)",
+        "Cosmic Strings",
+        "Cosmological Phase Transitions",
+        "Einstein Telescope",
+        "Noise Correlations",
+        "Bayesian Inference",
+        "MCMC"
+      ]
     }
   ],
   activities: [

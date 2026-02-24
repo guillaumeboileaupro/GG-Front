@@ -33,6 +33,7 @@ const createEmptyProfile = (): CvProfileDto => ({
     title: "",
     location: "",
     summary: "",
+    photoUrl: undefined,
     email: undefined,
     phone: undefined,
     links: {}
@@ -64,6 +65,7 @@ const createExampleProfile = (locale: "fr" | "en"): CvProfileDto => {
       summary: isEn
         ? "Research engineer focused on data systems and software delivery."
         : "Ingénieur de recherche orienté systèmes de données et qualité logicielle.",
+      photoUrl: undefined,
       links: {
         github: "https://github.com/GuillaumeBoileau",
         linkedin: "https://www.linkedin.com/in/guillaume-boileau"
@@ -246,6 +248,8 @@ export class AdminCvImportPageComponent implements OnInit {
 
   validateProfile(): void {
     this.clearFeedback();
+    this.ensureIdentityDefaults();
+    this.syncJsonFromProfile();
     this.busy = true;
     this.api.validateCvHelperProfile(this.profile).subscribe({
       next: (resp) => {
@@ -270,6 +274,8 @@ export class AdminCvImportPageComponent implements OnInit {
 
   saveProfile(): void {
     this.clearFeedback();
+    this.ensureIdentityDefaults();
+    this.syncJsonFromProfile();
     this.busy = true;
     this.api.validateCvHelperProfile(this.profile).subscribe({
       next: (validation) => {
@@ -530,6 +536,7 @@ export class AdminCvImportPageComponent implements OnInit {
       warnings: resp.warnings || []
     };
 
+    this.ensureIdentityDefaults();
     this.syncJsonFromProfile();
   }
 
@@ -574,6 +581,7 @@ export class AdminCvImportPageComponent implements OnInit {
       warnings: preview.warnings || []
     };
 
+    this.ensureIdentityDefaults();
     this.syncJsonFromProfile();
   }
 
@@ -611,6 +619,7 @@ export class AdminCvImportPageComponent implements OnInit {
       warnings: preview.warnings || []
     };
 
+    this.ensureIdentityDefaults();
     this.syncJsonFromProfile();
   }
 
@@ -723,6 +732,102 @@ export class AdminCvImportPageComponent implements OnInit {
 
   syncJsonFromProfile(): void {
     this.profileJson = JSON.stringify(this.profile, null, 2);
+  }
+
+  private ensureIdentityDefaults(): void {
+    const identity = this.profile.identity;
+
+    if (!identity.fullName?.trim()) {
+      identity.fullName = this.inferNameFromLinks();
+    }
+    if (!identity.title?.trim()) {
+      identity.title = this.inferTitleFromData();
+    }
+    if (!identity.summary?.trim()) {
+      identity.summary = this.inferSummaryFromData();
+    }
+  }
+
+  private inferNameFromLinks(): string {
+    const linkedin = this.extractNameFromProfileUrl(this.profile.identity.links?.linkedin);
+    if (linkedin) return linkedin;
+    const researchGate = this.extractNameFromProfileUrl(this.profile.identity.links?.researchgate);
+    if (researchGate) return researchGate;
+    return this.i18n.getLocale() === "en" ? "CV profile" : "Profil CV";
+  }
+
+  private inferTitleFromData(): string {
+    const firstRole = (this.profile.experience?.[0]?.role || "").trim();
+    if (firstRole) return firstRole;
+    const firstDegree = (this.profile.education?.[0]?.degree || "").trim();
+    if (firstDegree) return firstDegree;
+    return this.i18n.getLocale() === "en" ? "Professional profile" : "Profil professionnel";
+  }
+
+  private inferSummaryFromData(): string {
+    const parts: string[] = [];
+    const title = (this.profile.identity.title || "").trim();
+    const location = (this.profile.identity.location || "").trim();
+    const firstExperience = this.profile.experience?.[0];
+    const firstPublication = (this.profile.publications || [])[0];
+
+    if (title) parts.push(title);
+    if (location) parts.push(location);
+
+    if (firstExperience) {
+      const role = (firstExperience.role || "").trim();
+      const company = (firstExperience.company || "").trim();
+      if (role && company) parts.push(`${role} @ ${company}`);
+      else if (role) parts.push(role);
+    }
+
+    if (firstPublication?.title?.trim()) {
+      parts.push(firstPublication.title.trim());
+    }
+
+    const summary = parts.filter(Boolean).join(" - ").trim();
+    if (summary) return summary;
+    return this.i18n.getLocale() === "en"
+      ? "Imported profile data from selected sources."
+      : "Donnees de profil importees depuis les sources selectionnees.";
+  }
+
+  private extractNameFromProfileUrl(url?: string): string {
+    const raw = (url || "").trim();
+    if (!raw) return "";
+    try {
+      const parsed = new URL(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`);
+      const segments = parsed.pathname
+        .split("/")
+        .map((segment) => segment.trim())
+        .filter(Boolean);
+      if (!segments.length) return "";
+
+      let slug = segments[segments.length - 1];
+      const inIndex = segments.findIndex((segment) => segment.toLowerCase() === "in");
+      if (inIndex >= 0 && segments[inIndex + 1]) slug = segments[inIndex + 1];
+      const profileIndex = segments.findIndex((segment) => segment.toLowerCase() === "profile");
+      if (profileIndex >= 0 && segments[profileIndex + 1]) slug = segments[profileIndex + 1];
+
+      slug = decodeURIComponent(slug)
+        .replace(/\.[a-z0-9]+$/i, "")
+        .replace(/[_-]+/g, " ")
+        .replace(/\d+/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+
+      if (!slug) return "";
+      const words = slug
+        .split(" ")
+        .map((word) => word.replace(/[^A-Za-zÀ-ÖØ-öø-ÿ'.-]/g, ""))
+        .filter((word) => word.length > 1)
+        .slice(0, 3);
+
+      if (words.length < 2) return "";
+      return words.map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()).join(" ");
+    } catch {
+      return "";
+    }
   }
 
   private downloadBlob(blob: Blob, fileName: string): void {

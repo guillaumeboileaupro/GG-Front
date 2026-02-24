@@ -1,7 +1,7 @@
 import { CommonModule } from "@angular/common";
 import { AfterViewInit, Component, OnDestroy, OnInit } from "@angular/core";
 import { RouterLink } from "@angular/router";
-import { PublicCvContactLinkDto } from "personal-cloud-shared";
+import { CvDto, PublicCvContactLinkDto } from "personal-cloud-shared";
 import {
   ApiService,
   CvProfileDto,
@@ -15,7 +15,6 @@ import { copyToClipboard } from "../../core/utils/clipboard.util";
 import { I18nService } from "../../core/utils/i18n.service";
 import { Subscription } from "rxjs";
 import { CvPdfDocument, CvPdfSection, downloadCvPdfDocument } from "./cv-pdf.util";
-import { CV_PUBLIC_LOGO_REGISTRY, CvPublicLogoKey } from "./public-cv-logos.registry";
 import { getPublicCvProfileFallback, PublicCvProfileWithLogos, PublicCvTimelineEntryWithLogo } from "./public-cv-site.data";
 
 type NavSectionId =
@@ -39,6 +38,13 @@ type CvPublicContactConfig = {
   githubUrl?: string;
   halUrl?: string;
   thesesUrl?: string;
+  wikidataUrl?: string;
+  universityProfileUrl?: string;
+  lisaThesisUrl?: string;
+  nasaAdsUrl?: string;
+  inspireHepUrl?: string;
+  googleScholarUrl?: string;
+  arxivUrl?: string;
 };
 
 type ProjectItem = {
@@ -59,6 +65,7 @@ type ProjectItem = {
 export class PublicCvSiteComponent implements OnInit, AfterViewInit, OnDestroy {
   profile: PublicCvProfileWithLogos = getPublicCvProfileFallback("fr");
   helperProfile: CvProfileDto | null = null;
+  latestCv: CvDto | null = null;
   activeSection: NavSectionId = "section-header";
   cvPublicContactConfig: CvPublicContactConfig = {};
 
@@ -108,6 +115,7 @@ export class PublicCvSiteComponent implements OnInit, AfterViewInit, OnDestroy {
       this.refreshSectionObserver();
     });
     this.loadPublicHelperProfile();
+    this.loadLatestPublicCv();
     this.updateCvPublicContactConfig();
     this.loadPublicContact();
     this.loadGithub();
@@ -124,16 +132,6 @@ export class PublicCvSiteComponent implements OnInit, AfterViewInit, OnDestroy {
     this.localeSubscription?.unsubscribe();
     this.sectionObserver?.disconnect();
     this.sectionRatios.clear();
-  }
-
-  get initials(): string {
-    return this.profile.fullName
-      .split(" ")
-      .map((part) => part.trim()[0])
-      .filter(Boolean)
-      .slice(0, 2)
-      .join("")
-      .toUpperCase();
   }
 
   get contactLinks(): PublicCvContactLinkDto[] {
@@ -167,6 +165,13 @@ export class PublicCvSiteComponent implements OnInit, AfterViewInit, OnDestroy {
     pushLink(this.i18n.t("cv.site.link.orcid"), cfg.orcidUrl, "badge");
     pushLink(this.i18n.t("cv.site.link.hal"), cfg.halUrl, "science");
     pushLink(this.i18n.t("cv.site.link.theses"), cfg.thesesUrl, "school");
+    pushLink("Wikidata", cfg.wikidataUrl, "public");
+    pushLink("Universite Cote d'Azur", cfg.universityProfileUrl, "school");
+    pushLink("LISA Mission", cfg.lisaThesisUrl, "satellite_alt");
+    pushLink("NASA ADS", cfg.nasaAdsUrl, "science");
+    pushLink("InspireHEP", cfg.inspireHepUrl, "science");
+    pushLink("Google Scholar", cfg.googleScholarUrl, "article");
+    pushLink("arXiv", cfg.arxivUrl, "article");
 
     for (const link of this.profile.contacts) {
       pushRawLink(link);
@@ -323,26 +328,7 @@ export class PublicCvSiteComponent implements OnInit, AfterViewInit, OnDestroy {
   resolveTimelineLogoUrl(item: PublicCvTimelineEntryWithLogo): string {
     const logoUrl = (item.logoUrl || "").trim();
     if (logoUrl) return logoUrl;
-
-    const explicitKey = (item.logoKey || "").trim() as CvPublicLogoKey;
-    if (explicitKey && CV_PUBLIC_LOGO_REGISTRY[explicitKey]) {
-      return CV_PUBLIC_LOGO_REGISTRY[explicitKey];
-    }
-
-    const inferredKey = this.inferLogoKey(item.institution || "");
-    return inferredKey ? CV_PUBLIC_LOGO_REGISTRY[inferredKey] || "" : "";
-  }
-
-  logoInitials(value?: string): string {
-    const cleaned = (value || "").trim();
-    if (!cleaned) return "CV";
-    return cleaned
-      .split(/[\s\-_]+/)
-      .map((part) => part[0])
-      .filter(Boolean)
-      .slice(0, 2)
-      .join("")
-      .toUpperCase();
+    return "";
   }
 
   async copyLink(url: string): Promise<void> {
@@ -461,11 +447,26 @@ export class PublicCvSiteComponent implements OnInit, AfterViewInit, OnDestroy {
         }
         this.helperProfile = response.profile;
         this.profile = this.mapHelperProfileToSiteProfile(response.profile);
+        this.applyLatestCvOverlay();
         this.updateCvPublicContactConfig();
         this.refreshSectionObserver();
       },
       error: () => {
         this.helperProfile = null;
+      }
+    });
+  }
+
+  private loadLatestPublicCv(): void {
+    this.api.getLatestPublicCv().subscribe({
+      next: (cv) => {
+        this.latestCv = cv;
+        this.applyLatestCvOverlay();
+        this.updateCvPublicContactConfig();
+        this.refreshSectionObserver();
+      },
+      error: () => {
+        this.latestCv = null;
       }
     });
   }
@@ -488,6 +489,10 @@ export class PublicCvSiteComponent implements OnInit, AfterViewInit, OnDestroy {
     this.api.getCvGithubData().subscribe({
       next: (response) => {
         this.githubData = response;
+        const githubAvatar = (response.profile?.avatarUrl || "").trim();
+        if (githubAvatar && !this.profile.profileImageUrl) {
+          this.profile = { ...this.profile, profileImageUrl: githubAvatar };
+        }
         this.githubLoading = false;
         this.updateCvPublicContactConfig();
         this.refreshSectionObserver();
@@ -550,27 +555,33 @@ export class PublicCvSiteComponent implements OnInit, AfterViewInit, OnDestroy {
     const helperLinks = this.helperProfile?.identity?.links || {};
     const helperContactEmail = this.helperProfile?.contact?.publicEmail || this.helperProfile?.identity?.email || "";
     const cv = this.contactInfo?.cv;
-    const email = this.normalizeEmail(helperContactEmail || cv?.email || this.contactInfo?.email || "");
+    const liveCvLinks = (this.latestCv?.links || {}) as Record<string, string | undefined>;
+    const email = this.normalizeEmail(
+      helperContactEmail || liveCvLinks["email"] || cv?.email || this.contactInfo?.email || ""
+    );
     const linkedinUrl = this.normalizeUrl(
-      helperLinks.linkedin ||
+      liveCvLinks["linkedinUrl"] ||
       cv?.linkedinUrl ||
         this.contactInfo?.linkedin ||
         this.halData?.links?.linkedinUrl ||
         this.githubData?.links?.linkedinUrl ||
         this.thesisData?.links?.linkedinUrl ||
+        helperLinks.linkedin ||
         ""
     );
     const researchGateUrl = this.normalizeUrl(
-      helperLinks.researchgate ||
+      liveCvLinks["researchGateUrl"] ||
       cv?.researchGateUrl ||
         this.contactInfo?.researchGate ||
         this.halData?.links?.researchGateUrl ||
         this.githubData?.links?.researchGateUrl ||
         this.thesisData?.links?.researchGateUrl ||
+        helperLinks.researchgate ||
         ""
     );
     const orcidUrl = this.normalizeOrcidUrl(
-      helperLinks.orcid ||
+      liveCvLinks["orcidUrl"] ||
+      liveCvLinks["orcidId"] ||
       cv?.orcidUrl ||
         cv?.orcidId ||
         this.contactInfo?.orcidUrl ||
@@ -578,16 +589,72 @@ export class PublicCvSiteComponent implements OnInit, AfterViewInit, OnDestroy {
         this.halData?.links?.orcidUrl ||
         this.githubData?.links?.orcidUrl ||
         this.thesisData?.links?.orcidUrl ||
+        helperLinks.orcid ||
         ""
     );
     const githubUrl = this.normalizeGithubUrl(
-      helperLinks.github ||
+      liveCvLinks["githubUrl"] ||
       cv?.githubUrl ||
         this.contactInfo?.github ||
         this.halData?.links?.githubUrl ||
         this.githubData?.links?.githubUrl ||
         this.thesisData?.links?.githubUrl ||
+        helperLinks.github ||
         ""
+    );
+    const halUrl = this.normalizeUrl(
+      this.halData?.links?.halUrl ||
+      this.githubData?.links?.halUrl ||
+      this.thesisData?.links?.halUrl ||
+      ""
+    );
+    const thesesUrl = this.normalizeUrl(
+      this.thesisData?.links?.thesesUrl ||
+      this.halData?.links?.thesesUrl ||
+      this.githubData?.links?.thesesUrl ||
+      ""
+    );
+    const wikidataUrl = this.normalizeUrl(
+      this.halData?.links?.wikidataUrl ||
+      this.githubData?.links?.wikidataUrl ||
+      this.thesisData?.links?.wikidataUrl ||
+      ""
+    );
+    const universityProfileUrl = this.normalizeUrl(
+      this.halData?.links?.universityProfileUrl ||
+      this.githubData?.links?.universityProfileUrl ||
+      this.thesisData?.links?.universityProfileUrl ||
+      ""
+    );
+    const lisaThesisUrl = this.normalizeUrl(
+      this.halData?.links?.lisaThesisUrl ||
+      this.githubData?.links?.lisaThesisUrl ||
+      this.thesisData?.links?.lisaThesisUrl ||
+      ""
+    );
+    const nasaAdsUrl = this.normalizeUrl(
+      this.halData?.links?.nasaAdsUrl ||
+      this.githubData?.links?.nasaAdsUrl ||
+      this.thesisData?.links?.nasaAdsUrl ||
+      ""
+    );
+    const inspireHepUrl = this.normalizeUrl(
+      this.halData?.links?.inspireHepUrl ||
+      this.githubData?.links?.inspireHepUrl ||
+      this.thesisData?.links?.inspireHepUrl ||
+      ""
+    );
+    const googleScholarUrl = this.normalizeUrl(
+      this.halData?.links?.googleScholarUrl ||
+      this.githubData?.links?.googleScholarUrl ||
+      this.thesisData?.links?.googleScholarUrl ||
+      ""
+    );
+    const arxivUrl = this.normalizeUrl(
+      this.halData?.links?.arxivUrl ||
+      this.githubData?.links?.arxivUrl ||
+      this.thesisData?.links?.arxivUrl ||
+      ""
     );
 
     this.cvPublicContactConfig = {
@@ -597,8 +664,63 @@ export class PublicCvSiteComponent implements OnInit, AfterViewInit, OnDestroy {
       researchGateUrl: researchGateUrl || undefined,
       orcidUrl: orcidUrl || undefined,
       githubUrl: githubUrl || undefined,
-      halUrl: this.normalizeUrl(helperLinks.hal || "") || this.buildHalSearchUrl(this.halData?.query || "") || undefined,
-      thesesUrl: this.normalizeUrl(helperLinks.theses || "") || this.resolveThesesUrl() || undefined
+      halUrl: halUrl || undefined,
+      thesesUrl: thesesUrl || undefined,
+      wikidataUrl: wikidataUrl || undefined,
+      universityProfileUrl: universityProfileUrl || undefined,
+      lisaThesisUrl: lisaThesisUrl || undefined,
+      nasaAdsUrl: nasaAdsUrl || undefined,
+      inspireHepUrl: inspireHepUrl || undefined,
+      googleScholarUrl: googleScholarUrl || undefined,
+      arxivUrl: arxivUrl || undefined
+    };
+  }
+
+  private applyLatestCvOverlay(): void {
+    if (!this.latestCv) return;
+    const cv = this.latestCv;
+    const professionalTitle = (cv.headline || "").trim();
+    const subtitle = ((cv as unknown as { location?: string }).location || cv.affiliation || "").trim();
+    const profileImageUrl = (cv.profileImageUrl || "").trim();
+
+    const education = (cv.education || []).map((item) => ({
+      dateLabel: (item.year || "").trim() || "—",
+      title: (item.degree || "").trim() || this.i18n.t("cv.public.education"),
+      institution: (item.institution || "").trim() || "—",
+      location: undefined,
+      summary: undefined,
+      logoKey: undefined
+    }));
+
+    const experience = (cv.experiences || []).map((item) => {
+      const start = (item.startDate || "").trim();
+      const end = (item.endDate || "").trim();
+      const dateLabel = start || end ? `${start || "?"}${end ? ` - ${end}` : ` - ${this.i18n.t("cv.site.present")}`}` : "—";
+      return {
+        dateLabel,
+        title: (item.title || "").trim() || this.i18n.t("cv.public.experience"),
+        institution: (item.organization || item.company || "").trim() || "—",
+        location: undefined,
+        summary: (item.description || "").trim() || undefined,
+        bullets: [],
+        logoKey: undefined
+      };
+    });
+
+    const skillItems = (cv.skills || []).map((item) => (item.name || "").trim()).filter(Boolean);
+    const skillGroups = skillItems.length
+      ? [{ title: this.i18n.t("cv.public.skills"), items: skillItems }]
+      : this.profile.skillGroups;
+
+    this.profile = {
+      ...this.profile,
+      fullName: (cv.fullName || cv.title || "").trim() || this.profile.fullName,
+      professionalTitle: professionalTitle || this.profile.professionalTitle,
+      subtitle: subtitle || this.profile.subtitle,
+      profileImageUrl: profileImageUrl || this.profile.profileImageUrl,
+      education: education.length ? education : this.profile.education,
+      experience: experience.length ? experience : this.profile.experience,
+      skillGroups
     };
   }
 
@@ -613,19 +735,13 @@ export class PublicCvSiteComponent implements OnInit, AfterViewInit, OnDestroy {
       return `${left} - ${right}`;
     };
 
-    const toTimelineLogo = (logoKey?: string): CvPublicLogoKey | undefined => {
-      const normalized = (logoKey || "").trim().toLowerCase() as CvPublicLogoKey;
-      if (!normalized) return undefined;
-      return CV_PUBLIC_LOGO_REGISTRY[normalized] ? normalized : undefined;
-    };
-
     const education = (profile.education || []).map((item) => ({
       dateLabel: toDateLabel(item.startDate, item.endDate),
       title: item.degree,
       institution: item.school,
       location: item.location || undefined,
       summary: item.description || undefined,
-      logoKey: toTimelineLogo(item.logoKey)
+      logoKey: undefined
     }));
 
     const experience = (profile.experience || []).map((item) => ({
@@ -635,7 +751,7 @@ export class PublicCvSiteComponent implements OnInit, AfterViewInit, OnDestroy {
       location: item.location || undefined,
       summary: item.description || undefined,
       bullets: item.bullets || [],
-      logoKey: toTimelineLogo(item.logoKey)
+      logoKey: undefined
     }));
 
     const skillGroups = [
@@ -645,12 +761,14 @@ export class PublicCvSiteComponent implements OnInit, AfterViewInit, OnDestroy {
     ].filter((group) => group.items.length);
 
     const activities = (profile.interests || []).map((interest) => ({ title: interest }));
+    const profileImageUrl = (profile.identity.photoUrl || "").trim();
 
     return {
       ...fallbackProfile,
       fullName: profile.identity.fullName || fallbackProfile.fullName,
       professionalTitle: profile.identity.title || fallbackProfile.professionalTitle,
       subtitle: profile.identity.location || fallbackProfile.subtitle,
+      profileImageUrl: profileImageUrl || fallbackProfile.profileImageUrl,
       contacts: [],
       education: education.length ? education : fallbackProfile.education,
       experience: experience.length ? experience : fallbackProfile.experience,
@@ -796,26 +914,4 @@ export class PublicCvSiteComponent implements OnInit, AfterViewInit, OnDestroy {
     return `https://hal.science/search/index/?q=${encodeURIComponent(query)}`;
   }
 
-  private resolveThesesUrl(): string {
-    const firstThesisUrl = this.thesisData?.theses?.find((item) => this.normalizeUrl(item.url || ""))?.url;
-    if (firstThesisUrl) {
-      return this.normalizeUrl(firstThesisUrl);
-    }
-    const author = (this.thesisData?.author || "").trim();
-    if (!author) return "";
-    return `https://theses.fr/?q=${encodeURIComponent(author)}`;
-  }
-
-  private inferLogoKey(rawValue: string): CvPublicLogoKey | "" {
-    const normalized = rawValue
-      .normalize("NFKD")
-      .replace(/[^a-zA-Z0-9]+/g, " ")
-      .toLowerCase();
-
-    if (normalized.includes("universite cote d azur") || normalized.includes("universite d azur")) return "uca";
-    if (normalized.includes("observatoire cote d azur") || normalized.includes("oca")) return "oca";
-    if (normalized.includes("cnrs")) return "cnrs";
-    if (normalized.includes("r d") || normalized.includes("research and development") || normalized.includes("collaboration")) return "rnd";
-    return "";
-  }
 }

@@ -219,6 +219,10 @@
           <input type="text" [(ngModel)]="profile.identity.location" (ngModelChange)="syncJsonFromProfile()" />
         </label>
         <label>
+          {{ i18n.t("cv.helper.field.photoUrl") }}
+          <input type="url" [(ngModel)]="profile.identity.photoUrl" (ngModelChange)="syncJsonFromProfile()" />
+        </label>
+        <label>
           {{ i18n.t("cv.helper.field.publicEmail") }}
           <input type="email" [(ngModel)]="profile.contact.publicEmail" (ngModelChange)="syncJsonFromProfile()" />
         </label>

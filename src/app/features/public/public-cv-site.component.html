@@ -100,7 +100,9 @@
     <article class="cv-sheet">
       <header id="section-header" class="cv-hero">
         <div class="identity-wrap">
-          <div class="avatar" *ngIf="!profile.profileImageUrl; else pictureTpl">{{ initials }}</div>
+          <div class="avatar" *ngIf="!profile.profileImageUrl; else pictureTpl">
+            <span class="material-symbols-rounded" aria-hidden="true">account_circle</span>
+          </div>
           <ng-template #pictureTpl>
             <img class="avatar-image" [src]="profile.profileImageUrl" [alt]="profile.fullName" />
           </ng-template>
@@ -216,7 +218,9 @@
                   [alt]="item.institution"
                 />
                 <ng-template #educationLogoFallback>
-                  <span class="entry-logo-fallback" aria-hidden="true">{{ logoInitials(item.institution) }}</span>
+                  <span class="entry-logo-fallback" aria-hidden="true">
+                    <span class="material-symbols-rounded">school</span>
+                  </span>
                 </ng-template>
                 <div>
                   <h3>{{ item.title }}</h3>
@@ -244,7 +248,9 @@
                   [alt]="item.institution"
                 />
                 <ng-template #experienceLogoFallback>
-                  <span class="entry-logo-fallback" aria-hidden="true">{{ logoInitials(item.institution) }}</span>
+                  <span class="entry-logo-fallback" aria-hidden="true">
+                    <span class="material-symbols-rounded">domain</span>
+                  </span>
                 </ng-template>
                 <div>
                   <h3>{{ item.title }}</h3>

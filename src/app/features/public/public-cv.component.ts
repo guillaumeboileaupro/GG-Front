@@ -14,7 +14,6 @@ import {
 import { copyToClipboard } from "../../core/utils/clipboard.util";
 import { I18nService } from "../../core/utils/i18n.service";
 import { CvPdfDocument, CvPdfSection, downloadCvPdfDocument } from "./cv-pdf.util";
-import { CV_PUBLIC_LOGO_REGISTRY, CvPublicLogoKey } from "./public-cv-logos.registry";
 
 type DisplayPublication = {
   title: string;
@@ -104,18 +103,6 @@ export class PublicCvComponent implements OnInit {
         this.loading = false;
       }
     });
-  }
-
-  get initials(): string {
-    const rawName = (this.cv?.fullName || this.cv?.title || "").trim();
-    if (!rawName) return "CV";
-    return rawName
-      .split(" ")
-      .map((part) => part[0])
-      .filter(Boolean)
-      .slice(0, 2)
-      .join("")
-      .toUpperCase();
   }
 
   get githubSectionVisible(): boolean {
@@ -384,6 +371,18 @@ export class PublicCvComponent implements OnInit {
         this.thesisData?.links?.githubUrl ||
         ""
     );
+    const halUrl = this.normalizeUrl(
+      this.halData?.links?.halUrl ||
+      this.githubData?.links?.halUrl ||
+      this.thesisData?.links?.halUrl ||
+      ""
+    );
+    const thesesUrl = this.normalizeUrl(
+      this.thesisData?.links?.thesesUrl ||
+      this.halData?.links?.thesesUrl ||
+      this.githubData?.links?.thesesUrl ||
+      ""
+    );
 
     this.cvPublicContactConfig = {
       email: email || undefined,
@@ -392,8 +391,8 @@ export class PublicCvComponent implements OnInit {
       researchGateUrl: researchGateUrl || undefined,
       orcidUrl: orcidUrl || undefined,
       githubUrl: githubUrl || undefined,
-      halUrl: this.buildHalSearchUrl(this.halData?.query || "") || undefined,
-      thesesUrl: this.resolveThesesUrl() || undefined
+      halUrl: halUrl || undefined,
+      thesesUrl: thesesUrl || undefined
     };
   }
 
@@ -416,36 +415,9 @@ export class PublicCvComponent implements OnInit {
 
   trackProject = (_: number, item: ProjectItem) => `${item.name}-${item.url || ""}`;
 
-  logoInitials(value?: string): string {
-    const cleaned = (value || "").trim();
-    if (!cleaned) return "CV";
-    return cleaned
-      .split(/[\s\-_]+/)
-      .map((part) => part[0])
-      .filter(Boolean)
-      .slice(0, 2)
-      .join("")
-      .toUpperCase();
-  }
-
   resolveCvLogo(entry: { logoUrl?: string } & Record<string, unknown>): string {
     const logoUrl = String(entry.logoUrl || "").trim();
     if (logoUrl) return logoUrl;
-
-    const rawKey = typeof entry["logoKey"] === "string" ? entry["logoKey"].trim() : "";
-    if (rawKey) {
-      const key = rawKey as CvPublicLogoKey;
-      if (CV_PUBLIC_LOGO_REGISTRY[key]) {
-        return CV_PUBLIC_LOGO_REGISTRY[key];
-      }
-    }
-
-    const sourceLabel = String(entry["institution"] || entry["organization"] || entry["company"] || "");
-    const inferredKey = this.inferLogoKey(sourceLabel);
-    if (inferredKey) {
-      return CV_PUBLIC_LOGO_REGISTRY[inferredKey] || "";
-    }
-
     return "";
   }
 
@@ -582,26 +554,4 @@ export class PublicCvComponent implements OnInit {
     return `https://hal.science/search/index/?q=${encodeURIComponent(query)}`;
   }
 
-  private resolveThesesUrl(): string {
-    const firstThesisUrl = this.thesisData?.theses?.find((item) => this.normalizeUrl(item.url || ""))?.url;
-    if (firstThesisUrl) {
-      return this.normalizeUrl(firstThesisUrl);
-    }
-    const author = (this.thesisData?.author || "").trim();
-    if (!author) return "";
-    return `https://theses.fr/?q=${encodeURIComponent(author)}`;
-  }
-
-  private inferLogoKey(rawValue: string): CvPublicLogoKey | "" {
-    const normalized = rawValue
-      .normalize("NFKD")
-      .replace(/[^a-zA-Z0-9]+/g, " ")
-      .toLowerCase();
-
-    if (normalized.includes("universite cote d azur") || normalized.includes("universite d azur")) return "uca";
-    if (normalized.includes("observatoire cote d azur") || normalized.includes("oca")) return "oca";
-    if (normalized.includes("cnrs")) return "cnrs";
-    if (normalized.includes("r d") || normalized.includes("research and development") || normalized.includes("collaboration")) return "rnd";
-    return "";
-  }
 }

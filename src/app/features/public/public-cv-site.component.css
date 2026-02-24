@@ -141,8 +141,16 @@
 .avatar {
   display: grid;
   place-items: center;
-  font-weight: 700;
-  font-size: 20px;
+}
+
+.avatar .material-symbols-rounded {
+  font-size: 40px;
+  color: color-mix(in srgb, var(--cv-text), white 18%);
+  font-variation-settings:
+    "FILL" 1,
+    "wght" 500,
+    "GRAD" 0,
+    "opsz" 40;
 }
 
 .avatar-image {
@@ -354,11 +362,19 @@
   border: 1px solid var(--cv-border);
   background: color-mix(in srgb, var(--cv-accent), transparent 82%);
   color: var(--cv-text);
-  font-size: 12px;
-  font-weight: 700;
   display: inline-grid;
   place-items: center;
   flex: 0 0 auto;
+}
+
+.entry-logo-fallback .material-symbols-rounded {
+  font-size: 20px;
+  color: color-mix(in srgb, var(--cv-text), white 12%);
+  font-variation-settings:
+    "FILL" 1,
+    "wght" 500,
+    "GRAD" 0,
+    "opsz" 20;
 }
 
 .entry-head h3 {

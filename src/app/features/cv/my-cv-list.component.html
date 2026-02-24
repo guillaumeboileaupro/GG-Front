@@ -1,6 +1,9 @@
 <section class="cv-page" *ngIf="!loading; else loadingTpl">
   <header class="cv-header">
-    <div class="profile-avatar" aria-hidden="true">{{ initials }}</div>
+    <div class="profile-avatar" aria-hidden="true">
+      <img *ngIf="profileImageUrl; else initialsTpl" [src]="profileImageUrl" [alt]="profileName" />
+      <ng-template #initialsTpl>{{ initials }}</ng-template>
+    </div>
     <div class="profile-copy">
       <h1>{{ profileName }}</h1>
       <p>{{ profileHeadline || i18n.t("cv.private.subtitle") }}</p>
@@ -57,8 +60,30 @@
   </header>
 
   <form [formGroup]="form" (ngSubmit)="save()" class="cv-form">
+    <article class="cv-card builder-overview">
+      <div class="builder-top">
+        <div class="builder-copy">
+          <h2>{{ i18n.t("cv.private.builderTitle") }}</h2>
+          <p>{{ i18n.t("cv.private.builderHint") }}</p>
+        </div>
+        <div class="builder-completion" [attr.aria-label]="i18n.t('cv.private.completion') + ' ' + completionPercent + '%'">
+          <strong>{{ completionPercent }}%</strong>
+          <span>{{ i18n.t("cv.private.completion") }}</span>
+        </div>
+      </div>
+      <div class="builder-progress" aria-hidden="true">
+        <span [style.width.%]="completionPercent"></span>
+      </div>
+      <div class="quick-nav">
+        <button class="chip quick-chip" type="button" *ngFor="let section of quickSections" (click)="scrollToSection(section.id)">
+          <span class="material-symbols-rounded">{{ section.icon }}</span>
+          <span>{{ i18n.t(section.labelKey) }}</span>
+        </button>
+      </div>
+    </article>
+
     <section class="cv-top-grid">
-      <article class="cv-card">
+      <article class="cv-card" id="section-visibility">
         <header class="card-head">
           <h2>{{ i18n.t("cv.private.visibilityTitle") }}</h2>
         </header>
@@ -83,7 +108,7 @@
         </div>
       </article>
 
-      <article class="cv-card">
+      <article class="cv-card" id="section-identity">
         <header class="card-head">
           <h2>{{ i18n.t("cv.private.identityTitle") }}</h2>
         </header>
@@ -102,6 +127,12 @@
           <label class="field">
             <span>{{ i18n.t("cv.private.affiliation") }}</span>
             <input type="text" formControlName="affiliation" />
+          </label>
+
+          <label class="field">
+            <span>{{ i18n.t("cv.private.profilePhotoUrl") }}</span>
+            <input type="url" [(ngModel)]="profileImageUrl" [ngModelOptions]="{ standalone: true }" />
+            <small>{{ i18n.t("cv.private.profilePhotoHint") }}</small>
           </label>
 
           <label class="field">
@@ -127,7 +158,7 @@
       </article>
     </section>
 
-    <article class="cv-card">
+    <article class="cv-card" id="section-sources">
       <header class="card-head">
         <h2>{{ i18n.t("cv.private.sourcesTitle") }}</h2>
       </header>
@@ -174,8 +205,47 @@
                 {{ i18n.t("common.copy") }}
               </button>
             </div>
+            <div class="guided-import">
+              <p class="hint">{{ i18n.t("cv.private.guidedHint") }}</p>
+              <label class="field">
+                <span>{{ i18n.t("cv.private.guidedLinkedinPaste") }}</span>
+                <textarea
+                  rows="4"
+                  [(ngModel)]="linkedinGuidedText"
+                  [ngModelOptions]="{ standalone: true }"
+                  [placeholder]="i18n.t('cv.helper.step1.linkedinPastePlaceholder')"
+                ></textarea>
+              </label>
+              <input
+                #linkedinGuidedFilesInput
+                type="file"
+                multiple
+                accept=".csv,.json,.txt,.html,.htm,.zip"
+                hidden
+                (change)="onLinkedinGuidedFilesSelected($event)"
+              />
+              <div class="link-actions">
+                <button class="btn tiny" type="button" (click)="pickGuidedFiles(linkedinGuidedFilesInput)">
+                  {{ i18n.t("cv.private.guidedAddFiles") }}
+                </button>
+                <span class="hint" *ngIf="linkedinGuidedSources.length">
+                  {{ i18n.t("cv.private.guidedSelectedCount", undefined, { count: linkedinGuidedSources.length }) }}
+                </span>
+              </div>
+              <ul class="guided-warnings" *ngIf="linkedinGuidedWarnings.length">
+                <li *ngFor="let warning of linkedinGuidedWarnings">{{ warning }}</li>
+              </ul>
+            </div>
           </div>
           <div class="source-actions" formGroupName="sourceSettings">
+            <button
+              class="btn ghost"
+              type="button"
+              (click)="analyzeLinkedin()"
+              [disabled]="!(form.get('links.linkedinUrl')?.value || '').trim() || linkedinProbeLoading"
+            >
+              {{ linkedinProbeLoading ? i18n.t("common.loading") : i18n.t("cv.private.analyze") }}
+            </button>
             <button
               class="btn ghost"
               type="button"
@@ -183,6 +253,19 @@
               [disabled]="!(form.get('links.linkedinUrl')?.value || '').trim()"
             >
               {{ i18n.t("cv.private.import") }}
+            </button>
+            <button class="btn ghost" type="button" (click)="importLinkedinGuided()" [disabled]="linkedinGuidedLoading">
+              {{ linkedinGuidedLoading ? i18n.t("common.loading") : i18n.t("cv.private.guidedImport") }}
+            </button>
+            <input
+              #linkedinZipInput
+              type="file"
+              accept=".zip,application/zip,application/x-zip-compressed"
+              hidden
+              (change)="onLinkedinZipSelected($event)"
+            />
+            <button class="btn ghost" type="button" (click)="pickLinkedinZip(linkedinZipInput)" [disabled]="linkedinZipLoading">
+              {{ linkedinZipLoading ? i18n.t("common.loading") : i18n.t("cv.private.linkedinZipImport") }}
             </button>
             <label class="small-check">
               <input type="checkbox" formControlName="linkedin" />
@@ -205,8 +288,47 @@
                 {{ i18n.t("common.copy") }}
               </button>
             </div>
+            <div class="guided-import">
+              <p class="hint">{{ i18n.t("cv.private.guidedHint") }}</p>
+              <label class="field">
+                <span>{{ i18n.t("cv.private.guidedResearchGatePaste") }}</span>
+                <textarea
+                  rows="4"
+                  [(ngModel)]="researchGateGuidedText"
+                  [ngModelOptions]="{ standalone: true }"
+                  [placeholder]="i18n.t('cv.helper.step1.researchGatePastePlaceholder')"
+                ></textarea>
+              </label>
+              <input
+                #researchGateGuidedFilesInput
+                type="file"
+                multiple
+                accept=".csv,.json,.txt,.html,.htm,.zip"
+                hidden
+                (change)="onResearchGateGuidedFilesSelected($event)"
+              />
+              <div class="link-actions">
+                <button class="btn tiny" type="button" (click)="pickGuidedFiles(researchGateGuidedFilesInput)">
+                  {{ i18n.t("cv.private.guidedAddFiles") }}
+                </button>
+                <span class="hint" *ngIf="researchGateGuidedSources.length">
+                  {{ i18n.t("cv.private.guidedSelectedCount", undefined, { count: researchGateGuidedSources.length }) }}
+                </span>
+              </div>
+              <ul class="guided-warnings" *ngIf="researchGateGuidedWarnings.length">
+                <li *ngFor="let warning of researchGateGuidedWarnings">{{ warning }}</li>
+              </ul>
+            </div>
           </div>
           <div class="source-actions" formGroupName="sourceSettings">
+            <button
+              class="btn ghost"
+              type="button"
+              (click)="analyzeResearchGate()"
+              [disabled]="!(form.get('links.researchGateUrl')?.value || '').trim() || researchGateProbeLoading"
+            >
+              {{ researchGateProbeLoading ? i18n.t("common.loading") : i18n.t("cv.private.analyze") }}
+            </button>
             <button
               class="btn ghost"
               type="button"
@@ -214,6 +336,9 @@
               [disabled]="!(form.get('links.researchGateUrl')?.value || '').trim()"
             >
               {{ i18n.t("cv.private.import") }}
+            </button>
+            <button class="btn ghost" type="button" (click)="importResearchGateGuided()" [disabled]="researchGateGuidedLoading">
+              {{ researchGateGuidedLoading ? i18n.t("common.loading") : i18n.t("cv.private.guidedImport") }}
             </button>
             <label class="small-check">
               <input type="checkbox" formControlName="researchgate" />
@@ -229,7 +354,7 @@
       </div>
     </article>
 
-    <article class="cv-card">
+    <article class="cv-card" id="section-orcid">
       <header class="card-head card-head-row">
         <h2>{{ i18n.t("cv.public.orcidPublications") }}</h2>
         <button class="btn ghost" type="button" (click)="refreshOrcidWorks()">
@@ -311,7 +436,7 @@
       </ng-template>
     </article>
 
-    <article class="cv-card" formGroupName="sectionsVisibility">
+    <article class="cv-card" formGroupName="sectionsVisibility" id="section-sections">
       <header class="card-head">
         <h2>{{ i18n.t("cv.private.sectionsTitle") }}</h2>
       </header>
@@ -325,11 +450,12 @@
       </div>
     </article>
 
-    <article class="cv-card">
+    <article class="cv-card" id="section-experience">
       <div class="list-header">
-        <h2>{{ i18n.t("cv.public.experience") }}</h2>
+        <h2>{{ i18n.t("cv.public.experience") }} <span class="count-badge">{{ experiencesArray.length }}</span></h2>
         <button class="btn ghost" type="button" (click)="addExperience()">{{ i18n.t("common.add") }}</button>
       </div>
+      <p class="hint list-empty" *ngIf="!experiencesArray.length">{{ i18n.t("cv.private.emptyExperience") }}</p>
       <div formArrayName="experiences" class="list">
         <div class="row row-experience" *ngFor="let group of experiencesArray.controls; let i = index" [formGroupName]="i">
           <input type="text" formControlName="title" [placeholder]="i18n.t('cv.private.exp.title')" />
@@ -341,11 +467,12 @@
       </div>
     </article>
 
-    <article class="cv-card">
+    <article class="cv-card" id="section-education">
       <div class="list-header">
-        <h2>{{ i18n.t("cv.public.education") }}</h2>
+        <h2>{{ i18n.t("cv.public.education") }} <span class="count-badge">{{ educationArray.length }}</span></h2>
         <button class="btn ghost" type="button" (click)="addEducation()">{{ i18n.t("common.add") }}</button>
       </div>
+      <p class="hint list-empty" *ngIf="!educationArray.length">{{ i18n.t("cv.private.emptyEducation") }}</p>
       <div formArrayName="education" class="list">
         <div class="row row-education" *ngFor="let group of educationArray.controls; let i = index" [formGroupName]="i">
           <input type="text" formControlName="degree" [placeholder]="i18n.t('cv.private.edu.degree')" />
@@ -356,11 +483,12 @@
       </div>
     </article>
 
-    <article class="cv-card">
+    <article class="cv-card" id="section-publications">
       <div class="list-header">
-        <h2>{{ i18n.t("cv.public.publications") }}</h2>
+        <h2>{{ i18n.t("cv.public.publications") }} <span class="count-badge">{{ publicationsArray.length }}</span></h2>
         <button class="btn ghost" type="button" (click)="addPublication()">{{ i18n.t("common.add") }}</button>
       </div>
+      <p class="hint list-empty" *ngIf="!publicationsArray.length">{{ i18n.t("cv.private.emptyPublication") }}</p>
       <div formArrayName="publications" class="list">
         <div class="row row-publication" *ngFor="let group of publicationsArray.controls; let i = index" [formGroupName]="i">
           <input type="text" formControlName="title" [placeholder]="i18n.t('cv.private.pub.title')" />
@@ -373,15 +501,29 @@
       </div>
     </article>
 
-    <article class="cv-card">
+    <article class="cv-card" id="section-skills">
       <div class="list-header">
-        <h2>{{ i18n.t("cv.public.skills") }}</h2>
+        <h2>{{ i18n.t("cv.public.skills") }} <span class="count-badge">{{ skillsArray.length }}</span></h2>
         <button class="btn ghost" type="button" (click)="addSkill()">{{ i18n.t("common.add") }}</button>
       </div>
+      <p class="hint list-empty" *ngIf="!skillsArray.length">{{ i18n.t("cv.private.emptySkill") }}</p>
       <div formArrayName="skills" class="list">
         <div class="row row-skills" *ngFor="let group of skillsArray.controls; let i = index" [formGroupName]="i">
           <input type="text" formControlName="name" [placeholder]="i18n.t('cv.private.skill.name')" />
-          <input type="text" formControlName="level" [placeholder]="i18n.t('cv.private.skill.level')" />
+          <div class="skill-level-cell">
+            <select formControlName="level" [attr.aria-label]="i18n.t('cv.private.skill.level')">
+              <option value="">{{ i18n.t("cv.private.skill.level") }}</option>
+              <option *ngFor="let option of skillLevelOptions" [value]="option.value">
+                {{ i18n.t(option.labelKey) }}
+              </option>
+            </select>
+            <div class="skill-level-meter" aria-hidden="true">
+              <span
+                *ngFor="let _ of skillLevelSteps; let idx = index"
+                [class.active]="idx < skillLevelRank(group.get('level')?.value || '')"
+              ></span>
+            </div>
+          </div>
           <button class="btn danger" type="button" (click)="removeSkill(i)">×</button>
         </div>
       </div>

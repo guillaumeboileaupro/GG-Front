@@ -1,7 +1,12 @@
 <section class="public-cv" *ngIf="!loading; else loadingTpl">
   <article *ngIf="cv" class="resume-sheet">
     <header class="resume-header">
-      <div class="avatar" aria-hidden="true">{{ initials }}</div>
+      <div class="avatar" aria-hidden="true">
+        <img class="avatar-image" *ngIf="cv.profileImageUrl; else initialsTpl" [src]="cv.profileImageUrl" [alt]="cv.fullName || cv.title || 'CV'" />
+        <ng-template #initialsTpl>
+          <span class="material-symbols-rounded">account_circle</span>
+        </ng-template>
+      </div>
 
       <div class="identity">
         <h1>{{ cv.fullName || cv.title }}</h1>
@@ -118,7 +123,9 @@
                 [alt]="item.institution || item.degree"
               />
               <ng-template #educationLogoFallback>
-                <span class="entry-logo-fallback" aria-hidden="true">{{ logoInitials(item.institution || item.degree) }}</span>
+                <span class="entry-logo-fallback" aria-hidden="true">
+                  <span class="material-symbols-rounded">school</span>
+                </span>
               </ng-template>
               <div>
                 <h3>{{ item.degree }}</h3>
@@ -144,7 +151,9 @@
                 [alt]="item.organization || item.company || item.title"
               />
               <ng-template #experienceLogoFallback>
-                <span class="entry-logo-fallback" aria-hidden="true">{{ logoInitials(item.organization || item.company || item.title) }}</span>
+                <span class="entry-logo-fallback" aria-hidden="true">
+                  <span class="material-symbols-rounded">domain</span>
+                </span>
               </ng-template>
               <div>
                 <h3>{{ item.title }}</h3>

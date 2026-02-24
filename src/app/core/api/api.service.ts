@@ -42,6 +42,7 @@ import {
   UpdateCalendarEventRequestDto,
   UpdateContactRequestDto,
   UpdateCvRequestDto,
+  UserDto,
   UploadResponse,
   UpdateFolderRequestDto,
   UpdatePhotoRequestDto
@@ -68,6 +69,15 @@ type WelcomeLocationDto = {
   lon: number;
   country?: string;
   timezone?: string;
+};
+
+type UpdateUserMeRequestDto = {
+  avatarUrl?: string;
+  displayName?: string;
+  firstName?: string;
+  lastName?: string;
+  username?: string;
+  bio?: string;
 };
 
 export type GoogleAuthStatusDto = {
@@ -420,6 +430,15 @@ export type CvExternalLinksDto = {
   researchGateUrl?: string;
   orcidUrl?: string;
   githubUrl?: string;
+  halUrl?: string;
+  thesesUrl?: string;
+  wikidataUrl?: string;
+  universityProfileUrl?: string;
+  lisaThesisUrl?: string;
+  nasaAdsUrl?: string;
+  inspireHepUrl?: string;
+  googleScholarUrl?: string;
+  arxivUrl?: string;
 };
 
 export type CvGithubProfileDto = {
@@ -517,6 +536,7 @@ export type CvProfileIdentityDto = {
   title: string;
   location: string;
   summary: string;
+  photoUrl?: string;
   email?: string;
   phone?: string;
   links: CvProfileIdentityLinksDto;
@@ -1760,6 +1780,12 @@ export class ApiService {
     return this.http.post<CvDto>(this.url(endpoints.cv.importLinkedin), payload).pipe(catchError(this.handleError));
   }
 
+  startCvLinkedinOAuth() {
+    return this.http
+      .get<{ url: string }>(this.url(endpoints.cv.linkedinStart))
+      .pipe(catchError(this.handleError));
+  }
+
   importCvResearchGate(payload: Record<string, unknown>) {
     return this.http
       .post<CvDto>(this.url(endpoints.cv.importResearchGate), payload)
@@ -1800,8 +1826,16 @@ export class ApiService {
     return this.http.get<CvDto>(this.url(endpoints.cv.publicBySlug(slug))).pipe(catchError(this.handleError));
   }
 
+  getLatestPublicCv() {
+    return this.http.get<CvDto>(this.url(endpoints.cv.publicLatest)).pipe(catchError(this.handleError));
+  }
+
   getLegacyPublicCv(id: string) {
     return this.http.get<CvDto>(this.url(endpoints.cv.publicItem(id))).pipe(catchError(this.handleError));
+  }
+
+  updateUserMe(payload: UpdateUserMeRequestDto) {
+    return this.http.patch<UserDto>(this.url("/users/me"), payload).pipe(catchError(this.handleError));
   }
 
   getPublicOrcidWorks(orcidId?: string) {
@@ -1948,13 +1982,23 @@ export class ApiService {
     if (apiCode) {
       return throwError(() => new Error(apiCode));
     }
+    const messageFromBody = error.error?.message;
+    if (Array.isArray(messageFromBody) && messageFromBody.length) {
+      const first = messageFromBody.find((item) => typeof item === "string");
+      if (first) {
+        return throwError(() => new Error(first));
+      }
+    }
+    if (typeof messageFromBody === "string" && messageFromBody.trim()) {
+      return throwError(() => new Error(messageFromBody));
+    }
     if (error.status === 0) {
       return throwError(() => new Error(this.i18n.t("error.network")));
     }
     if (error.status === 401) {
       return throwError(() => new Error(this.i18n.t("error.unauthorized")));
     }
-    const message = error.error?.message || error.statusText || this.i18n.t("error.generic");
+    const message = error.statusText || this.i18n.t("error.generic");
     return throwError(() => new Error(message));
   };
 }

@@ -557,6 +557,7 @@ declare module "personal-cloud-shared" {
     ownerId?: string;
     slug?: string;
     fullName?: string;
+    profileImageUrl?: string;
     headline?: string;
     affiliation?: string;
     bio?: string;

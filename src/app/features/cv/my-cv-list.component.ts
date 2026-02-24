@@ -1,15 +1,21 @@
 import { CommonModule } from "@angular/common";
 import { Component, OnInit } from "@angular/core";
+import { FormsModule } from "@angular/forms";
 import { FormArray, FormBuilder, FormGroup, ReactiveFormsModule } from "@angular/forms";
 import { CvDto, OrcidPublicWorkDto, UpdateCvRequestDto } from "personal-cloud-shared";
 import { ApiService } from "../../core/api/api.service";
 import { copyToClipboard } from "../../core/utils/clipboard.util";
 import { I18nService } from "../../core/utils/i18n.service";
+import {
+  parseLinkedinGuidedImport,
+  parseResearchGateGuidedImport,
+  readGuidedImportFiles
+} from "./cv-guided-import.parsers";
 
 @Component({
   selector: "app-my-cv-list",
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, FormsModule],
   templateUrl: "./my-cv-list.component.html",
   styleUrls: ["./my-cv-list.component.css"]
 })
@@ -18,6 +24,7 @@ export class MyCvListComponent implements OnInit {
   saving = false;
   error: string | null = null;
   status: string | null = null;
+  profileImageUrl = "";
   cvPdfUrl = "/assets/cv/Guillaume-Boileau-CV.pdf";
   cvPdfAvailable = false;
   cvPdfSizeLabel = "";
@@ -27,6 +34,33 @@ export class MyCvListComponent implements OnInit {
   publicationQuery = "";
   selectedPublicationType: "all" | "journal" | "conference" | "preprint" | "other" = "all";
   selectedPublicationYear = "all";
+  linkedinProbeLoading = false;
+  researchGateProbeLoading = false;
+  linkedinZipLoading = false;
+  linkedinGuidedLoading = false;
+  researchGateGuidedLoading = false;
+  linkedinGuidedText = "";
+  researchGateGuidedText = "";
+  linkedinGuidedSources: Array<{ name: string; text: string }> = [];
+  researchGateGuidedSources: Array<{ name: string; text: string }> = [];
+  linkedinGuidedWarnings: string[] = [];
+  researchGateGuidedWarnings: string[] = [];
+  readonly quickSections: Array<{ id: string; labelKey: string; icon: string }> = [
+    { id: "section-identity", labelKey: "cv.private.identityTitle", icon: "badge" },
+    { id: "section-sources", labelKey: "cv.private.sourcesTitle", icon: "hub" },
+    { id: "section-orcid", labelKey: "cv.public.publications", icon: "article" },
+    { id: "section-experience", labelKey: "cv.public.experience", icon: "work_history" },
+    { id: "section-education", labelKey: "cv.public.education", icon: "school" },
+    { id: "section-skills", labelKey: "cv.public.skills", icon: "neurology" },
+    { id: "section-visibility", labelKey: "cv.private.visibilityTitle", icon: "visibility" }
+  ];
+  readonly skillLevelOptions: Array<{ value: string; labelKey: string; rank: number }> = [
+    { value: "beginner", labelKey: "cv.private.skill.level.beginner", rank: 1 },
+    { value: "intermediate", labelKey: "cv.private.skill.level.intermediate", rank: 2 },
+    { value: "advanced", labelKey: "cv.private.skill.level.advanced", rank: 3 },
+    { value: "expert", labelKey: "cv.private.skill.level.expert", rank: 4 }
+  ];
+  readonly skillLevelSteps = [1, 2, 3, 4];
 
   form = this.fb.group({
     slug: [""],
@@ -61,7 +95,11 @@ export class MyCvListComponent implements OnInit {
     skills: this.fb.array<FormGroup>([])
   });
 
-  constructor(private fb: FormBuilder, private api: ApiService, public i18n: I18nService) {}
+  constructor(
+    private fb: FormBuilder,
+    private api: ApiService,
+    public i18n: I18nService
+  ) {}
 
   ngOnInit(): void {
     this.load();
@@ -128,6 +166,22 @@ export class MyCvListComponent implements OnInit {
     return [...years].sort((a, b) => b.localeCompare(a));
   }
 
+  get completionPercent(): number {
+    const checks = [
+      this.hasValue("fullName"),
+      this.hasValue("headline"),
+      this.hasValue("bio"),
+      this.hasValue("links.email"),
+      this.hasValue("links.orcidId") || this.hasValue("links.linkedinUrl") || this.hasValue("links.researchGateUrl"),
+      this.experiencesArray.length > 0,
+      this.educationArray.length > 0,
+      this.publicationsArray.length > 0,
+      this.skillsArray.length > 0
+    ];
+    const done = checks.filter(Boolean).length;
+    return Math.round((done / checks.length) * 100);
+  }
+
   get filteredOrcidWorks(): Array<OrcidPublicWorkDto & { kind: "journal" | "conference" | "preprint" | "other" }> {
     const query = this.publicationQuery.trim().toLowerCase();
     return this.orcidWorks
@@ -169,7 +223,7 @@ export class MyCvListComponent implements OnInit {
         this.loading = false;
       },
       error: (err) => {
-        this.error = err.message || this.i18n.t("cv.error.loadFailed");
+        this.error = this.resolveErrorMessage(err, "cv.error.loadFailed");
         this.loading = false;
       }
     });
@@ -180,17 +234,10 @@ export class MyCvListComponent implements OnInit {
     this.error = null;
     this.status = null;
     const payload = this.toPayload();
-    this.api.updateCvMe(payload).subscribe({
-      next: (cv) => {
-        this.applyCv(cv);
-        this.loadOrcidWorks();
-        this.saving = false;
-        this.status = this.i18n.t("cv.private.saved");
-      },
-      error: (err) => {
-        this.error = err.message || this.i18n.t("cv.error.saveFailed");
-        this.saving = false;
-      }
+    const avatarUrl = this.normalizePhotoUrl(this.profileImageUrl);
+    this.api.updateUserMe({ avatarUrl }).subscribe({
+      next: () => this.saveCvPayload(payload),
+      error: () => this.saveCvPayload(payload)
     });
   }
 
@@ -204,7 +251,7 @@ export class MyCvListComponent implements OnInit {
         this.status = this.i18n.t("cv.private.refreshed");
       },
       error: (err) => {
-        this.error = err.message || this.i18n.t("cv.private.refreshFailed");
+        this.error = this.resolveErrorMessage(err, "cv.private.refreshFailed");
       }
     });
   }
@@ -219,18 +266,19 @@ export class MyCvListComponent implements OnInit {
         this.status = this.i18n.t("cv.private.orcidImported");
       },
       error: (err) => {
-        this.error = err.message || this.i18n.t("cv.private.orcidImportFailed");
+        this.error = this.resolveErrorMessage(err, "cv.private.orcidImportFailed");
       }
     });
   }
 
   importLinkedin() {
     this.error = null;
-    const linkedinUrl = (this.form.get("links.linkedinUrl")?.value || "").trim();
+    const linkedinUrl = this.normalizeSocialUrl((this.form.get("links.linkedinUrl")?.value || "").trim(), "linkedin");
     if (!linkedinUrl) {
       this.error = this.i18n.t("cv.private.linkedinUrlRequired");
       return;
     }
+    this.form.get("links.linkedinUrl")?.setValue(linkedinUrl, { emitEvent: false });
 
     this.api
       .importCvLinkedin({
@@ -248,18 +296,46 @@ export class MyCvListComponent implements OnInit {
           this.status = this.i18n.t("cv.private.linkedinImported");
         },
         error: (err) => {
-          this.error = err.message || this.i18n.t("cv.private.linkedinImportFailed");
+          this.error = this.resolveErrorMessage(err, "cv.private.linkedinImportFailed");
         }
       });
   }
 
+  analyzeLinkedin() {
+    this.error = null;
+    this.status = null;
+    const linkedinUrl = this.normalizeSocialUrl((this.form.get("links.linkedinUrl")?.value || "").trim(), "linkedin");
+    if (!linkedinUrl) {
+      this.error = this.i18n.t("cv.private.linkedinUrlRequired");
+      return;
+    }
+    this.form.get("links.linkedinUrl")?.setValue(linkedinUrl, { emitEvent: false });
+
+    this.linkedinProbeLoading = true;
+    this.api.importCvLinkedin({ linkedinUrl }).subscribe({
+      next: (cv) => {
+        this.applyCv(cv);
+        this.status = this.i18n.t("cv.private.linkedinAnalyzed");
+        this.linkedinProbeLoading = false;
+      },
+      error: (err) => {
+        this.error = this.resolveErrorMessage(err, "cv.private.linkedinImportFailed");
+        this.linkedinProbeLoading = false;
+      }
+    });
+  }
+
   importResearchGate() {
     this.error = null;
-    const researchGateUrl = (this.form.get("links.researchGateUrl")?.value || "").trim();
+    const researchGateUrl = this.normalizeSocialUrl(
+      (this.form.get("links.researchGateUrl")?.value || "").trim(),
+      "researchgate"
+    );
     if (!researchGateUrl) {
       this.error = this.i18n.t("cv.private.rgUrlRequired");
       return;
     }
+    this.form.get("links.researchGateUrl")?.setValue(researchGateUrl, { emitEvent: false });
 
     this.api
       .importCvResearchGate({
@@ -273,7 +349,245 @@ export class MyCvListComponent implements OnInit {
           this.status = this.i18n.t("cv.private.rgImported");
         },
         error: (err) => {
-          this.error = err.message || this.i18n.t("cv.private.rgImportFailed");
+          this.error = this.resolveErrorMessage(err, "cv.private.rgImportFailed");
+        }
+      });
+  }
+
+  analyzeResearchGate() {
+    this.error = null;
+    this.status = null;
+    const researchGateUrl = this.normalizeSocialUrl(
+      (this.form.get("links.researchGateUrl")?.value || "").trim(),
+      "researchgate"
+    );
+    if (!researchGateUrl) {
+      this.error = this.i18n.t("cv.private.rgUrlRequired");
+      return;
+    }
+    this.form.get("links.researchGateUrl")?.setValue(researchGateUrl, { emitEvent: false });
+
+    this.researchGateProbeLoading = true;
+    this.api.importCvResearchGate({ researchGateUrl }).subscribe({
+      next: (cv) => {
+        this.applyCv(cv);
+        this.status = this.i18n.t("cv.private.rgAnalyzed");
+        this.researchGateProbeLoading = false;
+      },
+      error: (err) => {
+        this.error = this.resolveErrorMessage(err, "cv.private.rgImportFailed");
+        this.researchGateProbeLoading = false;
+      }
+    });
+  }
+
+  pickLinkedinZip(input: HTMLInputElement): void {
+    if (this.linkedinZipLoading) return;
+    input.click();
+  }
+
+  onLinkedinZipSelected(event: Event): void {
+    const input = event.target as HTMLInputElement | null;
+    const file = input?.files?.[0];
+    if (input) input.value = "";
+    if (!file) return;
+    if (!file.name.toLowerCase().endsWith(".zip")) {
+      this.error = this.i18n.t("cv.private.linkedinZipInvalid");
+      return;
+    }
+
+    this.error = null;
+    this.status = null;
+    this.linkedinZipLoading = true;
+    this.api.parseCvHelperLinkedinZip(file).subscribe({
+      next: (parsed) => {
+        const patch = parsed?.profilePatch;
+        const linkedinUrl = this.normalizeSocialUrl(
+          patch?.linkedinUrl || (this.form.get("links.linkedinUrl")?.value || "").trim(),
+          "linkedin"
+        );
+        const experiences = patch?.experiences || [];
+        const education = patch?.education || [];
+        const skills = patch?.skills || [];
+
+        if (!linkedinUrl && !experiences.length && !education.length && !skills.length) {
+          this.linkedinZipLoading = false;
+          this.error = this.i18n.t("cv.private.linkedinZipEmpty");
+          return;
+        }
+
+        this.api
+          .importCvLinkedin({
+            linkedinUrl,
+            headline: (this.form.get("headline")?.value || "").trim(),
+            affiliation: (this.form.get("affiliation")?.value || "").trim(),
+            experiences,
+            education,
+            skills
+          })
+          .subscribe({
+            next: (cv) => {
+              this.applyCv(cv);
+              this.loadOrcidWorks();
+              const warningCount = Array.isArray(parsed?.warnings) ? parsed.warnings.length : 0;
+              this.status =
+                warningCount > 0
+                  ? `${this.i18n.t("cv.private.linkedinZipImported")} (${warningCount} ${this.i18n.t("cv.private.warnings")})`
+                  : this.i18n.t("cv.private.linkedinZipImported");
+              this.linkedinZipLoading = false;
+            },
+            error: (err) => {
+              this.error = this.resolveErrorMessage(err, "cv.private.linkedinImportFailed");
+              this.linkedinZipLoading = false;
+            }
+          });
+      },
+      error: (err) => {
+        this.error = this.resolveErrorMessage(err, "cv.private.linkedinImportFailed");
+        this.linkedinZipLoading = false;
+      }
+    });
+  }
+
+  pickGuidedFiles(input: HTMLInputElement): void {
+    if (!input) return;
+    input.click();
+  }
+
+  async onLinkedinGuidedFilesSelected(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement | null;
+    const { sources, warnings } = await readGuidedImportFiles(input?.files);
+    if (input) input.value = "";
+    this.linkedinGuidedSources = sources;
+    this.linkedinGuidedWarnings = warnings;
+    if (sources.length || warnings.length) {
+      const warningCount = warnings.length;
+      this.status =
+        warningCount > 0
+          ? `${this.i18n.t("cv.private.guidedFilesSelected")} (${warningCount} ${this.i18n.t("cv.private.warnings")})`
+          : this.i18n.t("cv.private.guidedFilesSelected");
+    }
+  }
+
+  async onResearchGateGuidedFilesSelected(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement | null;
+    const { sources, warnings } = await readGuidedImportFiles(input?.files);
+    if (input) input.value = "";
+    this.researchGateGuidedSources = sources;
+    this.researchGateGuidedWarnings = warnings;
+    if (sources.length || warnings.length) {
+      const warningCount = warnings.length;
+      this.status =
+        warningCount > 0
+          ? `${this.i18n.t("cv.private.guidedFilesSelected")} (${warningCount} ${this.i18n.t("cv.private.warnings")})`
+          : this.i18n.t("cv.private.guidedFilesSelected");
+    }
+  }
+
+  importLinkedinGuided(): void {
+    if (this.linkedinGuidedLoading) return;
+
+    this.error = null;
+    this.status = null;
+    const normalizedFormUrl = this.normalizeSocialUrl((this.form.get("links.linkedinUrl")?.value || "").trim(), "linkedin");
+    const preview = parseLinkedinGuidedImport({
+      linkedinUrl: normalizedFormUrl || undefined,
+      pastedText: this.linkedinGuidedText,
+      sources: this.linkedinGuidedSources
+    });
+    const linkedinUrl = this.normalizeSocialUrl(preview.linkedinUrl || normalizedFormUrl, "linkedin");
+    const experiences = this.mergeExperienceImports(this.collectExperiences(), preview.experiences || []);
+    const education = this.mergeEducationImports(this.collectEducation(), preview.education || []);
+    const skills = this.mergeSkillImports(this.collectSkills(), preview.skills || []);
+    const guidedWarnings = [...(preview.warnings || []), ...this.linkedinGuidedWarnings];
+
+    if (!linkedinUrl && !experiences.length && !education.length && !skills.length) {
+      this.error = this.i18n.t("cv.private.guidedNoData");
+      return;
+    }
+
+    if (linkedinUrl) {
+      this.form.get("links.linkedinUrl")?.setValue(linkedinUrl, { emitEvent: false });
+    }
+
+    this.linkedinGuidedLoading = true;
+    this.api
+      .importCvLinkedin({
+        linkedinUrl: linkedinUrl || undefined,
+        headline: (preview.headline || (this.form.get("headline")?.value || "")).trim(),
+        affiliation: (preview.affiliation || (this.form.get("affiliation")?.value || "")).trim(),
+        experiences,
+        education,
+        skills
+      })
+      .subscribe({
+        next: (cv) => {
+          this.applyCv(cv);
+          this.loadOrcidWorks();
+          const warningCount = guidedWarnings.length;
+          this.status =
+            warningCount > 0
+              ? `${this.i18n.t("cv.private.guidedImported")} (${warningCount} ${this.i18n.t("cv.private.warnings")})`
+              : this.i18n.t("cv.private.guidedImported");
+          this.linkedinGuidedLoading = false;
+        },
+        error: (err) => {
+          this.error = this.resolveErrorMessage(err, "cv.private.linkedinImportFailed");
+          this.linkedinGuidedLoading = false;
+        }
+      });
+  }
+
+  importResearchGateGuided(): void {
+    if (this.researchGateGuidedLoading) return;
+
+    this.error = null;
+    this.status = null;
+    const normalizedFormUrl = this.normalizeSocialUrl(
+      (this.form.get("links.researchGateUrl")?.value || "").trim(),
+      "researchgate"
+    );
+    const preview = parseResearchGateGuidedImport({
+      researchGateUrl: normalizedFormUrl || undefined,
+      pastedText: this.researchGateGuidedText,
+      sources: this.researchGateGuidedSources
+    });
+    const researchGateUrl = this.normalizeSocialUrl(preview.researchGateUrl || normalizedFormUrl, "researchgate");
+    const publications = this.mergePublicationImports(
+      this.collectPublications(),
+      [...(preview.publications || []), ...(preview.projects || [])]
+    );
+    const guidedWarnings = [...(preview.warnings || []), ...this.researchGateGuidedWarnings];
+
+    if (!researchGateUrl && !publications.length) {
+      this.error = this.i18n.t("cv.private.guidedNoData");
+      return;
+    }
+
+    if (researchGateUrl) {
+      this.form.get("links.researchGateUrl")?.setValue(researchGateUrl, { emitEvent: false });
+    }
+
+    this.researchGateGuidedLoading = true;
+    this.api
+      .importCvResearchGate({
+        researchGateUrl: researchGateUrl || undefined,
+        publications
+      })
+      .subscribe({
+        next: (cv) => {
+          this.applyCv(cv);
+          this.loadOrcidWorks();
+          const warningCount = guidedWarnings.length;
+          this.status =
+            warningCount > 0
+              ? `${this.i18n.t("cv.private.guidedImported")} (${warningCount} ${this.i18n.t("cv.private.warnings")})`
+              : this.i18n.t("cv.private.guidedImported");
+          this.researchGateGuidedLoading = false;
+        },
+        error: (err) => {
+          this.error = this.resolveErrorMessage(err, "cv.private.rgImportFailed");
+          this.researchGateGuidedLoading = false;
         }
       });
   }
@@ -308,6 +622,19 @@ export class MyCvListComponent implements OnInit {
 
   removeSkill(index: number) {
     this.skillsArray.removeAt(index);
+  }
+
+  skillLevelRank(rawLevel: string): number {
+    const normalized = this.normalizeSkillLevel(rawLevel);
+    const option = this.skillLevelOptions.find((item) => item.value === normalized);
+    return option?.rank || 0;
+  }
+
+  scrollToSection(sectionId: string): void {
+    if (typeof document === "undefined") return;
+    const target = document.getElementById(sectionId);
+    if (!target) return;
+    target.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   private createExperienceGroup(item?: {
@@ -357,11 +684,12 @@ export class MyCvListComponent implements OnInit {
   private createSkillGroup(item?: { name?: string; level?: string }) {
     return this.fb.group({
       name: [item?.name || ""],
-      level: [item?.level || ""]
+      level: [this.normalizeSkillLevel(item?.level || "")]
     });
   }
 
   private applyCv(cv: CvDto) {
+    this.profileImageUrl = (cv.profileImageUrl || "").trim();
     this.cvPdfUrl = cv.pdfUrl || this.cvPdfUrl;
     void this.updatePdfAvailability();
     this.form.patchValue({
@@ -400,7 +728,7 @@ export class MyCvListComponent implements OnInit {
   }
 
   async copyProfileLink(value?: string): Promise<void> {
-    const text = (value || "").trim();
+    const text = this.ensureExternalUrl((value || "").trim());
     if (!text) return;
     try {
       await copyToClipboard(text);
@@ -421,7 +749,7 @@ export class MyCvListComponent implements OnInit {
   }
 
   openProfileLink(value?: string): void {
-    const url = (value || "").trim();
+    const url = this.ensureExternalUrl((value || "").trim());
     if (!url) return;
     window.open(url, "_blank", "noopener,noreferrer");
   }
@@ -485,7 +813,7 @@ export class MyCvListComponent implements OnInit {
     const skills = (raw.skills || [])
       .map((item) => ({
         name: (item?.["name"] || "").trim(),
-        level: (item?.["level"] || "").trim(),
+        level: this.normalizeSkillLevel(item?.["level"] || ""),
         source: "manual" as const
       }))
       .filter((item) => item.name);
@@ -500,8 +828,8 @@ export class MyCvListComponent implements OnInit {
       language: (raw.language || "en").trim(),
       links: {
         orcidId: (raw.links?.orcidId || "").trim(),
-        linkedinUrl: (raw.links?.linkedinUrl || "").trim(),
-        researchGateUrl: (raw.links?.researchGateUrl || "").trim(),
+        linkedinUrl: this.normalizeSocialUrl((raw.links?.linkedinUrl || "").trim(), "linkedin"),
+        researchGateUrl: this.normalizeSocialUrl((raw.links?.researchGateUrl || "").trim(), "researchgate"),
         email: (raw.links?.email || "").trim()
       },
       sourceSettings: {
@@ -522,6 +850,31 @@ export class MyCvListComponent implements OnInit {
       publications,
       skills
     };
+  }
+
+  private saveCvPayload(payload: UpdateCvRequestDto): void {
+    this.api.updateCvMe(payload).subscribe({
+      next: (cv) => {
+        this.applyCv(cv);
+        this.loadOrcidWorks();
+        this.saving = false;
+        this.status = this.i18n.t("cv.private.saved");
+      },
+      error: (err) => {
+        this.error = this.resolveErrorMessage(err, "cv.error.saveFailed");
+        this.saving = false;
+      }
+    });
+  }
+
+  private normalizePhotoUrl(value: string): string {
+    const trimmed = (value || "").trim();
+    if (!trimmed) return "";
+    if (/^data:image\//i.test(trimmed)) return trimmed;
+    if (/^\/[^\s]*$/.test(trimmed)) return trimmed;
+    if (/^https?:\/\//i.test(trimmed)) return trimmed;
+    if (/^[a-zA-Z0-9.-]+\.[a-z]{2,}(\/.*)?$/i.test(trimmed)) return `https://${trimmed}`;
+    return "";
   }
 
   private collectExperiences() {
@@ -562,9 +915,168 @@ export class MyCvListComponent implements OnInit {
     return this.skillsArray.controls
       .map((group) => ({
         name: (group.get("name")?.value || "").trim(),
-        level: (group.get("level")?.value || "").trim()
+        level: this.normalizeSkillLevel(group.get("level")?.value || "")
       }))
       .filter((item) => item.name);
+  }
+
+  private mergeExperienceImports(
+    existing: Array<{
+      title: string;
+      organization: string;
+      startDate: string;
+      endDate: string;
+      description: string;
+    }>,
+    incoming: Array<{
+      title?: string;
+      organization?: string;
+      company?: string;
+      startDate?: string;
+      endDate?: string;
+      description?: string;
+    }>
+  ) {
+    const merged = [...existing];
+    const seen = new Set(
+      merged.map((item) =>
+        [item.title, item.organization, item.startDate, item.endDate].map((part) => (part || "").toLowerCase()).join("|")
+      )
+    );
+    for (const raw of incoming) {
+      const item = {
+        title: (raw.title || "").trim(),
+        organization: (raw.organization || raw.company || "").trim(),
+        startDate: (raw.startDate || "").trim(),
+        endDate: (raw.endDate || "").trim(),
+        description: (raw.description || "").trim()
+      };
+      if (!item.title) continue;
+      const key = [item.title, item.organization, item.startDate, item.endDate].map((part) => part.toLowerCase()).join("|");
+      if (seen.has(key)) continue;
+      seen.add(key);
+      merged.push(item);
+    }
+    return merged;
+  }
+
+  private mergeEducationImports(
+    existing: Array<{ degree: string; institution: string; year: string }>,
+    incoming: Array<{ degree?: string; institution?: string; year?: string }>
+  ) {
+    const merged = [...existing];
+    const seen = new Set(
+      merged.map((item) => [item.degree, item.institution, item.year].map((part) => (part || "").toLowerCase()).join("|"))
+    );
+    for (const raw of incoming) {
+      const item = {
+        degree: (raw.degree || "").trim(),
+        institution: (raw.institution || "").trim(),
+        year: (raw.year || "").trim()
+      };
+      if (!item.degree) continue;
+      const key = [item.degree, item.institution, item.year].map((part) => part.toLowerCase()).join("|");
+      if (seen.has(key)) continue;
+      seen.add(key);
+      merged.push(item);
+    }
+    return merged;
+  }
+
+  private mergeSkillImports(
+    existing: Array<{ name: string; level: string }>,
+    incoming: Array<{ name?: string; level?: string }>
+  ) {
+    const merged = [...existing];
+    const seen = new Set(merged.map((item) => [item.name, item.level].map((part) => (part || "").toLowerCase()).join("|")));
+    for (const raw of incoming) {
+      const item = {
+        name: (raw.name || "").trim(),
+        level: this.normalizeSkillLevel(raw.level || "")
+      };
+      if (!item.name) continue;
+      const key = [item.name, item.level].map((part) => part.toLowerCase()).join("|");
+      if (seen.has(key)) continue;
+      seen.add(key);
+      merged.push(item);
+    }
+    return merged;
+  }
+
+  private normalizeSkillLevel(rawLevel: string): string {
+    const value = (rawLevel || "").trim().toLowerCase();
+    if (!value) return "";
+
+    if (value === "beginner" || value === "intermediate" || value === "advanced" || value === "expert") {
+      return value;
+    }
+
+    const normalized = value.normalize("NFKD").replace(/[^a-z0-9.%★]+/g, " ").trim();
+    if (!normalized) return "";
+
+    const stars = [...normalized].filter((char) => char === "★").length;
+    if (stars >= 4) return "expert";
+    if (stars === 3) return "advanced";
+    if (stars === 2) return "intermediate";
+    if (stars === 1) return "beginner";
+
+    if (/^\d+(\.\d+)?$/.test(normalized)) {
+      const score = Number(normalized);
+      if (score >= 4) return "expert";
+      if (score >= 3) return "advanced";
+      if (score >= 2) return "intermediate";
+      if (score > 0) return "beginner";
+      return "";
+    }
+
+    const percentMatch = normalized.match(/^(\d{1,3})\s*%$/);
+    if (percentMatch) {
+      const score = Number(percentMatch[1]);
+      if (score >= 85) return "expert";
+      if (score >= 65) return "advanced";
+      if (score >= 40) return "intermediate";
+      if (score > 0) return "beginner";
+      return "";
+    }
+
+    const beginnerTokens = ["debutant", "debut", "novice", "junior", "basic", "foundation", "entry"];
+    if (beginnerTokens.some((token) => normalized.includes(token))) return "beginner";
+
+    const intermediateTokens = ["intermediaire", "intermediate", "middle", "mid", "moyen", "medium"];
+    if (intermediateTokens.some((token) => normalized.includes(token))) return "intermediate";
+
+    const advancedTokens = ["avance", "advanced", "confirme", "confirmed", "senior", "proficient"];
+    if (advancedTokens.some((token) => normalized.includes(token))) return "advanced";
+
+    const expertTokens = ["expert", "lead", "architect", "master", "guru", "principal"];
+    if (expertTokens.some((token) => normalized.includes(token))) return "expert";
+
+    return "";
+  }
+
+  private mergePublicationImports(
+    existing: Array<{ title: string; venue: string; year: string; doi: string; url: string }>,
+    incoming: Array<{ title?: string; venue?: string; year?: string; doi?: string; url?: string }>
+  ) {
+    const merged = [...existing];
+    const seen = new Set(
+      merged.map((item) => [item.title, item.year, item.doi, item.url].map((part) => (part || "").toLowerCase()).join("|"))
+    );
+    for (const raw of incoming) {
+      const item = {
+        title: (raw.title || "").trim(),
+        venue: (raw.venue || "").trim(),
+        year: (raw.year || "").trim(),
+        doi: (raw.doi || "").trim(),
+        url: (raw.url || "").trim()
+      };
+      if (!item.title) continue;
+      const key = [item.title, item.year, item.doi, item.url].map((part) => part.toLowerCase()).join("|");
+      if (seen.has(key)) continue;
+      seen.add(key);
+      merged.push(item);
+    }
+    return merged;
   }
 
   private loadOrcidWorks(force = false): void {
@@ -587,7 +1099,7 @@ export class MyCvListComponent implements OnInit {
         this.orcidWorksLoading = false;
       },
       error: (err) => {
-        this.orcidWorksError = err.message || this.i18n.t("cv.public.orcidLoadFailed");
+        this.orcidWorksError = this.resolveErrorMessage(err, "cv.public.orcidLoadFailed");
         this.orcidWorksLoading = false;
       }
     });
@@ -604,6 +1116,11 @@ export class MyCvListComponent implements OnInit {
   private extractYear(raw?: string): string | null {
     const match = (raw || "").match(/\d{4}/);
     return match ? match[0] : null;
+  }
+
+  private hasValue(path: string): boolean {
+    const raw = this.form.get(path)?.value;
+    return typeof raw === "string" ? raw.trim().length > 0 : Boolean(raw);
   }
 
   private async updatePdfAvailability(): Promise<void> {
@@ -635,5 +1152,93 @@ export class MyCvListComponent implements OnInit {
     }
     const precision = value >= 10 || unit === 0 ? 0 : 1;
     return `${value.toFixed(precision)} ${units[unit]}`;
+  }
+
+  private normalizeSocialUrl(raw: string, network: "linkedin" | "researchgate"): string {
+    const source = (raw || "").trim();
+    if (!source) return "";
+    const patterns =
+      network === "linkedin"
+        ? [
+            /https?:\/\/(?:[a-z0-9-]+\.)?linkedin\.com\/[^\s<>"')]+/i,
+            /https?:\/\/(?:[a-z0-9-]+\.)?lnkd\.in\/[^\s<>"')]+/i,
+            /(?:[a-z0-9-]+\.)?linkedin\.com\/[^\s<>"')]+/i,
+            /(?:[a-z0-9-]+\.)?lnkd\.in\/[^\s<>"')]+/i
+          ]
+        : [
+            /https?:\/\/(?:[a-z0-9-]+\.)?researchgate\.net\/[^\s<>"')]+/i,
+            /(?:[a-z0-9-]+\.)?researchgate\.net\/[^\s<>"')]+/i
+          ];
+
+    let candidate = source;
+    for (const pattern of patterns) {
+      const match = source.match(pattern);
+      if (match?.[0]) {
+        candidate = match[0];
+        break;
+      }
+    }
+    return this.ensureExternalUrl(candidate);
+  }
+
+  private ensureExternalUrl(value: string): string {
+    const trimmed = (value || "").trim().replace(/[),.;!?]+$/g, "");
+    if (!trimmed) return "";
+    return /^[a-z]+:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  }
+
+  private resolveErrorMessage(error: unknown, fallbackKey: string): string {
+    const candidates = this.collectErrorCandidates(error);
+    for (const candidate of candidates) {
+      const key = this.normalizeApiErrorKey(candidate);
+      if (!key) continue;
+      return this.i18n.t(key, key);
+    }
+    return this.i18n.t(fallbackKey);
+  }
+
+  private collectErrorCandidates(error: unknown): string[] {
+    const values: string[] = [];
+    const push = (value: unknown) => {
+      if (Array.isArray(value)) {
+        for (const item of value) push(item);
+        return;
+      }
+      if (typeof value !== "string") return;
+      const normalized = value.trim();
+      if (!normalized || values.includes(normalized)) return;
+      values.push(normalized);
+    };
+
+    const err = error as {
+      message?: unknown;
+      statusText?: unknown;
+      error?: {
+        code?: unknown;
+        message?: unknown;
+        reason?: unknown;
+        description?: unknown;
+        error?: unknown;
+      };
+    };
+
+    push(err?.error?.code);
+    push(err?.error?.message);
+    push(err?.error?.reason);
+    push(err?.error?.description);
+    push(err?.error?.error);
+    push(err?.message);
+    push(err?.statusText);
+    return values;
+  }
+
+  private normalizeApiErrorKey(raw: string): string {
+    const value = (raw || "").trim();
+    if (!value) return "";
+    if (/^Http failure response for /i.test(value)) return "";
+    if (/^Unable to fetch profile URL\b/i.test(value)) {
+      return "Unable to fetch profile URL";
+    }
+    return value;
   }
 }
