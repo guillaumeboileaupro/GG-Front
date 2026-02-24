@@ -28,11 +28,7 @@ export class RawDevelopService {
     const normalized = this.normalize(settings);
     return this.api.saveRawSettings(photoId, normalized).pipe(
       map((resp) => this.normalize(resp)),
-      tap((saved) => this.write(`${STORAGE_PREFIX}${photoId}`, saved)),
-      catchError(() => {
-        this.write(`${STORAGE_PREFIX}${photoId}`, normalized);
-        return of(normalized);
-      })
+      tap((saved) => this.write(`${STORAGE_PREFIX}${photoId}`, saved))
     );
   }
 
@@ -48,12 +44,12 @@ export class RawDevelopService {
 
   renderPreview(photoId: string, settings?: RawDevelopSettings): Observable<Blob> {
     const payload = settings ? { settings: this.normalize(settings) } : {};
-    return this.api.renderRawPreview(photoId, payload).pipe(catchError(() => of(new Blob())));
+    return this.api.renderRawPreview(photoId, payload);
   }
 
   exportJpeg(photoId: string, settings?: RawDevelopSettings, quality = 90): Observable<Blob> {
     const payload = { settings: settings ? this.normalize(settings) : undefined, quality };
-    return this.api.exportRawJpeg(photoId, payload).pipe(catchError(() => of(new Blob())));
+    return this.api.exportRawJpeg(photoId, payload);
   }
 
   listPresets(): Observable<RawPreset[]> {
@@ -78,8 +74,7 @@ export class RawDevelopService {
   applyPreset(photoId: string, presetId: string): Observable<RawDevelopSettings> {
     return this.api.applyRawPreset(photoId, presetId).pipe(
       map((resp) => this.normalize(resp)),
-      tap((settings) => this.write(`${STORAGE_PREFIX}${photoId}`, settings)),
-      catchError(() => of(this.getLocal(photoId)))
+      tap((settings) => this.write(`${STORAGE_PREFIX}${photoId}`, settings))
     );
   }
 

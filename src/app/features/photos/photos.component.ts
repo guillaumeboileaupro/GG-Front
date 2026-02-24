@@ -143,6 +143,9 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
   private fileLoading = new Set<string>();
   private thumbFailed = new Set<string>();
   private fileFailed = new Set<string>();
+  private thumbRetryAfter = new Map<string, number>();
+  private fileRetryAfter = new Map<string, number>();
+  private readonly mediaRetryDelayMs = 7000;
   private viewerNaturalSize: { width: number; height: number } | null = null;
 
   private map?: L.Map;
@@ -589,18 +592,24 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
   thumbUrlFor(photo: PhotoDto) {
     const cached = this.thumbUrls.get(photo.id);
     if (cached) return cached;
-    if (!this.thumbLoading.has(photo.id) && !this.thumbFailed.has(photo.id)) {
-      this.ensureThumbnail(photo);
-    }
+    if (this.thumbLoading.has(photo.id)) return "";
+    const retryAt = this.thumbRetryAfter.get(photo.id) ?? 0;
+    if (retryAt > Date.now()) return "";
+    this.thumbFailed.delete(photo.id);
+    this.thumbRetryAfter.delete(photo.id);
+    this.ensureThumbnail(photo);
     return "";
   }
 
   fileUrlFor(photo: PhotoDto) {
     const cached = this.fileUrls.get(photo.id);
     if (cached) return cached;
-    if (!this.fileLoading.has(photo.id) && !this.fileFailed.has(photo.id)) {
-      this.ensureFile(photo);
-    }
+    if (this.fileLoading.has(photo.id)) return "";
+    const retryAt = this.fileRetryAfter.get(photo.id) ?? 0;
+    if (retryAt > Date.now()) return "";
+    this.fileFailed.delete(photo.id);
+    this.fileRetryAfter.delete(photo.id);
+    this.ensureFile(photo);
     return "";
   }
 
@@ -1193,12 +1202,17 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
     this.api.getPhotoThumbnail(photo.id).subscribe({
       next: (blob) => {
         const url = URL.createObjectURL(blob);
+        const oldUrl = this.thumbUrls.get(photo.id);
+        if (oldUrl) URL.revokeObjectURL(oldUrl);
         this.thumbUrls.set(photo.id, url);
         this.thumbLoading.delete(photo.id);
+        this.thumbFailed.delete(photo.id);
+        this.thumbRetryAfter.delete(photo.id);
       },
       error: () => {
         this.thumbLoading.delete(photo.id);
         this.thumbFailed.add(photo.id);
+        this.thumbRetryAfter.set(photo.id, Date.now() + this.mediaRetryDelayMs);
       }
     });
   }
@@ -1208,12 +1222,17 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
     this.api.getPhotoFile(photo.id).subscribe({
       next: (blob) => {
         const url = URL.createObjectURL(blob);
+        const oldUrl = this.fileUrls.get(photo.id);
+        if (oldUrl) URL.revokeObjectURL(oldUrl);
         this.fileUrls.set(photo.id, url);
         this.fileLoading.delete(photo.id);
+        this.fileFailed.delete(photo.id);
+        this.fileRetryAfter.delete(photo.id);
       },
       error: () => {
         this.fileLoading.delete(photo.id);
         this.fileFailed.add(photo.id);
+        this.fileRetryAfter.set(photo.id, Date.now() + this.mediaRetryDelayMs);
       }
     });
   }
@@ -1232,6 +1251,18 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
         if (url) URL.revokeObjectURL(url);
         this.fileUrls.delete(id);
       }
+    });
+    Array.from(this.thumbFailed).forEach((id) => {
+      if (!validIds.has(id)) this.thumbFailed.delete(id);
+    });
+    Array.from(this.fileFailed).forEach((id) => {
+      if (!validIds.has(id)) this.fileFailed.delete(id);
+    });
+    Array.from(this.thumbRetryAfter.keys()).forEach((id) => {
+      if (!validIds.has(id)) this.thumbRetryAfter.delete(id);
+    });
+    Array.from(this.fileRetryAfter.keys()).forEach((id) => {
+      if (!validIds.has(id)) this.fileRetryAfter.delete(id);
     });
   }
 }

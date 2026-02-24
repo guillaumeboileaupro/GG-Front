@@ -243,10 +243,17 @@ export class RawDevelopComponent implements OnInit, OnDestroy {
     if (this.renderTimer) window.clearTimeout(this.renderTimer);
     const delay = immediate ? 0 : 250;
     this.renderTimer = window.setTimeout(() => {
-      this.raw.renderPreview(this.photo!.id, this.settings).subscribe((blob) => {
-        if (blob && blob.size > 0) {
-          if (this.previewUrl) URL.revokeObjectURL(this.previewUrl);
-          this.previewUrl = URL.createObjectURL(blob);
+      this.raw.renderPreview(this.photo!.id, this.settings).subscribe({
+        next: (blob) => {
+          if (blob && blob.size > 0) {
+            if (this.previewUrl) URL.revokeObjectURL(this.previewUrl);
+            this.previewUrl = URL.createObjectURL(blob);
+            this.error = "";
+          }
+        },
+        error: () => {
+          // Keep the last valid preview/file visible but surface the failure.
+          this.error = this.i18n.t("raw.error.previewUnavailable");
         }
       });
     }, delay);
