@@ -232,7 +232,7 @@
   />
 
   <div class="modal-backdrop" *ngIf="viewerOpen" (click)="closeViewer()">
-    <div class="viewer" (click)="$event.stopPropagation()">
+    <div class="viewer" [class.has-sidebar]="viewerInfoOpen" (click)="$event.stopPropagation()">
       <div class="viewer-toolbar">
         <div class="viewer-left">
           <button class="btn ghost" (click)="closeViewer()">{{ i18n.t("common.close") }}</button>
