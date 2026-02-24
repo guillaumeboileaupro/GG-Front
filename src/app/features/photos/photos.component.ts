@@ -11,7 +11,7 @@ import {
 } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { ActivatedRoute, Router } from "@angular/router";
-import { DriveFileDto, PhotoDto, ShareTargetType } from "personal-cloud-shared";
+import { DriveFileDto, PhotoDto, ShareTargetType, UpdatePhotoRequestDto } from "personal-cloud-shared";
 import * as L from "leaflet";
 import { ApiService, type StorageVolumeDto } from "../../core/api/api.service";
 import { EmptyStateComponent } from "../../core/ui/empty-state.component";
@@ -1012,7 +1012,7 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
       this.editStatus = this.i18n.t("photos.status.coordsInvalid");
       return;
     }
-    const payload = {
+    const payload: UpdatePhotoRequestDto = {
       description,
       locationName,
       locationCity,
@@ -1025,17 +1025,17 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
     this.editSaving = true;
     this.editStatus = "";
     this.api.updatePhoto(photo.id, payload).subscribe({
-      next: (updated) => {
-        Object.assign(photo, updated);
-        this.editSaving = false;
-        this.editStatus = this.i18n.t("photos.status.saved");
-        this.syncEditor(photo);
-        this.refreshMap();
-        setTimeout(() => (this.editStatus = ""), 2000);
-      },
-      error: () => {
-        this.editSaving = false;
-        this.editStatus = this.i18n.t("photos.error.updateFailed");
+      next: (updated) => this.handlePhotoEditsSaved(photo, updated, false),
+      error: (error) => {
+        if (this.shouldRetryLegacyPhotoUpdate(error)) {
+          const legacyPayload = this.toLegacyPhotoUpdatePayload(payload);
+          this.api.updatePhoto(photo.id, legacyPayload).subscribe({
+            next: (updated) => this.handlePhotoEditsSaved(photo, updated, true),
+            error: (legacyError) => this.handlePhotoEditsError(legacyError)
+          });
+          return;
+        }
+        this.handlePhotoEditsError(error);
       }
     });
   }
@@ -1122,6 +1122,47 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
     this.resetZoom();
     this.resetRotation();
     this.viewerNaturalSize = null;
+  }
+
+  private handlePhotoEditsSaved(photo: PhotoDto, updated: PhotoDto, usedLegacyFallback: boolean) {
+    Object.assign(photo, updated);
+    this.editSaving = false;
+    this.editStatus = usedLegacyFallback ? this.i18n.t("photos.status.savedLegacy") : this.i18n.t("photos.status.saved");
+    this.syncEditor(photo);
+    this.refreshMap();
+    setTimeout(() => (this.editStatus = ""), 2800);
+  }
+
+  private handlePhotoEditsError(error: unknown) {
+    this.editSaving = false;
+    this.editStatus = this.extractPhotoUpdateError(error);
+  }
+
+  private shouldRetryLegacyPhotoUpdate(error: unknown): boolean {
+    const message = this.extractPhotoUpdateError(error).toLowerCase();
+    return (
+      message.includes("locationcity") ||
+      message.includes("locationcountry") ||
+      message.includes("manualkeywords")
+    );
+  }
+
+  private toLegacyPhotoUpdatePayload(payload: UpdatePhotoRequestDto): UpdatePhotoRequestDto {
+    return {
+      description: payload.description,
+      locationName: payload.locationName,
+      locationLat: payload.locationLat,
+      locationLng: payload.locationLng,
+      locationPlaceId: payload.locationPlaceId,
+      isFavorite: payload.isFavorite
+    };
+  }
+
+  private extractPhotoUpdateError(error: unknown): string {
+    if (error instanceof Error && error.message.trim()) {
+      return error.message;
+    }
+    return this.i18n.t("photos.error.updateFailed");
   }
 
   private getViewerOrientation(): "portrait" | "landscape" | "square" {

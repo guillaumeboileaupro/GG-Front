@@ -613,6 +613,7 @@
   "photos.status.rawCopied": "Paramètres RAW copiés",
   "photos.status.rawReset": "Paramètres RAW réinitialisés",
   "photos.status.saved": "Modifications enregistrées.",
+  "photos.status.savedLegacy": "Enregistré. Ville/pays/mots-clés non pris en charge par le serveur actuel.",
   "photos.status.geoUnavailable": "Géolocalisation indisponible.",
   "photos.status.geoDenied": "Accès à la position refusé.",
   "photos.status.coordsRequired": "Latitude et longitude requises.",

@@ -613,6 +613,7 @@
   "photos.status.rawCopied": "RAW settings copied",
   "photos.status.rawReset": "RAW settings reset",
   "photos.status.saved": "Changes saved.",
+  "photos.status.savedLegacy": "Saved. City/country/keywords are not supported by the current server.",
   "photos.status.geoUnavailable": "Geolocation unavailable.",
   "photos.status.geoDenied": "Location access denied.",
   "photos.status.coordsRequired": "Latitude and longitude required.",
