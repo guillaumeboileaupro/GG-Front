@@ -84,9 +84,12 @@ declare module "personal-cloud-shared" {
     title?: string;
     description?: string;
     locationName?: string;
+    locationCity?: string;
+    locationCountry?: string;
     locationLat?: number;
     locationLng?: number;
     locationPlaceId?: string;
+    manualKeywords?: string[];
     isFavorite?: boolean;
     diskId?: string;
     diskLabel?: string;
@@ -105,18 +108,24 @@ declare module "personal-cloud-shared" {
     height?: number;
     description?: string;
     locationName?: string;
+    locationCity?: string;
+    locationCountry?: string;
     locationLat?: number;
     locationLng?: number;
     locationPlaceId?: string;
+    manualKeywords?: string[];
     isFavorite?: boolean;
   }
 
   export interface UpdatePhotoRequestDto {
     description?: string;
     locationName?: string;
+    locationCity?: string;
+    locationCountry?: string;
     locationLat?: number | null;
     locationLng?: number | null;
     locationPlaceId?: string;
+    manualKeywords?: string[];
     isFavorite?: boolean;
   }
 

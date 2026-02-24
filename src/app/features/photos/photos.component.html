@@ -299,6 +299,16 @@
           </label>
           <div class="field-row">
             <label class="field small">
+              <span>{{ i18n.t("photos.info.city") }}</span>
+              <input type="text" [(ngModel)]="editLocationCity" [placeholder]="i18n.t('photos.info.cityPlaceholder')" />
+            </label>
+            <label class="field small">
+              <span>{{ i18n.t("photos.info.country") }}</span>
+              <input type="text" [(ngModel)]="editLocationCountry" [placeholder]="i18n.t('photos.info.countryPlaceholder')" />
+            </label>
+          </div>
+          <div class="field-row">
+            <label class="field small">
               <span>{{ i18n.t("photos.info.latitude") }}</span>
               <input type="number" step="0.000001" [(ngModel)]="editLat" />
             </label>
@@ -318,6 +328,14 @@
         </div>
 
         <div class="info-section">
+          <div class="section-title">{{ i18n.t("photos.info.keywords") }}</div>
+          <label class="field">
+            <span>{{ i18n.t("photos.info.keywordsHelp") }}</span>
+            <textarea rows="2" [(ngModel)]="editManualKeywords" [placeholder]="i18n.t('photos.info.keywordsPlaceholder')"></textarea>
+          </label>
+        </div>
+
+        <div class="info-section">
           <div class="section-title">{{ i18n.t("photos.info.storage") }}</div>
           <div class="info-row">
             <span>{{ i18n.t("photos.info.disk") }}</span>
@@ -331,6 +349,9 @@
 
         <div class="info-row"><span>{{ i18n.t("photos.info.date") }}</span><strong>{{ format(p.takenAt || p.createdAt) }}</strong></div>
         <div class="info-row" *ngIf="p.size"><span>{{ i18n.t("photos.info.size") }}</span><strong>{{ p.size }} o</strong></div>
+        <div class="info-row" *ngIf="p.locationCity"><span>{{ i18n.t("photos.info.city") }}</span><strong>{{ p.locationCity }}</strong></div>
+        <div class="info-row" *ngIf="p.locationCountry"><span>{{ i18n.t("photos.info.country") }}</span><strong>{{ p.locationCountry }}</strong></div>
+        <div class="info-row" *ngIf="p.manualKeywords?.length"><span>{{ i18n.t("photos.info.keywords") }}</span><strong>{{ p.manualKeywords?.join(', ') }}</strong></div>
         <div class="info-row" *ngIf="hasGps(p)"><span>{{ i18n.t("photos.info.gps") }}</span><strong>{{ getGps(p) }}</strong></div>
         <div class="info-row" *ngIf="getExifValue(p, 'cameraMake')">
           <span>{{ i18n.t("photos.info.camera") }}</span>

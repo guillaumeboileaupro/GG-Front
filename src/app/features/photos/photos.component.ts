@@ -95,6 +95,9 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
   viewerDragStart = { x: 0, y: 0 };
   editDescription = "";
   editLocationName = "";
+  editLocationCity = "";
+  editLocationCountry = "";
+  editManualKeywords = "";
   editLat = "";
   editLng = "";
   editFavorite = false;
@@ -236,7 +239,7 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
   applyFilter() {
     const term = this.searchTerm.trim().toLowerCase();
     this.filtered = term
-      ? this.photos.filter((p, index) => this.photoLabel(p, index).toLowerCase().includes(term))
+      ? this.photos.filter((p, index) => this.photoSearchText(p, index).includes(term))
       : [...this.photos];
     this.buildGroups();
     this.buildDiskGroups();
@@ -949,6 +952,8 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
 
   clearLocation() {
     this.editLocationName = "";
+    this.editLocationCity = "";
+    this.editLocationCountry = "";
     this.editLat = "";
     this.editLng = "";
   }
@@ -956,6 +961,9 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
   savePhotoEdits(photo: PhotoDto) {
     const description = this.editDescription.trim();
     const locationName = this.editLocationName.trim();
+    const locationCity = this.editLocationCity.trim();
+    const locationCountry = this.editLocationCountry.trim();
+    const manualKeywords = this.parseManualKeywords(this.editManualKeywords);
     const latValue = this.editLat.trim();
     const lngValue = this.editLng.trim();
     if ((latValue && !lngValue) || (!latValue && lngValue)) {
@@ -972,8 +980,11 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
     const payload = {
       description,
       locationName,
+      locationCity,
+      locationCountry,
       locationLat: hasCoords ? lat : null,
       locationLng: hasCoords ? lng : null,
+      manualKeywords,
       isFavorite: this.editFavorite
     };
     this.editSaving = true;
@@ -1024,9 +1035,41 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
   private syncEditor(photo: PhotoDto) {
     this.editDescription = photo.description || "";
     this.editLocationName = photo.locationName || "";
+    this.editLocationCity = photo.locationCity || "";
+    this.editLocationCountry = photo.locationCountry || "";
+    this.editManualKeywords = (photo.manualKeywords || []).join(", ");
     this.editLat = photo.locationLat !== undefined && photo.locationLat !== null ? String(photo.locationLat) : "";
     this.editLng = photo.locationLng !== undefined && photo.locationLng !== null ? String(photo.locationLng) : "";
     this.editFavorite = !!photo.isFavorite;
+  }
+
+  private parseManualKeywords(input: string): string[] {
+    const seen = new Set<string>();
+    const keywords: string[] = [];
+    input
+      .split(/[,\n;]+/)
+      .map((part) => part.trim())
+      .filter(Boolean)
+      .forEach((part) => {
+        const key = part.toLowerCase();
+        if (seen.has(key)) return;
+        seen.add(key);
+        keywords.push(part);
+      });
+    return keywords.slice(0, 30);
+  }
+
+  private photoSearchText(photo: PhotoDto, index: number): string {
+    return [
+      this.photoLabel(photo, index),
+      photo.description || "",
+      photo.locationName || "",
+      photo.locationCity || "",
+      photo.locationCountry || "",
+      (photo.manualKeywords || []).join(" ")
+    ]
+      .join(" ")
+      .toLowerCase();
   }
 
   private getExifGps(photo: PhotoDto): { lat?: number; lon?: number } | null {
