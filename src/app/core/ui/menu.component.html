@@ -1,3 +1,3 @@
-<div class="menu" *ngIf="open">
+<div #menuEl class="menu" *ngIf="open" [ngStyle]="menuStyle">
   <ng-content></ng-content>
 </div>
