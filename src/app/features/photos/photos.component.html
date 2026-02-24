@@ -280,7 +280,12 @@
 
         <div class="viewer-stage">
           <button class="btn viewer-nav prev" (click)="prevPhoto()">‹</button>
-          <div class="viewer-canvas" (dblclick)="onViewerDoubleClick()" (mousedown)="startPan($event)">
+          <div
+            class="viewer-canvas"
+            [class.zoomed]="viewerZoom > 1"
+            (dblclick)="onViewerDoubleClick()"
+            (mousedown)="startPan($event)"
+          >
             <img
               *ngIf="activePhoto && fileUrlFor(activePhoto) as fullUrl; else viewerPlaceholder"
               [src]="fullUrl"

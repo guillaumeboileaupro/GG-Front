@@ -568,6 +568,7 @@
   align-items: stretch;
   gap: 10px;
   min-height: 0;
+  height: 100%;
   padding: 10px 10px 12px;
 }
 
@@ -577,14 +578,23 @@
   min-height: 0;
   display: grid;
   place-items: center;
-  overflow: hidden;
-  cursor: grab;
+  box-sizing: border-box;
+  overflow: auto;
+  overscroll-behavior: contain;
+  cursor: default;
   padding: 12px;
 }
 
+.viewer-canvas.zoomed {
+  overflow: hidden;
+  cursor: grab;
+}
+
 .viewer-canvas img {
-  max-width: calc(100% - 8px);
-  max-height: calc(100% - 8px);
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
   object-fit: contain;
   transform-origin: center;
   transition: transform 0.08s ease-out;
