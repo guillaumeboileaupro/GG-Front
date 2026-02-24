@@ -47,8 +47,14 @@ export class RawDevelopService {
     return this.api.renderRawPreview(photoId, payload);
   }
 
-  exportJpeg(photoId: string, settings?: RawDevelopSettings, quality = 90): Observable<Blob> {
-    const payload = { settings: settings ? this.normalize(settings) : undefined, quality };
+  exportJpeg(photoId: string, settings?: RawDevelopSettings, quality?: number): Observable<Blob> {
+    const payload: { settings?: RawDevelopSettings; quality?: number; allowCompression?: boolean } = {
+      settings: settings ? this.normalize(settings) : undefined
+    };
+    if (typeof quality === "number") {
+      payload.quality = quality;
+      payload.allowCompression = true;
+    }
     return this.api.exportRawJpeg(photoId, payload);
   }
 

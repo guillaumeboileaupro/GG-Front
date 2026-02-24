@@ -1205,7 +1205,7 @@ export class ApiService {
       .pipe(catchError(this.handleError));
   }
 
-  exportRawJpeg(id: string, payload?: { settings?: RawDevelopSettings; quality?: number }) {
+  exportRawJpeg(id: string, payload?: { settings?: RawDevelopSettings; quality?: number; allowCompression?: boolean }) {
     return this.http
       .post(this.url(endpoints.photos.rawExport(id)), payload || {}, { responseType: "blob" })
       .pipe(catchError(this.handleError));

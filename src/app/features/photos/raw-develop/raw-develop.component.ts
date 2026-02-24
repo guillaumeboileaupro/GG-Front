@@ -192,7 +192,7 @@ export class RawDevelopComponent implements OnInit, OnDestroy {
   exportJpeg() {
     if (!this.photo) return;
     this.exporting = true;
-    this.raw.exportJpeg(this.photo.id, this.settings, 90).subscribe({
+    this.raw.exportJpeg(this.photo.id, this.settings).subscribe({
       next: (blob) => {
         this.exporting = false;
         if (!blob || blob.size === 0) {
@@ -202,7 +202,8 @@ export class RawDevelopComponent implements OnInit, OnDestroy {
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = `raw-${this.photo?.id}.jpg`;
+        const ext = blob.type === "image/png" ? "png" : "jpg";
+        a.download = `raw-${this.photo?.id}.${ext}`;
         a.click();
         URL.revokeObjectURL(url);
       },
