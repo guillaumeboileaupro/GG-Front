@@ -232,42 +232,44 @@
   />
 
   <div class="modal-backdrop" *ngIf="viewerOpen" (click)="closeViewer()">
-    <div class="viewer" [class.has-sidebar]="viewerInfoOpen" (click)="$event.stopPropagation()">
-      <div class="viewer-toolbar">
-        <div class="viewer-left">
-          <button class="btn ghost" (click)="closeViewer()">{{ i18n.t("common.close") }}</button>
-          <div class="viewer-title" *ngIf="activePhoto as p">{{ photoLabel(p, viewerIndex) }}</div>
+    <div class="viewer" (click)="$event.stopPropagation()">
+      <div class="viewer-main">
+        <div class="viewer-toolbar">
+          <div class="viewer-left">
+            <button class="btn ghost" (click)="closeViewer()">{{ i18n.t("common.close") }}</button>
+            <div class="viewer-title" *ngIf="activePhoto as p">{{ photoLabel(p, viewerIndex) }}</div>
+          </div>
+          <div class="viewer-center">
+            <button class="btn ghost" (click)="zoomOut()">-</button>
+            <span>{{ viewerZoom.toFixed(2) }}x</span>
+            <button class="btn ghost" (click)="zoomIn()">+</button>
+          </div>
+          <div class="viewer-right">
+            <button class="btn ghost" (click)="toggleViewerInfo()">{{ i18n.t("photos.viewer.details") }}</button>
+            <button class="btn ghost" *ngIf="activePhoto" (click)="download(activePhoto)">{{ i18n.t("common.download") }}</button>
+            <button class="btn ghost" *ngIf="activePhoto" (click)="openShare([activePhoto.id])">{{ i18n.t("common.share") }}</button>
+            <button class="btn ghost" *ngIf="activePhoto" (click)="openInDrive(activePhoto)">{{ i18n.t("photos.viewer.drive") }}</button>
+            <button class="btn ghost" *ngIf="activePhoto && isRaw(activePhoto)" (click)="openRawDevelop(activePhoto)">
+              {{ i18n.t("photos.viewer.rawDevelop") }}
+            </button>
+          </div>
         </div>
-        <div class="viewer-center">
-          <button class="btn ghost" (click)="zoomOut()">-</button>
-          <span>{{ viewerZoom.toFixed(2) }}x</span>
-          <button class="btn ghost" (click)="zoomIn()">+</button>
-        </div>
-        <div class="viewer-right">
-          <button class="btn ghost" (click)="toggleViewerInfo()">{{ i18n.t("photos.viewer.details") }}</button>
-          <button class="btn ghost" *ngIf="activePhoto" (click)="download(activePhoto)">{{ i18n.t("common.download") }}</button>
-          <button class="btn ghost" *ngIf="activePhoto" (click)="openShare([activePhoto.id])">{{ i18n.t("common.share") }}</button>
-          <button class="btn ghost" *ngIf="activePhoto" (click)="openInDrive(activePhoto)">{{ i18n.t("photos.viewer.drive") }}</button>
-          <button class="btn ghost" *ngIf="activePhoto && isRaw(activePhoto)" (click)="openRawDevelop(activePhoto)">
-            {{ i18n.t("photos.viewer.rawDevelop") }}
-          </button>
-        </div>
-      </div>
 
-      <button class="btn viewer-nav prev" (click)="prevPhoto()">‹</button>
-      <button class="btn viewer-nav next" (click)="nextPhoto()">›</button>
+        <button class="btn viewer-nav prev" (click)="prevPhoto()">‹</button>
+        <button class="btn viewer-nav next" (click)="nextPhoto()">›</button>
 
-      <div class="viewer-canvas" (dblclick)="onViewerDoubleClick()" (mousedown)="startPan($event)">
-        <img
-          *ngIf="activePhoto && fileUrlFor(activePhoto) as fullUrl; else viewerPlaceholder"
-          [src]="fullUrl"
-          [alt]="activePhoto ? activePhoto.id : ''"
-          [ngStyle]="viewerTransform()"
-          draggable="false"
-        />
-        <ng-template #viewerPlaceholder>
-          <div class="viewer-placeholder">{{ i18n.t("photos.viewer.previewUnavailable") }}</div>
-        </ng-template>
+        <div class="viewer-canvas" (dblclick)="onViewerDoubleClick()" (mousedown)="startPan($event)">
+          <img
+            *ngIf="activePhoto && fileUrlFor(activePhoto) as fullUrl; else viewerPlaceholder"
+            [src]="fullUrl"
+            [alt]="activePhoto ? activePhoto.id : ''"
+            [ngStyle]="viewerTransform()"
+            draggable="false"
+          />
+          <ng-template #viewerPlaceholder>
+            <div class="viewer-placeholder">{{ i18n.t("photos.viewer.previewUnavailable") }}</div>
+          </ng-template>
+        </div>
       </div>
 
       <aside class="viewer-sidebar" *ngIf="viewerInfoOpen && activePhoto as p">
