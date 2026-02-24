@@ -38,12 +38,28 @@
   <div class="raw-content" *ngIf="!loading && !rawUnavailable">
     <div class="raw-preview">
       <div class="preview-frame">
-        <img
-          *ngIf="(showBefore ? fileUrl : (previewUrl || fileUrl)) as displayUrl"
-          [src]="displayUrl"
-          [attr.alt]="i18n.t('raw.preview.alt')"
-        />
-        <div class="placeholder" *ngIf="!fileUrl && !previewUrl">{{ i18n.t("raw.preview.unavailable") }}</div>
+        <ng-container *ngIf="(showBefore ? fileUrl : (previewUrl || fileUrl)) as displayUrl; else previewUnavailable">
+          <img
+            class="preview-source"
+            [src]="displayUrl"
+            [attr.alt]="i18n.t('raw.preview.alt')"
+            (load)="onPreviewSourceLoad($event)"
+          />
+          <canvas
+            #previewCanvas
+            class="preview-canvas"
+            [class.tool-brush]="localTool === 'brush'"
+            [class.tool-gradient]="localTool === 'gradient'"
+            (pointerdown)="onPreviewPointerDown($event)"
+            (pointermove)="onPreviewPointerMove($event)"
+            (pointerup)="onPreviewPointerUp($event)"
+            (pointercancel)="onPreviewPointerUp($event)"
+            (pointerleave)="onPreviewPointerLeave()"
+          ></canvas>
+        </ng-container>
+        <ng-template #previewUnavailable>
+          <div class="placeholder">{{ i18n.t("raw.preview.unavailable") }}</div>
+        </ng-template>
       </div>
       <div class="notice">{{ i18n.t("raw.notice") }}</div>
       <div class="preview-actions">
@@ -53,6 +69,41 @@
         <button class="btn ghost" type="button" [disabled]="exporting" (click)="exportJpeg()">
           {{ exporting ? i18n.t("raw.preview.exporting") : i18n.t("raw.preview.exportJpeg") }}
         </button>
+      </div>
+      <div class="local-tools">
+        <div class="local-tools-title">Retouche locale</div>
+        <div class="local-tool-buttons">
+          <button class="btn ghost" type="button" [class.active]="localTool === 'brush'" (click)="setLocalTool('brush')">Trace</button>
+          <button class="btn ghost" type="button" [class.active]="localTool === 'gradient'" (click)="setLocalTool('gradient')">Dégradé</button>
+          <button class="btn ghost" type="button" [class.active]="localTool === 'none'" (click)="setLocalTool('none')">Aucun</button>
+          <button class="btn ghost" type="button" (click)="clearLocalMask()">Effacer masque</button>
+        </div>
+        <div class="local-tool-grid">
+          <div class="local-slider">
+            <label>Exposition zone <span>{{ sliderLabel(localExposure) }}</span></label>
+            <input type="range" min="-100" max="100" [(ngModel)]="localExposure" (input)="onLocalControlChange()" />
+          </div>
+          <div class="local-slider">
+            <label>Saturation zone <span>{{ sliderLabel(localSaturation) }}</span></label>
+            <input type="range" min="-100" max="100" [(ngModel)]="localSaturation" (input)="onLocalControlChange()" />
+          </div>
+          <div class="local-slider">
+            <label>Chaleur zone <span>{{ sliderLabel(localWarmth) }}</span></label>
+            <input type="range" min="-100" max="100" [(ngModel)]="localWarmth" (input)="onLocalControlChange()" />
+          </div>
+          <div class="local-slider" *ngIf="localTool === 'brush'">
+            <label>Taille trace <span>{{ brushSize }}</span></label>
+            <input type="range" min="8" max="160" [(ngModel)]="brushSize" (input)="onLocalControlChange()" />
+          </div>
+          <div class="local-slider" *ngIf="localTool === 'brush'">
+            <label>Flux trace <span>{{ brushFlow }}%</span></label>
+            <input type="range" min="5" max="100" [(ngModel)]="brushFlow" (input)="onLocalControlChange()" />
+          </div>
+          <label class="local-mask-toggle">
+            <input type="checkbox" [(ngModel)]="showLocalMask" (change)="onLocalControlChange()" />
+            <span>Afficher le masque</span>
+          </label>
+        </div>
       </div>
     </div>
 
