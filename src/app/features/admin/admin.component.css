@@ -21,3 +21,28 @@
   font-size: 12px;
   margin-bottom: 8px;
 }
+
+.admin .admin-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.admin .admin-card h3 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.admin .admin-count {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.admin .admin-card .btn {
+  align-self: flex-start;
+  margin: 0;
+}

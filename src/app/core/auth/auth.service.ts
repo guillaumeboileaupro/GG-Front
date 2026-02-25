@@ -1,5 +1,5 @@
 import { Injectable, computed, signal } from "@angular/core";
-import { catchError, finalize, firstValueFrom, of, tap } from "rxjs";
+import { catchError, finalize, firstValueFrom, map, of, switchMap, tap } from "rxjs";
 import { ApiService } from "../api/api.service";
 import { TokenStorageService } from "./token-storage.service";
 import { AuthSessionDto, AuthTokenDto, LoginRequestDto, MeDto, RegisterRequestDto, UserDto } from "personal-cloud-shared";
@@ -8,6 +8,7 @@ import { AuthSessionDto, AuthTokenDto, LoginRequestDto, MeDto, RegisterRequestDt
 export class AuthService {
   private userSignal = signal<UserDto | null>(null);
   private accessTokenSignal = signal<string | null>(null);
+  private initPromise: Promise<void> | null = null;
   user = computed(() => this.userSignal());
 
   constructor(private api: ApiService, private tokens: TokenStorageService) {
@@ -15,17 +16,19 @@ export class AuthService {
   }
 
   async initFromStorage(): Promise<void> {
-    if (!this.tokens.getAccessToken() || this.userSignal()) {
+    if (this.userSignal()) {
       return;
     }
-    await firstValueFrom(
-      this.fetchMe().pipe(
-        catchError(() => {
-          this.logout(false);
-          return of(null);
-        })
-      )
-    );
+
+    if (this.initPromise) {
+      return this.initPromise;
+    }
+
+    this.initPromise = this.restoreSession().finally(() => {
+      this.initPromise = null;
+    });
+
+    return this.initPromise;
   }
 
   login(payload: LoginRequestDto) {
@@ -110,9 +113,7 @@ export class AuthService {
 
   private persistTokens(tokens: AuthTokenDto) {
     this.tokens.setTokens(tokens);
-    if (tokens.accessToken) {
-      this.accessTokenSignal.set(tokens.accessToken);
-    }
+    this.accessTokenSignal.set(tokens.accessToken || null);
   }
 
   private clearCsrfCookie() {
@@ -125,5 +126,40 @@ export class AuthService {
     this.userSignal.set(null);
     this.accessTokenSignal.set(null);
     this.clearCsrfCookie();
+  }
+
+  private async restoreSession(): Promise<void> {
+    const accessToken = this.tokens.getAccessToken();
+    if (accessToken) {
+      this.accessTokenSignal.set(accessToken);
+      const restoredFromToken = await this.fetchMeSafe();
+      if (restoredFromToken) {
+        return;
+      }
+    }
+
+    const restoredFromRefresh = await this.refreshAndFetchMeSafe();
+    if (!restoredFromRefresh) {
+      this.clearLocalSession();
+    }
+  }
+
+  private async fetchMeSafe(): Promise<boolean> {
+    return firstValueFrom(
+      this.fetchMe().pipe(
+        map(() => true),
+        catchError(() => of(false))
+      )
+    );
+  }
+
+  private async refreshAndFetchMeSafe(): Promise<boolean> {
+    return firstValueFrom(
+      this.refreshToken().pipe(
+        switchMap(() => this.fetchMe()),
+        map(() => true),
+        catchError(() => of(false))
+      )
+    );
   }
 }

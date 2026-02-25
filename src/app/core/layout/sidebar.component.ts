@@ -96,7 +96,9 @@ export class SidebarComponent {
       titleKey: "sidebar.section.admin",
       items: [
         { labelKey: "sidebar.item.admin", path: "/admin", icon: "security", adminOnly: true },
-        { labelKey: "sidebar.item.cvImport", path: "/admin/cv-import", icon: "upload_file", adminOnly: true }
+        { labelKey: "sidebar.item.cvImport", path: "/admin/cv-import", icon: "upload_file", adminOnly: true },
+        { labelKey: "sidebar.item.makeLogs", path: "/admin/make-logs", icon: "list_alt", adminOnly: true },
+        { labelKey: "sidebar.item.errorLogs", path: "/admin/error-logs", icon: "error", adminOnly: true }
       ]
     }
   ];

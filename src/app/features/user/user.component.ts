@@ -57,6 +57,13 @@ import { I18nService } from "../../core/utils/i18n.service";
         font-weight: 700;
         font-size: 14px;
       }
+      .avatar img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        border-radius: 14px;
+        display: block;
+      }
       .header-actions {
         display: flex;
         gap: 8px;
@@ -247,7 +254,9 @@ export class UserComponent implements OnInit, OnDestroy {
     email?: string;
     displayName?: string;
     firstName?: string;
+    lastName?: string;
     username?: string;
+    avatarUrl?: string;
     role?: string;
     roles?: string[];
     createdAt?: string;
@@ -283,6 +292,10 @@ export class UserComponent implements OnInit, OnDestroy {
       email: u.email || ""
     };
     return buildUserInitial(merged, this.i18n.t("user.missingFirstName"));
+  }
+
+  avatarUrl(u: { avatarUrl?: string }) {
+    return (u.avatarUrl || this.profile.snapshot.avatarUrl || "").trim();
   }
 
   roleLabel(u: { roles?: string[]; role?: string; email?: string }) {

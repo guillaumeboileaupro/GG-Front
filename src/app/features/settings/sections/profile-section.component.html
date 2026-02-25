@@ -11,7 +11,11 @@
           </ng-template>
         </div>
         <div class="avatar-actions">
-          <input type="file" accept="image/*" (change)="onAvatarChange($event)" />
+          <input type="file" accept="image/*" (change)="onAvatarChange($event)" [disabled]="avatarSaving" />
+          <button class="btn ghost" type="button" (click)="removeAvatar()" [disabled]="avatarSaving || !avatarUrl">
+            {{ i18n.t("settings.profile.removeAvatar") }}
+          </button>
+          <span class="muted" *ngIf="avatarSaving">{{ i18n.t("common.loading") }}</span>
           <span class="muted">{{ i18n.t("settings.profile.avatarHint") }}</span>
         </div>
       </div>
@@ -42,6 +46,7 @@
       <div class="actions">
         <button class="btn" type="button" (click)="save()">{{ i18n.t("common.save") }}</button>
         <span class="muted" *ngIf="status">{{ status }}</span>
+        <span class="error" *ngIf="error">{{ error }}</span>
       </div>
     </div>
   

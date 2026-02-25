@@ -1,0 +1,93 @@
+<section class="admin-page make-logs-page">
+  <div class="page-header">
+    <h2>{{ i18n.t("admin.makeLogs.title") }}</h2>
+    <div class="header-actions">
+      <select class="filter-input" [(ngModel)]="status">
+        <option value="">{{ i18n.t("admin.makeLogs.filter.allStatuses") }}</option>
+        <option value="success">{{ i18n.t("admin.makeLogs.filter.success") }}</option>
+        <option value="failure">{{ i18n.t("admin.makeLogs.filter.failure") }}</option>
+      </select>
+      <input
+        class="search-input"
+        type="search"
+        [placeholder]="i18n.t('admin.makeLogs.filter.targetPlaceholder')"
+        [(ngModel)]="target"
+        (keyup.enter)="load()"
+      />
+      <input
+        class="search-input"
+        type="search"
+        [placeholder]="i18n.t('admin.makeLogs.filter.searchPlaceholder')"
+        [(ngModel)]="search"
+        (keyup.enter)="load()"
+      />
+      <select class="filter-input" [(ngModel)]="limit">
+        <option [ngValue]="50">50</option>
+        <option [ngValue]="200">200</option>
+        <option [ngValue]="500">500</option>
+      </select>
+      <button class="btn ghost" (click)="resetFilters()">{{ i18n.t("common.reset") }}</button>
+      <button class="btn" (click)="load()">{{ i18n.t("common.retry") }}</button>
+      <input
+        class="filter-input date-input"
+        type="date"
+        [(ngModel)]="exportFrom"
+        [attr.title]="i18n.t('admin.makeLogs.export.from')"
+      />
+      <input
+        class="filter-input date-input"
+        type="date"
+        [(ngModel)]="exportTo"
+        [attr.title]="i18n.t('admin.makeLogs.export.to')"
+      />
+      <button class="btn" (click)="exportLogs()" [disabled]="exportLoading">
+        {{ exportLoading ? i18n.t("admin.makeLogs.export.loading") : i18n.t("admin.makeLogs.export.download") }}
+      </button>
+    </div>
+  </div>
+
+  <div class="status export-hint">
+    {{ i18n.t("admin.makeLogs.export.from") }} / {{ i18n.t("admin.makeLogs.export.to") }}
+  </div>
+
+  <div class="status" *ngIf="logFile">
+    {{ i18n.t("admin.makeLogs.source") }} <code>{{ logFile }}</code>
+  </div>
+  <div class="status" *ngIf="lastUpdatedAt">
+    {{ i18n.t("admin.makeLogs.updatedAt") }} {{ lastUpdatedAt | date: "medium" }}
+  </div>
+  <div class="status" *ngIf="loading">{{ i18n.t("common.loading") }}</div>
+  <div class="status" *ngIf="!loading">
+    {{ i18n.t("admin.makeLogs.total", undefined, { total: total }) }}
+  </div>
+  <div class="status export-done" *ngIf="exportStatus">{{ exportStatus }}</div>
+  <div class="status error" *ngIf="error">{{ error }}</div>
+
+  <div class="table-wrap">
+    <div class="table">
+      <div class="row header">
+        <div>{{ i18n.t("admin.makeLogs.startedAt") }}</div>
+        <div>{{ i18n.t("admin.makeLogs.target") }}</div>
+        <div>{{ i18n.t("admin.makeLogs.status") }}</div>
+        <div>{{ i18n.t("admin.makeLogs.exitCode") }}</div>
+        <div>{{ i18n.t("admin.makeLogs.duration") }}</div>
+        <div>{{ i18n.t("admin.makeLogs.user") }}</div>
+        <div>{{ i18n.t("admin.makeLogs.command") }}</div>
+      </div>
+      <div class="row" *ngFor="let log of logs">
+        <div class="cell"><code>{{ log.startedAt }}</code></div>
+        <div class="cell"><code>{{ log.target }}</code></div>
+        <div class="cell">
+          <span class="status-pill" [class.status-ok]="log.status === 'success'" [class.status-ko]="log.status === 'failure'">
+            {{ log.status }}
+          </span>
+        </div>
+        <div class="cell"><code>{{ log.exitCode }}</code></div>
+        <div class="cell"><code>{{ log.durationSec }}</code></div>
+        <div class="cell"><code>{{ log.user + '@' + log.host }}</code></div>
+        <div class="cell command"><code>{{ log.command }}</code></div>
+      </div>
+      <div class="empty" *ngIf="!loading && !logs.length">{{ i18n.t("admin.makeLogs.empty") }}</div>
+    </div>
+  </div>
+</section>

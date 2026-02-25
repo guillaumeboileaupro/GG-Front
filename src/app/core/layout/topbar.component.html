@@ -89,7 +89,10 @@
         <span class="name">{{ userLabel(u) }}</span>
         <span class="role">{{ userRoleLabel(u) }}</span>
       </div>
-      <div class="avatar" (click)="toggleMenu()">{{ userInitial(u) }}</div>
+      <div class="avatar" (click)="toggleMenu()">
+        <img *ngIf="userAvatarUrl(u) as avatar; else avatarInitial" [src]="avatar" [alt]="userLabel(u)" />
+        <ng-template #avatarInitial>{{ userInitial(u) }}</ng-template>
+      </div>
       <ui-menu [open]="menuOpen" class="user-menu" (dismiss)="menuOpen = false">
         <ui-menu-item (select)="goUser()">{{ i18n.t("topbar.menu.account") }}</ui-menu-item>
         <ui-menu-item (select)="goSettings()">{{ i18n.t("topbar.menu.settings") }}</ui-menu-item>

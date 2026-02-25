@@ -1,6 +1,5 @@
 import { Component } from "@angular/core";
 import { RouterOutlet } from "@angular/router";
-import { AuthService } from "./core/auth/auth.service";
 import { SettingsService } from "./features/settings/services/settings.service";
 
 @Component({
@@ -9,8 +8,7 @@ import { SettingsService } from "./features/settings/services/settings.service";
   imports: [RouterOutlet],
   templateUrl: './app.component.html',})
 export class AppComponent {
-  constructor(private auth: AuthService, private settings: SettingsService) {
-    this.auth.initFromStorage();
+  constructor(private settings: SettingsService) {
     void this.settings;
   }
 }

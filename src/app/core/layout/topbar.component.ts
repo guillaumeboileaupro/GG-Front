@@ -12,6 +12,7 @@ import { formatDateTimeFull, formatDateTimeFullWithZone } from "../utils/date.ut
 import { buildUserFullName, buildUserInitial, UserNameLike } from "../utils/user-name.util";
 import { I18nService } from "../utils/i18n.service";
 import { SettingsService } from "../../features/settings/services/settings.service";
+import { UserProfileService } from "../../features/settings/services/user-profile.service";
 
 @Component({
   selector: "topbar",
@@ -36,9 +37,11 @@ export class TopbarComponent implements OnInit, OnDestroy {
   audioVolume = 1;
   audioTime = 0;
   audioDuration = 0;
+  profileAvatarUrl = "";
   private timeHandle?: number;
   private settingsSub?: Subscription;
   private audioSub?: Subscription;
+  private profileSub?: Subscription;
   private readonly secondaryTzKey = "pc_topbar_secondary_timezone";
 
   constructor(
@@ -47,6 +50,7 @@ export class TopbarComponent implements OnInit, OnDestroy {
     private layout: LayoutService,
     private globalAudio: GlobalAudioPlayerService,
     private settings: SettingsService,
+    private profile: UserProfileService,
     public i18n: I18nService
   ) {}
 
@@ -63,6 +67,9 @@ export class TopbarComponent implements OnInit, OnDestroy {
       this.audioTime = state.currentTime;
       this.audioDuration = state.duration;
     });
+    this.profileSub = this.profile.profile$.subscribe((state) => {
+      this.profileAvatarUrl = (state.avatarUrl || "").trim();
+    });
     if (typeof window !== "undefined") {
       this.timeHandle = window.setInterval(() => this.updateTime(), 1000);
     }
@@ -74,6 +81,7 @@ export class TopbarComponent implements OnInit, OnDestroy {
     }
     this.settingsSub?.unsubscribe();
     this.audioSub?.unsubscribe();
+    this.profileSub?.unsubscribe();
   }
 
   toggleAudioPlayback() {
@@ -149,6 +157,11 @@ export class TopbarComponent implements OnInit, OnDestroy {
 
   userInitial(u: UserNameLike) {
     return buildUserInitial(u, this.i18n.t("user.missingFirstName"));
+  }
+
+  userAvatarUrl(u: UserNameLike) {
+    const value = ((u as UserNameLike & { avatarUrl?: string })?.avatarUrl || this.profileAvatarUrl || "").trim();
+    return value;
   }
 
   userRoleLabel(u: { roles?: string[]; role?: string }) {

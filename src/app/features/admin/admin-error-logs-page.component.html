@@ -1,0 +1,99 @@
+<section class="admin-page error-logs-page">
+  <div class="page-header">
+    <h2>{{ i18n.t("admin.errorLogs.title") }}</h2>
+    <div class="header-actions">
+      <select class="filter-input" [(ngModel)]="source">
+        <option value="">{{ i18n.t("admin.errorLogs.filter.allSources") }}</option>
+        <option value="http">{{ i18n.t("admin.errorLogs.filter.http") }}</option>
+        <option value="process">{{ i18n.t("admin.errorLogs.filter.process") }}</option>
+      </select>
+      <input
+        class="filter-input status-input"
+        type="number"
+        min="100"
+        max="599"
+        [placeholder]="i18n.t('admin.errorLogs.filter.statusCodePlaceholder')"
+        [(ngModel)]="statusCodeFilter"
+        (keyup.enter)="load()"
+      />
+      <input
+        class="search-input"
+        type="search"
+        [placeholder]="i18n.t('admin.errorLogs.filter.searchPlaceholder')"
+        [(ngModel)]="search"
+        (keyup.enter)="load()"
+      />
+      <select class="filter-input" [(ngModel)]="limit">
+        <option [ngValue]="50">50</option>
+        <option [ngValue]="200">200</option>
+        <option [ngValue]="500">500</option>
+      </select>
+      <button class="btn ghost" (click)="resetFilters()">{{ i18n.t("common.reset") }}</button>
+      <button class="btn" (click)="load()">{{ i18n.t("common.retry") }}</button>
+      <input
+        class="filter-input date-input"
+        type="date"
+        [(ngModel)]="exportFrom"
+        [attr.title]="i18n.t('admin.errorLogs.export.from')"
+      />
+      <input
+        class="filter-input date-input"
+        type="date"
+        [(ngModel)]="exportTo"
+        [attr.title]="i18n.t('admin.errorLogs.export.to')"
+      />
+      <button class="btn" (click)="exportLogs()" [disabled]="exportLoading">
+        {{ exportLoading ? i18n.t("admin.errorLogs.export.loading") : i18n.t("admin.errorLogs.export.download") }}
+      </button>
+    </div>
+  </div>
+
+  <div class="status export-hint">
+    {{ i18n.t("admin.errorLogs.export.from") }} / {{ i18n.t("admin.errorLogs.export.to") }}
+  </div>
+  <div class="status" *ngIf="logFile">
+    {{ i18n.t("admin.errorLogs.source") }} <code>{{ logFile }}</code>
+  </div>
+  <div class="status" *ngIf="lastUpdatedAt">
+    {{ i18n.t("admin.errorLogs.updatedAt") }} {{ lastUpdatedAt | date: "medium" }}
+  </div>
+  <div class="status" *ngIf="loading">{{ i18n.t("common.loading") }}</div>
+  <div class="status" *ngIf="!loading">
+    {{ i18n.t("admin.errorLogs.total", undefined, { total: total }) }}
+  </div>
+  <div class="status export-done" *ngIf="exportStatus">{{ exportStatus }}</div>
+  <div class="status error" *ngIf="error">{{ error }}</div>
+
+  <div class="table-wrap">
+    <div class="table">
+      <div class="row header">
+        <div>{{ i18n.t("admin.errorLogs.timestamp") }}</div>
+        <div>{{ i18n.t("admin.errorLogs.sourceCol") }}</div>
+        <div>{{ i18n.t("admin.errorLogs.statusCode") }}</div>
+        <div>{{ i18n.t("admin.errorLogs.location") }}</div>
+        <div>{{ i18n.t("admin.errorLogs.message") }}</div>
+      </div>
+      <div class="row" *ngFor="let log of logs">
+        <div class="cell"><code>{{ log.timestamp }}</code></div>
+        <div class="cell">
+          <span class="source-pill" [class.source-http]="log.source === 'http'" [class.source-process]="log.source === 'process'">
+            {{ log.source }}
+          </span>
+        </div>
+        <div class="cell"><code>{{ log.statusCode ?? "-" }}</code></div>
+        <div class="cell">
+          <code>{{ log.method || "-" }} {{ log.path || "-" }}</code>
+          <div class="meta">
+            <span *ngIf="log.requestId">{{ i18n.t("admin.errorLogs.requestId") }}: {{ log.requestId }}</span>
+            <span *ngIf="log.userId">{{ i18n.t("admin.errorLogs.userId") }}: {{ log.userId }}</span>
+          </div>
+        </div>
+        <div class="cell message">
+          <code>{{ log.message }}</code>
+          <div class="meta" *ngIf="log.code">{{ i18n.t("admin.errorLogs.code") }}: {{ log.code }}</div>
+        </div>
+      </div>
+      <div class="empty" *ngIf="!loading && !logs.length">{{ i18n.t("admin.errorLogs.empty") }}</div>
+    </div>
+  </div>
+</section>

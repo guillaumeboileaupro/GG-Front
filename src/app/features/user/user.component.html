@@ -2,7 +2,10 @@
     <section class="page" *ngIf="user() as u; else loading">
       <header class="page-header">
         <div class="title-block">
-          <div class="avatar">{{ initial(u) }}</div>
+          <div class="avatar">
+            <img *ngIf="avatarUrl(u) as avatar; else userInitial" [src]="avatar" [alt]="displayLabel(u)" />
+            <ng-template #userInitial>{{ initial(u) }}</ng-template>
+          </div>
           <div>
             <h2>{{ displayLabel(u) }}</h2>
             <p>{{ u.email || "-" }}</p>

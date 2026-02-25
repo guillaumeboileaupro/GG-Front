@@ -252,6 +252,81 @@ export type AdminStatsDto = {
   rulesCount: number;
 };
 
+export type AdminMakeLogStatus = "success" | "failure";
+
+export type AdminMakeLogDto = {
+  runId: string;
+  startedAt: string;
+  endedAt: string;
+  target: string;
+  requestedGoals: string;
+  status: AdminMakeLogStatus;
+  exitCode: number;
+  durationSec: number;
+  cwd: string;
+  user: string;
+  host: string;
+  command: string;
+};
+
+export type AdminMakeLogsListDto = {
+  logFile: string;
+  total: number;
+  items: AdminMakeLogDto[];
+};
+
+export type AdminMakeLogsListParams = {
+  limit?: number;
+  status?: AdminMakeLogStatus;
+  target?: string;
+  q?: string;
+};
+
+export type AdminMakeLogsExportParams = {
+  from?: string;
+  to?: string;
+  status?: AdminMakeLogStatus;
+  target?: string;
+  q?: string;
+};
+
+export type AdminErrorLogSource = "http" | "process";
+
+export type AdminErrorLogDto = {
+  id: string;
+  timestamp: string;
+  level: "error";
+  source: AdminErrorLogSource;
+  message: string;
+  name?: string;
+  code?: string;
+  statusCode?: number;
+  method?: string;
+  path?: string;
+  requestId?: string;
+  userId?: string;
+  ip?: string;
+  userAgent?: string;
+  stack?: string;
+};
+
+export type AdminErrorLogsListDto = {
+  logFile: string;
+  total: number;
+  items: AdminErrorLogDto[];
+};
+
+export type AdminErrorLogsListParams = {
+  limit?: number;
+  source?: AdminErrorLogSource;
+  statusCode?: number;
+  q?: string;
+  from?: string;
+  to?: string;
+};
+
+export type AdminErrorLogsExportParams = Omit<AdminErrorLogsListParams, "limit">;
+
 type MonitoringPortScope = "LAN" | "WAN";
 type MonitoringPortProtocol = "TCP" | "UDP";
 
@@ -1877,6 +1952,98 @@ export class ApiService {
   // Admin
   getAdminStats() {
     return this.http.get<AdminStatsDto>(this.url(endpoints.admin.stats)).pipe(catchError(this.handleError));
+  }
+
+  listAdminMakeLogs(params?: AdminMakeLogsListParams) {
+    let httpParams = new HttpParams();
+    if (params?.limit && Number.isFinite(params.limit)) {
+      httpParams = httpParams.set("limit", String(params.limit));
+    }
+    if (params?.status) {
+      httpParams = httpParams.set("status", params.status);
+    }
+    if (params?.target?.trim()) {
+      httpParams = httpParams.set("target", params.target.trim());
+    }
+    if (params?.q?.trim()) {
+      httpParams = httpParams.set("q", params.q.trim());
+    }
+
+    return this.http
+      .get<AdminMakeLogsListDto>(this.url(endpoints.admin.makeLogs), { params: httpParams })
+      .pipe(catchError(this.handleError));
+  }
+
+  downloadAdminMakeLogsExport(params?: AdminMakeLogsExportParams) {
+    let httpParams = new HttpParams();
+    if (params?.from?.trim()) {
+      httpParams = httpParams.set("from", params.from.trim());
+    }
+    if (params?.to?.trim()) {
+      httpParams = httpParams.set("to", params.to.trim());
+    }
+    if (params?.status) {
+      httpParams = httpParams.set("status", params.status);
+    }
+    if (params?.target?.trim()) {
+      httpParams = httpParams.set("target", params.target.trim());
+    }
+    if (params?.q?.trim()) {
+      httpParams = httpParams.set("q", params.q.trim());
+    }
+
+    return this.http
+      .get(this.url(endpoints.admin.makeLogsExport), { responseType: "blob", observe: "response", params: httpParams })
+      .pipe(catchError(this.handleError));
+  }
+
+  listAdminErrorLogs(params?: AdminErrorLogsListParams) {
+    let httpParams = new HttpParams();
+    if (params?.limit && Number.isFinite(params.limit)) {
+      httpParams = httpParams.set("limit", String(params.limit));
+    }
+    if (params?.source) {
+      httpParams = httpParams.set("source", params.source);
+    }
+    if (params?.statusCode !== undefined && Number.isFinite(params.statusCode)) {
+      httpParams = httpParams.set("statusCode", String(params.statusCode));
+    }
+    if (params?.q?.trim()) {
+      httpParams = httpParams.set("q", params.q.trim());
+    }
+    if (params?.from?.trim()) {
+      httpParams = httpParams.set("from", params.from.trim());
+    }
+    if (params?.to?.trim()) {
+      httpParams = httpParams.set("to", params.to.trim());
+    }
+
+    return this.http
+      .get<AdminErrorLogsListDto>(this.url(endpoints.admin.errorLogs), { params: httpParams })
+      .pipe(catchError(this.handleError));
+  }
+
+  downloadAdminErrorLogsExport(params?: AdminErrorLogsExportParams) {
+    let httpParams = new HttpParams();
+    if (params?.source) {
+      httpParams = httpParams.set("source", params.source);
+    }
+    if (params?.statusCode !== undefined && Number.isFinite(params.statusCode)) {
+      httpParams = httpParams.set("statusCode", String(params.statusCode));
+    }
+    if (params?.q?.trim()) {
+      httpParams = httpParams.set("q", params.q.trim());
+    }
+    if (params?.from?.trim()) {
+      httpParams = httpParams.set("from", params.from.trim());
+    }
+    if (params?.to?.trim()) {
+      httpParams = httpParams.set("to", params.to.trim());
+    }
+
+    return this.http
+      .get(this.url(endpoints.admin.errorLogsExport), { responseType: "blob", observe: "response", params: httpParams })
+      .pipe(catchError(this.handleError));
   }
 
   listUsers() {

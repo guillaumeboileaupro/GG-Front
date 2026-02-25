@@ -1,5 +1,5 @@
 import { Injectable } from "@angular/core";
-import { BehaviorSubject, catchError, map, of } from "rxjs";
+import { BehaviorSubject, catchError, map, of, throwError } from "rxjs";
 import { HttpClient } from "@angular/common/http";
 import { environment } from "../../../../environments/environment";
 import { AppConfigService } from "../../../core/config/app-config.service";
@@ -34,6 +34,15 @@ type MeProfile = {
   avatarUrl?: string;
 };
 
+type ProfileLike = {
+  displayName?: string;
+  firstName?: string;
+  lastName?: string;
+  username?: string;
+  bio?: string;
+  avatarUrl?: string;
+};
+
 @Injectable({ providedIn: "root" })
 export class UserProfileService {
   private profileSubject = new BehaviorSubject<ProfileState>(this.loadProfile());
@@ -42,16 +51,8 @@ export class UserProfileService {
   constructor(private api: ApiService, private http: HttpClient, private cfg: AppConfigService) {
     this.api.me().pipe(catchError(() => of(null))).subscribe((me) => {
       if (!me) return;
-      const profile = me as unknown as MeProfile;
-      const source = profile.user ?? profile;
-      const next = { ...this.profileSubject.value };
-      if (source.displayName !== undefined) next.displayName = source.displayName;
-      if (source.firstName !== undefined) next.firstName = source.firstName;
-      if (source.lastName !== undefined) next.lastName = source.lastName;
-      if (source.username !== undefined) next.username = source.username;
-      if (source.bio !== undefined) next.bio = source.bio;
-      if (source.avatarUrl !== undefined) next.avatarUrl = source.avatarUrl;
-      this.setProfile(next, false);
+      const source = this.extractProfileSource(me);
+      this.setProfile(this.mergeProfile(this.profileSubject.value, source), false);
     });
   }
 
@@ -70,11 +71,23 @@ export class UserProfileService {
   }
 
   updateProfile(patch: Partial<ProfileState>) {
+    const previous = this.snapshot;
     const next = { ...this.snapshot, ...patch };
     this.setProfile(next);
     return this.http
       .patch(this.url("/users/me"), patch)
-      .pipe(catchError(() => of(null)));
+      .pipe(
+        map((resp) => {
+          const source = this.extractProfileSource(resp);
+          const merged = this.mergeProfile(next, source);
+          this.setProfile(merged);
+          return merged;
+        }),
+        catchError((error) => {
+          this.setProfile(previous);
+          return throwError(() => error);
+        })
+      );
   }
 
   changePassword(payload: { currentPassword: string; newPassword: string }) {
@@ -117,5 +130,22 @@ export class UserProfileService {
     const isLocal = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
     if (!base || isLocal) return path;
     return `${base}${path}`;
+  }
+
+  private extractProfileSource(payload: unknown): ProfileLike {
+    const profile = payload as MeProfile;
+    const source = (profile?.user ?? profile ?? {}) as ProfileLike;
+    return source || {};
+  }
+
+  private mergeProfile(current: ProfileState, source: ProfileLike): ProfileState {
+    const next = { ...current };
+    if (source.displayName !== undefined) next.displayName = source.displayName || "";
+    if (source.firstName !== undefined) next.firstName = source.firstName || "";
+    if (source.lastName !== undefined) next.lastName = source.lastName || "";
+    if (source.username !== undefined) next.username = source.username || "";
+    if (source.bio !== undefined) next.bio = source.bio || "";
+    if (source.avatarUrl !== undefined) next.avatarUrl = source.avatarUrl || "";
+    return next;
   }
 }

@@ -1,0 +1,148 @@
+.admin-page {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.search-input,
+.filter-input {
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 12px;
+}
+
+.search-input {
+  min-width: 220px;
+}
+
+.status-input {
+  width: 120px;
+}
+
+.date-input {
+  min-width: 144px;
+}
+
+.status {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.status code {
+  font-size: 11px;
+  color: var(--text);
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.status.error {
+  color: var(--danger);
+}
+
+.status.export-hint {
+  margin-top: -6px;
+}
+
+.status.export-done {
+  color: var(--accent);
+}
+
+.table-wrap {
+  border: 1px solid var(--border);
+  background: var(--card);
+  border-radius: 12px;
+  overflow-x: auto;
+}
+
+.table {
+  min-width: 1120px;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 0.95fr 0.6fr 0.5fr 1.7fr 2fr;
+  gap: 10px;
+  padding: 10px 12px;
+  align-items: start;
+  border-bottom: 1px solid var(--border);
+}
+
+.row:last-child {
+  border-bottom: none;
+}
+
+.row.header {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  background: var(--surface);
+}
+
+.cell {
+  font-size: 12px;
+}
+
+.cell code {
+  font-size: 11px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.message code {
+  font-size: 12px;
+}
+
+.source-pill {
+  display: inline-block;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 11px;
+  text-transform: uppercase;
+}
+
+.source-pill.source-http {
+  color: #0284c7;
+  border-color: rgba(2, 132, 199, 0.35);
+  background: rgba(2, 132, 199, 0.08);
+}
+
+.source-pill.source-process {
+  color: #ea580c;
+  border-color: rgba(234, 88, 12, 0.35);
+  background: rgba(234, 88, 12, 0.08);
+}
+
+.meta {
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--muted);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.empty {
+  padding: 12px;
+  font-size: 12px;
+  color: var(--muted);
+}

@@ -1,0 +1,150 @@
+import { CommonModule } from "@angular/common";
+import { Component, OnInit } from "@angular/core";
+import { FormsModule } from "@angular/forms";
+import { ApiService, AdminMakeLogStatus, AdminMakeLogDto } from "../../core/api/api.service";
+import { I18nService } from "../../core/utils/i18n.service";
+
+@Component({
+  selector: "admin-make-logs-page",
+  standalone: true,
+  imports: [CommonModule, FormsModule],
+  templateUrl: "./admin-make-logs-page.component.html",
+  styleUrls: ["./admin-make-logs-page.component.css"]
+})
+export class AdminMakeLogsPageComponent implements OnInit {
+  logs: AdminMakeLogDto[] = [];
+  total = 0;
+  logFile = "";
+  loading = false;
+  exportLoading = false;
+  error = "";
+  exportStatus = "";
+  lastUpdatedAt = "";
+  search = "";
+  target = "";
+  status: "" | AdminMakeLogStatus = "";
+  limit = 200;
+  exportFrom = "";
+  exportTo = "";
+
+  constructor(private api: ApiService, public i18n: I18nService) {}
+
+  ngOnInit(): void {
+    this.load();
+  }
+
+  load() {
+    this.loading = true;
+    this.error = "";
+    this.api
+      .listAdminMakeLogs({
+        limit: this.limit,
+        status: this.status || undefined,
+        target: this.target || undefined,
+        q: this.search || undefined
+      })
+      .subscribe({
+        next: (resp) => {
+          this.logs = resp.items || [];
+          this.total = resp.total || 0;
+          this.logFile = resp.logFile || "";
+          this.lastUpdatedAt = new Date().toISOString();
+          this.loading = false;
+        },
+        error: (err: Error) => {
+          this.error = err.message;
+          this.loading = false;
+        }
+      });
+  }
+
+  exportLogs() {
+    this.error = "";
+    this.exportStatus = "";
+
+    const fromTs = this.parseDateInput(this.exportFrom, false);
+    const toTs = this.parseDateInput(this.exportTo, true);
+    if (fromTs !== null && toTs !== null && fromTs > toTs) {
+      this.error = this.i18n.t("admin.makeLogs.export.periodError");
+      return;
+    }
+
+    this.exportLoading = true;
+    this.api
+      .downloadAdminMakeLogsExport({
+        from: this.exportFrom || undefined,
+        to: this.exportTo || undefined,
+        status: this.status || undefined,
+        target: this.target || undefined,
+        q: this.search || undefined
+      })
+      .subscribe({
+        next: (response) => {
+          const blob = response.body;
+          if (!blob) {
+            this.error = this.i18n.t("common.error");
+            this.exportLoading = false;
+            return;
+          }
+
+          const header = response.headers.get("content-disposition");
+          const fileName = this.extractFilename(header) || "make-logs-export.json.gz";
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement("a");
+          link.href = url;
+          link.download = fileName;
+          link.style.display = "none";
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          setTimeout(() => URL.revokeObjectURL(url), 500);
+
+          this.exportStatus = this.i18n.t("admin.makeLogs.export.done");
+          this.exportLoading = false;
+        },
+        error: (err: Error) => {
+          this.error = err.message;
+          this.exportLoading = false;
+        }
+      });
+  }
+
+  resetFilters() {
+    this.search = "";
+    this.target = "";
+    this.status = "";
+    this.limit = 200;
+    this.exportFrom = "";
+    this.exportTo = "";
+    this.exportStatus = "";
+    this.load();
+  }
+
+  private extractFilename(contentDisposition: string | null): string | null {
+    if (!contentDisposition) {
+      return null;
+    }
+
+    const utf8Match = contentDisposition.match(/filename\*=UTF-8''([^;]+)/i);
+    if (utf8Match?.[1]) {
+      try {
+        return decodeURIComponent(utf8Match[1]);
+      } catch {
+        // Fall back to plain filename parsing below.
+      }
+    }
+
+    const basicMatch = contentDisposition.match(/filename="?([^";]+)"?/i);
+    return basicMatch?.[1] || null;
+  }
+
+  private parseDateInput(value: string, endOfDay: boolean): number | null {
+    const normalized = (value || "").trim();
+    if (!normalized) {
+      return null;
+    }
+    const iso = endOfDay ? `${normalized}T23:59:59.999Z` : `${normalized}T00:00:00.000Z`;
+    const ts = Date.parse(iso);
+    return Number.isFinite(ts) ? ts : null;
+  }
+}
