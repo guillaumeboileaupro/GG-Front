@@ -106,8 +106,8 @@
         [class.menu-open]="menuOpenId === photo.id"
         (click)="onTileClick(photo, $event)"
       >
-        <div class="thumb">
-          <img *ngIf="thumbUrlFor(photo) as thumbUrl; else placeholder" [src]="thumbUrl" [alt]="photoLabel(photo, i)" />
+        <div class="thumb" [style.aspect-ratio]="tileAspectRatio(photo)">
+          <img *ngIf="thumbUrlFor(photo) as thumbUrl; else placeholder" [src]="thumbUrl" [alt]="photoLabel(photo, i)" [title]="photoLabel(photo, i)" />
           <ng-template #placeholder>
             <div class="placeholder"><span class="material-symbols-rounded">photo_camera</span></div>
           </ng-template>
@@ -221,7 +221,7 @@
     type="file"
     class="hidden"
     multiple
-    accept="image/*,.dng,.cr2,.cr3,.nef,.arw,.raf,.orf,.rw2,.pef,.srw,.3fr,.iiq"
+    accept="image/*,.dng,.cr2,.cr3,.crw,.nef,.nrw,.arw,.sr2,.srf,.raf,.orf,.rw2,.rwl,.pef,.ptx,.3fr,.fff,.iiq,.x3f,.bay,.kdc,.mdc,.mos,.mef,.erf"
     (change)="onFilesPicked($event.target?.files)"
   />
   <input
@@ -238,9 +238,6 @@
     <div
       class="viewer"
       [class.with-sidebar]="viewerInfoOpen"
-      [class.photo-portrait]="isViewerPortrait()"
-      [class.photo-landscape]="isViewerLandscape()"
-      [class.photo-square]="isViewerSquare()"
       (click)="$event.stopPropagation()"
     >
       <div class="viewer-main">
@@ -284,6 +281,7 @@
           <button class="btn viewer-nav prev" (click)="prevPhoto()">‹</button>
           <div
             class="viewer-canvas"
+            #viewerCanvas
             [class.zoomed]="viewerZoom > 1"
             (dblclick)="onViewerDoubleClick()"
             (mousedown)="startPan($event)"
@@ -292,8 +290,9 @@
               *ngIf="activePhoto && fileUrlFor(activePhoto) as fullUrl; else viewerPlaceholder"
               [src]="fullUrl"
               [alt]="activePhoto ? activePhoto.id : ''"
-              [ngStyle]="viewerTransform()"
+              [ngStyle]="viewerImageStyle()"
               (load)="onViewerImageLoad($event)"
+              (error)="onViewerImageError()"
               draggable="false"
             />
             <ng-template #viewerPlaceholder>

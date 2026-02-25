@@ -44,6 +44,7 @@
             [src]="displayUrl"
             [attr.alt]="i18n.t('raw.preview.alt')"
             (load)="onPreviewSourceLoad($event)"
+            (error)="onPreviewSourceError()"
           />
           <canvas
             #previewCanvas

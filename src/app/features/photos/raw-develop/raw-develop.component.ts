@@ -61,6 +61,7 @@ export class RawDevelopComponent implements OnInit, OnDestroy {
   private gradientStart: Point | null = null;
   private gradientEnd: Point | null = null;
   private localMaskPhotoId = "";
+  private previewSourceFallbackTried = false;
 
   constructor(
     private route: ActivatedRoute,
@@ -122,14 +123,49 @@ export class RawDevelopComponent implements OnInit, OnDestroy {
     this.localeSub?.unsubscribe();
   }
 
-  private loadFile(id: string) {
-    this.api.getPhotoFile(id).subscribe({
+  private isRenderableImageBlob(blob: Blob | null | undefined): blob is Blob {
+    return Boolean(blob && blob.size > 0 && (blob.type || "").toLowerCase().startsWith("image/"));
+  }
+
+  private setFileUrl(blob: Blob) {
+    if (this.fileUrl) URL.revokeObjectURL(this.fileUrl);
+    this.fileUrl = URL.createObjectURL(blob);
+    this.previewSourceFallbackTried = false;
+  }
+
+  private setPreviewUrl(blob: Blob) {
+    if (this.previewUrl) URL.revokeObjectURL(this.previewUrl);
+    this.previewUrl = URL.createObjectURL(blob);
+  }
+
+  private loadFileFromThumbnail(id: string) {
+    this.api.getPhotoThumbnail(id).subscribe({
       next: (blob) => {
-        if (this.fileUrl) URL.revokeObjectURL(this.fileUrl);
-        this.fileUrl = URL.createObjectURL(blob);
+        if (!this.isRenderableImageBlob(blob)) {
+          this.error = this.i18n.t("raw.error.previewUnavailable");
+          return;
+        }
+        this.setFileUrl(blob);
+        this.error = "";
       },
       error: () => {
         this.error = this.i18n.t("raw.error.previewUnavailable");
+      }
+    });
+  }
+
+  private loadFile(id: string) {
+    this.raw.renderPreview(id).subscribe({
+      next: (blob) => {
+        if (!this.isRenderableImageBlob(blob)) {
+          this.loadFileFromThumbnail(id);
+          return;
+        }
+        this.setFileUrl(blob);
+        this.error = "";
+      },
+      error: () => {
+        this.loadFileFromThumbnail(id);
       }
     });
   }
@@ -290,6 +326,24 @@ export class RawDevelopComponent implements OnInit, OnDestroy {
     this.renderPreviewCanvas();
   }
 
+  onPreviewSourceError() {
+    if (!this.photo || this.previewSourceFallbackTried) return;
+    this.previewSourceFallbackTried = true;
+    this.api.getPhotoThumbnail(this.photo.id).subscribe({
+      next: (blob) => {
+        if (!this.isRenderableImageBlob(blob)) {
+          this.error = this.i18n.t("raw.error.previewUnavailable");
+          return;
+        }
+        this.setFileUrl(blob);
+        this.error = "";
+      },
+      error: () => {
+        this.error = this.i18n.t("raw.error.previewUnavailable");
+      }
+    });
+  }
+
   onPreviewPointerDown(event: PointerEvent) {
     const point = this.getCanvasPoint(event);
     const canvas = this.previewCanvas?.nativeElement;
@@ -348,11 +402,12 @@ export class RawDevelopComponent implements OnInit, OnDestroy {
     this.renderTimer = window.setTimeout(() => {
       this.raw.renderPreview(this.photo!.id, this.settings).subscribe({
         next: (blob) => {
-          if (blob && blob.size > 0) {
-            if (this.previewUrl) URL.revokeObjectURL(this.previewUrl);
-            this.previewUrl = URL.createObjectURL(blob);
-            this.error = "";
+          if (!this.isRenderableImageBlob(blob)) {
+            this.error = this.i18n.t("raw.error.previewUnavailable");
+            return;
           }
+          this.setPreviewUrl(blob);
+          this.error = "";
         },
         error: () => {
           // Keep the last valid preview/file visible but surface the failure.

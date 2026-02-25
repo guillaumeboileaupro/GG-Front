@@ -305,7 +305,7 @@
 .thumb img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
 }
 
 .placeholder {
@@ -465,8 +465,10 @@
 .viewer {
   --viewer-sidebar-width: clamp(300px, 24vw, 360px);
   position: relative;
-  width: min(97vw, 1360px);
-  height: min(94vh, 900px);
+  width: min(92vw, calc(100vw - 24px));
+  max-width: calc(100vw - 24px);
+  height: min(80vh, calc(100vh - 24px));
+  max-height: calc(100vh - 24px);
   background: var(--surface);
   border-radius: 18px;
   overflow: hidden;
@@ -474,31 +476,13 @@
   grid-template-columns: minmax(0, 1fr) auto;
 }
 
-.viewer.photo-landscape {
-  width: min(97vw, 1360px);
-}
-
-.viewer.photo-square {
-  width: min(92vw, 1180px);
-}
-
-.viewer.photo-portrait {
-  width: min(82vw, 980px);
-}
-
-.viewer.with-sidebar.photo-square {
-  width: min(96vw, 1300px);
-}
-
-.viewer.with-sidebar.photo-portrait {
-  width: min(96vw, 1220px);
-}
-
 .viewer-main {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   min-width: 0;
+  min-height: 0;
   height: 100%;
+  overflow: hidden;
   grid-column: 1 / span 1;
 }
 
@@ -572,36 +556,41 @@
   align-items: stretch;
   gap: 10px;
   min-height: 0;
-  height: 100%;
+  height: auto;
   padding: 10px 10px 12px;
 }
 
 .viewer-canvas {
   width: 100%;
-  height: 100%;
+  height: auto;
+  max-height: 100%;
+  min-width: 0;
   min-height: 0;
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   box-sizing: border-box;
-  overflow: auto;
+  overflow: hidden;
   overscroll-behavior: contain;
   cursor: default;
   padding: 12px;
 }
 
 .viewer-canvas.zoomed {
-  overflow: hidden;
   cursor: grab;
 }
 
 .viewer-canvas img {
   width: auto;
   height: auto;
+  min-width: 0;
+  min-height: 0;
   max-width: 100%;
   max-height: 100%;
   object-fit: contain;
   transform-origin: center;
   transition: transform 0.08s ease-out;
+  flex-shrink: 1;
 }
 
 .viewer-placeholder {
@@ -755,6 +744,9 @@
   background: var(--overlay);
   display: grid;
   place-items: center;
+  box-sizing: border-box;
+  padding: 12px;
+  overflow: hidden;
   z-index: 50;
 }
 
@@ -826,12 +818,14 @@
     grid-template-columns: 1fr;
   }
   .map-drawer {
-    min-height: auto;
+    min-height: 0;
   }
   .viewer {
     grid-template-columns: 1fr;
-    width: min(98vw, 960px);
-    height: min(95vh, 960px);
+    width: min(98vw, calc(100vw - 16px));
+    max-width: calc(100vw - 16px);
+    height: min(75vh, calc(100vh - 16px));
+    max-height: calc(100vh - 16px);
   }
   .viewer-main {
     grid-column: 1 / span 1;

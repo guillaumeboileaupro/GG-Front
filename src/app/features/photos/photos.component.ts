@@ -136,6 +136,7 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild("fileInput") fileInput?: ElementRef<HTMLInputElement>;
   @ViewChild("folderInput") folderInput?: ElementRef<HTMLInputElement>;
   @ViewChild("mapEl") mapEl?: ElementRef<HTMLDivElement>;
+  @ViewChild("viewerCanvas") viewerCanvas?: ElementRef<HTMLDivElement>;
 
   private thumbUrls = new Map<string, string>();
   private fileUrls = new Map<string, string>();
@@ -149,6 +150,9 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
   private fileRetryTimers = new Map<string, number>();
   private readonly mediaRetryDelayMs = 7000;
   private viewerNaturalSize: { width: number; height: number } | null = null;
+  private viewerRenderSize: { width: number; height: number } | null = null;
+  private viewerFitRaf: number | null = null;
+  private viewerDecodeFallbackTriedForId: string | null = null;
 
   private map?: L.Map;
   private mapReady = false;
@@ -229,6 +233,12 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
+  @HostListener("window:resize")
+  onWindowResize() {
+    if (!this.viewerOpen) return;
+    this.scheduleViewerFitRecompute();
+  }
+
   loadPhotos() {
     this.loading = true;
     this.errorFriendly = "";
@@ -304,6 +314,15 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
 
   photoLabel(photo: PhotoDto, index: number) {
     return photo.filename || photo.originalName || photo.title || `Photo ${index + 1}`;
+  }
+
+  tileAspectRatio(photo: PhotoDto): string {
+    const width = Number(photo.width);
+    const height = Number(photo.height);
+    if (Number.isFinite(width) && Number.isFinite(height) && width > 0 && height > 0) {
+      return `${width} / ${height}`;
+    }
+    return "1 / 1";
   }
 
   format(date?: string | Date | null) {
@@ -634,13 +653,14 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
     if (index < 0 || index >= this.filtered.length) return;
     this.viewerIndex = index;
     this.viewerOpen = true;
-    this.viewerInfoOpen = true;
+    this.viewerInfoOpen = false;
     this.resetViewState();
     const current = this.activePhoto;
     if (current) {
       this.ensureFile(current);
       this.syncEditor(current);
     }
+    this.scheduleViewerFitRecompute();
   }
 
   openViewerFromMap(photo: PhotoDto) {
@@ -658,6 +678,12 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
     this.viewerInfoOpen = false;
     this.viewerDragging = false;
     this.viewerNaturalSize = null;
+    this.viewerRenderSize = null;
+    this.viewerDecodeFallbackTriedForId = null;
+    if (this.viewerFitRaf !== null) {
+      window.cancelAnimationFrame(this.viewerFitRaf);
+      this.viewerFitRaf = null;
+    }
   }
 
   get activePhoto(): PhotoDto | null {
@@ -673,6 +699,7 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
       this.ensureFile(current);
       this.syncEditor(current);
     }
+    this.scheduleViewerFitRecompute();
   }
 
   nextPhoto() {
@@ -684,6 +711,7 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
       this.ensureFile(current);
       this.syncEditor(current);
     }
+    this.scheduleViewerFitRecompute();
   }
 
   toggleViewerInfo() {
@@ -692,6 +720,7 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
     if (this.viewerInfoOpen && current) {
       this.syncEditor(current);
     }
+    this.scheduleViewerFitRecompute();
   }
 
   startPan(event: MouseEvent) {
@@ -715,22 +744,67 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
 
   rotateLeft() {
     this.viewerRotation = ((this.viewerRotation - 90) % 360 + 360) % 360;
+    this.viewerPan = { x: 0, y: 0 };
+    this.scheduleViewerFitRecompute();
   }
 
   rotateRight() {
     this.viewerRotation = (this.viewerRotation + 90) % 360;
+    this.viewerPan = { x: 0, y: 0 };
+    this.scheduleViewerFitRecompute();
   }
 
   resetRotation() {
     this.viewerRotation = 0;
+    this.viewerPan = { x: 0, y: 0 };
+    this.scheduleViewerFitRecompute();
   }
 
   onViewerImageLoad(event: Event) {
     const image = event.target as HTMLImageElement | null;
     if (!image) return;
-    if (Number.isFinite(image.naturalWidth) && Number.isFinite(image.naturalHeight) && image.naturalWidth > 0 && image.naturalHeight > 0) {
-      this.viewerNaturalSize = { width: image.naturalWidth, height: image.naturalHeight };
+    if (!Number.isFinite(image.naturalWidth) || !Number.isFinite(image.naturalHeight) || image.naturalWidth <= 0 || image.naturalHeight <= 0) {
+      this.onViewerImageError();
+      return;
     }
+    this.viewerNaturalSize = { width: image.naturalWidth, height: image.naturalHeight };
+    this.viewerDecodeFallbackTriedForId = null;
+    this.scheduleViewerFitRecompute();
+  }
+
+  onViewerImageError() {
+    const current = this.activePhoto;
+    if (!current) return;
+    const brokenUrl = this.fileUrls.get(current.id);
+    if (brokenUrl) {
+      URL.revokeObjectURL(brokenUrl);
+      this.fileUrls.delete(current.id);
+    }
+    if (this.viewerDecodeFallbackTriedForId === current.id) {
+      this.handleFileLoadFailed(current.id);
+      return;
+    }
+    this.viewerDecodeFallbackTriedForId = current.id;
+    this.fileLoading.add(current.id);
+    this.fileFailed.delete(current.id);
+    this.fileRetryAfter.delete(current.id);
+    this.clearFileRetryTimer(current.id);
+    if (this.isRaw(current)) {
+      this.raw.renderPreview(current.id).subscribe({
+        next: (blob) => this.handleFileLoaded(current.id, blob),
+        error: () => {
+          this.api.getPhotoThumbnail(current.id).subscribe({
+            next: (blob) => this.handleFileLoaded(current.id, blob),
+            error: () => this.handleFileLoadFailed(current.id)
+          });
+        }
+      });
+      return;
+    }
+    this.api.getPhotoFile(current.id).subscribe({
+      next: (blob) => this.handleFileLoaded(current.id, blob),
+      error: () => this.handleFileLoadFailed(current.id)
+    });
   }
 
   isViewerPortrait(): boolean {
@@ -763,6 +837,10 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
     return {
       transform: `translate(${this.viewerPan.x}px, ${this.viewerPan.y}px) scale(${this.viewerZoom}) rotate(${this.viewerRotation}deg)`
     };
+  }
+
+  viewerImageStyle() {
+    return this.viewerTransform();
   }
 
   // Map
@@ -1076,10 +1154,7 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   rawBadge(photo: PhotoDto): boolean {
-    const filename = (photo.filename || photo.originalName || "").toLowerCase();
-    const ext = filename.split(".").pop();
-    if (!ext) return false;
-    return RAW_EXTENSIONS.includes(ext);
+    return this.isRaw(photo);
   }
 
   private syncEditor(photo: PhotoDto) {
@@ -1137,6 +1212,61 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
     this.resetZoom();
     this.resetRotation();
     this.viewerNaturalSize = null;
+    this.viewerRenderSize = null;
+  }
+
+  private scheduleViewerFitRecompute() {
+    if (typeof window === "undefined") return;
+    if (!this.viewerOpen) return;
+    if (this.viewerFitRaf !== null) {
+      window.cancelAnimationFrame(this.viewerFitRaf);
+    }
+    this.viewerFitRaf = window.requestAnimationFrame(() => {
+      this.viewerFitRaf = null;
+      this.recomputeViewerFitScale();
+    });
+  }
+
+  private recomputeViewerFitScale() {
+    const canvas = this.viewerCanvas?.nativeElement;
+    const current = this.activePhoto;
+    if (!canvas || !current) {
+      this.viewerRenderSize = null;
+      return;
+    }
+    const dims = this.getViewerDimensions(current);
+    if (!dims) {
+      this.viewerRenderSize = null;
+      return;
+    }
+    const rect = canvas.getBoundingClientRect();
+    if (!(rect.width > 0) || !(rect.height > 0)) {
+      this.viewerRenderSize = null;
+      return;
+    }
+    const quarterTurn = this.viewerRotation % 180 !== 0;
+    const sourceWidth = dims.width;
+    const sourceHeight = dims.height;
+    if (!(sourceWidth > 0) || !(sourceHeight > 0)) {
+      this.viewerRenderSize = null;
+      return;
+    }
+    const cs = window.getComputedStyle(canvas);
+    const padX = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
+    const padY = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+    const availW = rect.width - padX;
+    const availH = rect.height - padY;
+    const fit = quarterTurn
+      ? Math.min(availW / sourceHeight, availH / sourceWidth)
+      : Math.min(availW / sourceWidth, availH / sourceHeight);
+    if (!Number.isFinite(fit) || fit <= 0) {
+      this.viewerRenderSize = null;
+      return;
+    }
+    this.viewerRenderSize = {
+      width: Math.max(1, Math.floor(sourceWidth * fit)),
+      height: Math.max(1, Math.floor(sourceHeight * fit))
+    };
   }
 
   private handlePhotoEditsSaved(photo: PhotoDto, updated: PhotoDto, usedLegacyFallback: boolean) {
@@ -1192,13 +1322,13 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private getViewerDimensions(photo: PhotoDto): { width: number; height: number } | null {
+    if (this.viewerNaturalSize && this.viewerNaturalSize.width > 0 && this.viewerNaturalSize.height > 0) {
+      return this.viewerNaturalSize;
+    }
     const width = Number(photo.width);
     const height = Number(photo.height);
     if (Number.isFinite(width) && Number.isFinite(height) && width > 0 && height > 0) {
       return { width, height };
-    }
-    if (this.viewerNaturalSize && this.viewerNaturalSize.width > 0 && this.viewerNaturalSize.height > 0) {
-      return this.viewerNaturalSize;
     }
     return null;
   }
@@ -1207,21 +1337,16 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
     if (this.thumbLoading.has(photo.id) || this.thumbUrls.has(photo.id)) return;
     this.thumbLoading.add(photo.id);
     this.api.getPhotoThumbnail(photo.id).subscribe({
-      next: (blob) => {
-        const url = URL.createObjectURL(blob);
-        const oldUrl = this.thumbUrls.get(photo.id);
-        if (oldUrl) URL.revokeObjectURL(oldUrl);
-        this.thumbUrls.set(photo.id, url);
-        this.thumbLoading.delete(photo.id);
-        this.thumbFailed.delete(photo.id);
-        this.thumbRetryAfter.delete(photo.id);
-        this.clearThumbRetryTimer(photo.id);
-      },
+      next: (blob) => this.handleThumbLoaded(photo.id, blob),
       error: () => {
-        this.thumbLoading.delete(photo.id);
-        this.thumbFailed.add(photo.id);
-        this.thumbRetryAfter.set(photo.id, Date.now() + this.mediaRetryDelayMs);
-        this.scheduleThumbRetry(photo.id);
+        if (this.isRaw(photo)) {
+          this.raw.renderPreview(photo.id).subscribe({
+            next: (blob) => this.handleThumbLoaded(photo.id, blob),
+            error: () => this.handleThumbLoadFailed(photo.id)
+          });
+          return;
+        }
+        this.handleThumbLoadFailed(photo.id);
       }
     });
   }
@@ -1229,24 +1354,141 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
   private ensureFile(photo: PhotoDto) {
     if (this.fileLoading.has(photo.id) || this.fileUrls.has(photo.id)) return;
     this.fileLoading.add(photo.id);
+    if (this.isRaw(photo)) {
+      this.raw.renderPreview(photo.id).subscribe({
+        next: (blob) => this.handleFileLoaded(photo.id, blob),
+        error: () => {
+          this.api.getPhotoThumbnail(photo.id).subscribe({
+            next: (blob) => this.handleFileLoaded(photo.id, blob),
+            error: () => this.handleFileLoadFailed(photo.id)
+          });
+        }
+      });
+      return;
+    }
     this.api.getPhotoFile(photo.id).subscribe({
-      next: (blob) => {
-        const url = URL.createObjectURL(blob);
-        const oldUrl = this.fileUrls.get(photo.id);
-        if (oldUrl) URL.revokeObjectURL(oldUrl);
-        this.fileUrls.set(photo.id, url);
-        this.fileLoading.delete(photo.id);
-        this.fileFailed.delete(photo.id);
-        this.fileRetryAfter.delete(photo.id);
-        this.clearFileRetryTimer(photo.id);
-      },
-      error: () => {
-        this.fileLoading.delete(photo.id);
-        this.fileFailed.add(photo.id);
-        this.fileRetryAfter.set(photo.id, Date.now() + this.mediaRetryDelayMs);
-        this.scheduleFileRetry(photo.id);
-      }
+      next: (blob) => this.handleFileLoaded(photo.id, blob),
+      error: () => this.handleFileLoadFailed(photo.id)
     });
+  }
+
+  private handleThumbLoaded(photoId: string, blob: Blob) {
+    const url = URL.createObjectURL(blob);
+    const oldUrl = this.thumbUrls.get(photoId);
+    if (oldUrl) URL.revokeObjectURL(oldUrl);
+    this.thumbUrls.set(photoId, url);
+    this.thumbLoading.delete(photoId);
+    this.thumbFailed.delete(photoId);
+    this.thumbRetryAfter.delete(photoId);
+    this.clearThumbRetryTimer(photoId);
+  }
+
+  private handleThumbLoadFailed(photoId: string) {
+    this.thumbLoading.delete(photoId);
+    this.thumbFailed.add(photoId);
+    this.thumbRetryAfter.set(photoId, Date.now() + this.mediaRetryDelayMs);
+    this.scheduleThumbRetry(photoId);
+  }
+
+  private async prepareViewerBlob(photoId: string, blob: Blob): Promise<Blob | null> {
+    if (!blob || blob.size <= 0) return null;
+    const normalizedType = this.inferViewerMimeType(photoId, blob.type);
+    const normalizedBlob = normalizedType ? new Blob([blob], { type: normalizedType }) : blob;
+    const isDecodable = await this.canDecodeImageBlob(normalizedBlob);
+    return isDecodable ? normalizedBlob : null;
+  }
+
+  private inferViewerMimeType(photoId: string, blobType: string): string | null {
+    const knownBlobType = (blobType || "").trim().toLowerCase();
+    if (knownBlobType.startsWith("image/")) return null;
+
+    const photo = this.photos.find((item) => item.id === photoId) ?? this.filtered.find((item) => item.id === photoId);
+    const declaredMime = (photo?.mimeType || "").trim().toLowerCase();
+    if (declaredMime.startsWith("image/")) return declaredMime;
+
+    const filename = (photo?.originalName || photo?.filename || "").trim().toLowerCase();
+    const dotIndex = filename.lastIndexOf(".");
+    const ext = dotIndex >= 0 ? filename.slice(dotIndex + 1) : "";
+    switch (ext) {
+      case "jpg":
+      case "jpeg":
+        return "image/jpeg";
+      case "png":
+        return "image/png";
+      case "webp":
+        return "image/webp";
+      case "gif":
+        return "image/gif";
+      case "bmp":
+        return "image/bmp";
+      case "tif":
+      case "tiff":
+        return "image/tiff";
+      case "avif":
+        return "image/avif";
+      case "heic":
+      case "heif":
+        return "image/heic";
+      default:
+        return null;
+    }
+  }
+
+  private async canDecodeImageBlob(blob: Blob): Promise<boolean> {
+    if (!blob || blob.size <= 0) return false;
+    if (typeof createImageBitmap === "function") {
+      try {
+        const bitmap = await createImageBitmap(blob);
+        const ok = bitmap.width > 0 && bitmap.height > 0;
+        bitmap.close();
+        if (ok) return true;
+      } catch {
+        // Fall back to Image decode path below.
+      }
+    }
+    return new Promise<boolean>((resolve) => {
+      const tempUrl = URL.createObjectURL(blob);
+      const image = new Image();
+      const cleanup = (ok: boolean) => {
+        URL.revokeObjectURL(tempUrl);
+        image.onload = null;
+        image.onerror = null;
+        resolve(ok);
+      };
+      image.onload = () => cleanup(image.naturalWidth > 0 && image.naturalHeight > 0);
+      image.onerror = () => cleanup(false);
+      image.src = tempUrl;
+    });
+  }
+
+  private handleFileLoaded(photoId: string, blob: Blob) {
+    if (!blob || blob.size <= 0) {
+      this.handleFileLoadFailed(photoId);
+      return;
+    }
+    this.prepareViewerBlob(photoId, blob)
+      .then((preparedBlob) => {
+        if (!preparedBlob) {
+          this.handleFileLoadFailed(photoId);
+          return;
+        }
+        const url = URL.createObjectURL(preparedBlob);
+        const oldUrl = this.fileUrls.get(photoId);
+        if (oldUrl) URL.revokeObjectURL(oldUrl);
+        this.fileUrls.set(photoId, url);
+        this.fileLoading.delete(photoId);
+        this.fileFailed.delete(photoId);
+        this.fileRetryAfter.delete(photoId);
+        this.clearFileRetryTimer(photoId);
+      })
+      .catch(() => this.handleFileLoadFailed(photoId));
+  }
+
+  private handleFileLoadFailed(photoId: string) {
+    this.fileLoading.delete(photoId);
+    this.fileFailed.add(photoId);
+    this.fileRetryAfter.set(photoId, Date.now() + this.mediaRetryDelayMs);
+    this.scheduleFileRetry(photoId);
   }
 
   private pruneUrls(validIds: Set<string>) {

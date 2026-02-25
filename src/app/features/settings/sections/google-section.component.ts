@@ -140,7 +140,15 @@ export class GoogleSectionComponent implements OnInit, OnDestroy {
   connectGoogle() {
     this.googleLoading = true;
     this.error = "";
-    window.location.href = this.api.googleAuthStartPath();
+    this.api.startGoogleOAuth().subscribe({
+      next: (resp: { url: string }) => {
+        window.location.href = resp.url;
+      },
+      error: () => {
+        this.googleLoading = false;
+        this.error = this.i18n.t("settings.google.error.generic");
+      }
+    });
   }
 
   checkGoogleStatus(done?: (connected: boolean) => void) {
