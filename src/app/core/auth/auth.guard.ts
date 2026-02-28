@@ -1,6 +1,6 @@
 import { inject } from "@angular/core";
 import { CanActivateFn, Router } from "@angular/router";
-import { catchError, map, of, switchMap } from "rxjs";
+import { catchError, map, of } from "rxjs";
 import { AuthService } from "./auth.service";
 
 export const AuthGuard: CanActivateFn = () => {
@@ -8,19 +8,17 @@ export const AuthGuard: CanActivateFn = () => {
   const router = inject(Router);
   const loginRoute = () => router.createUrlTree(["/login"]);
 
-  if (auth.isAuthenticated()) {
-    if (auth.user()) {
-      return true;
-    }
-
-    return auth.fetchMe().pipe(
-      map(() => true),
-      catchError(() => of(loginRoute()))
-    );
+  // No in-memory access token: redirect immediately to login.
+  // This avoids refresh/401 noise when a protected page is opened directly.
+  if (!auth.isAuthenticated()) {
+    return loginRoute();
   }
 
-  return auth.refreshToken().pipe(
-    switchMap(() => auth.fetchMe()),
+  if (auth.user()) {
+    return true;
+  }
+
+  return auth.fetchMe().pipe(
     map(() => true),
     catchError(() => of(loginRoute()))
   );

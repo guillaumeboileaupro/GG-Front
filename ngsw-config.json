@@ -1,5 +1,11 @@
 {
   "index": "/index.html",
+  "navigationUrls": [
+    "/**",
+    "!/**/*.*",
+    "!/**/*__*",
+    "!/api/**"
+  ],
   "assetGroups": [
     {
       "name": "app",
