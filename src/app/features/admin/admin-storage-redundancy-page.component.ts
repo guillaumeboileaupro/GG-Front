@@ -1,9 +1,10 @@
 import { CommonModule } from "@angular/common";
 import { Component, OnInit } from "@angular/core";
 import { FormsModule } from "@angular/forms";
-import { Observable } from "rxjs";
+import { Observable, forkJoin } from "rxjs";
 import {
   AdminStorageRedundancyActionResultDto,
+  AdminStorageRedundancyRunDto,
   AdminStorageRedundancyStateDto,
   AdminStorageRedundancyStatusDto,
   ApiService
@@ -28,6 +29,7 @@ export class AdminStorageRedundancyPageComponent implements OnInit {
   repairTarget = "disk2";
   repairSource = "disk1";
   lastAction: AdminStorageRedundancyActionResultDto | null = null;
+  runs: AdminStorageRedundancyRunDto[] = [];
 
   constructor(private api: ApiService, public i18n: I18nService) {}
 
@@ -38,9 +40,13 @@ export class AdminStorageRedundancyPageComponent implements OnInit {
   refresh() {
     this.loading = true;
     this.error = "";
-    this.api.getAdminStorageRedundancyStatus().subscribe({
-      next: (status) => {
+    forkJoin({
+      status: this.api.getAdminStorageRedundancyStatus(),
+      runs: this.api.listAdminStorageRedundancyRuns(20)
+    }).subscribe({
+      next: ({ status, runs }) => {
         this.status = status;
+        this.runs = runs || [];
         this.loading = false;
       },
       error: (err: Error) => {
@@ -111,6 +117,20 @@ export class AdminStorageRedundancyPageComponent implements OnInit {
     return this.status.hostDiskCount < 2;
   }
 
+  hasMongoHistory(): boolean {
+    return this.runs.length > 0;
+  }
+
+  operationLabel(operation: "sync" | "verify" | "repair"): string {
+    if (operation === "sync") {
+      return this.i18n.t("admin.storageRedundancy.sync");
+    }
+    if (operation === "verify") {
+      return this.i18n.t("admin.storageRedundancy.verify");
+    }
+    return this.i18n.t("admin.storageRedundancy.repair");
+  }
+
   private runAction(type: OperationType, payload?: { target: string; source?: string }) {
     this.runningAction = type;
     this.error = "";
@@ -137,6 +157,14 @@ export class AdminStorageRedundancyPageComponent implements OnInit {
       next: (result) => {
         this.lastAction = result;
         this.status = result.status;
+        this.api.listAdminStorageRedundancyRuns(20).subscribe({
+          next: (runs) => {
+            this.runs = runs || [];
+          },
+          error: () => {
+            this.runs = [this.toRunFromAction(type, result, payload), ...this.runs].slice(0, 20);
+          }
+        });
         this.message = result.ok
           ? this.i18n.t("admin.storageRedundancy.runSuccess")
           : this.i18n.t("admin.storageRedundancy.runFailure");
@@ -147,5 +175,33 @@ export class AdminStorageRedundancyPageComponent implements OnInit {
         this.runningAction = "";
       }
     });
+  }
+
+  private toRunFromAction(
+    operation: OperationType,
+    result: AdminStorageRedundancyActionResultDto,
+    payload?: { target: string; source?: string }
+  ): AdminStorageRedundancyRunDto {
+    return {
+      id: `local-${result.ranAt}-${operation}`,
+      operation,
+      ok: result.ok,
+      exitCode: result.exitCode,
+      durationMs: result.durationMs,
+      command: result.command,
+      output: result.output,
+      ranAt: result.ranAt,
+      target: payload?.target,
+      source: payload?.source,
+      status: {
+        project: result.status.project,
+        redundancyActive: result.status.redundancyActive,
+        redundancyReason: result.status.redundancyReason,
+        primaryVolume: result.status.primaryVolume,
+        mirrorVolumes: result.status.mirrorVolumes,
+        detectedVolumeCount: result.status.detectedVolumeCount
+      },
+      statusError: result.status.error
+    };
   }
 }

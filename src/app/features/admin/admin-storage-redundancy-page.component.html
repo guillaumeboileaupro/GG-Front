@@ -58,6 +58,14 @@
         <span>{{ i18n.t("admin.storageRedundancy.generatedAt") }}</span>
         <code>{{ status.generatedAt | date: "medium" }}</code>
       </div>
+      <div class="line">
+        <span>{{ i18n.t("admin.storageRedundancy.mongoHistory") }}</span>
+        <code>{{
+          hasMongoHistory()
+            ? i18n.t("admin.storageRedundancy.mongoHistoryOn", undefined, { total: runs.length })
+            : i18n.t("admin.storageRedundancy.mongoHistoryOff")
+        }}</code>
+      </div>
     </div>
 
     <div class="card">
@@ -137,6 +145,30 @@
       <div class="line"><span>{{ i18n.t("admin.storageRedundancy.state.primary") }}</span><code>{{ status.lastRepair?.primaryVolume || i18n.t("common.na") }}</code></div>
       <div class="line"><span>{{ i18n.t("admin.storageRedundancy.state.mirrors") }}</span><code>{{ list(status.lastRepair?.mirrorVolumes) }}</code></div>
       <div class="line"><span>{{ i18n.t("admin.storageRedundancy.state.reason") }}</span><code>{{ reasonLabel(status.lastRepair?.reason) }}</code></div>
+    </div>
+  </div>
+
+  <div class="card" *ngIf="runs.length">
+    <h3>{{ i18n.t("admin.storageRedundancy.historyTitle") }}</h3>
+    <div class="runs-table">
+      <div class="runs-row runs-header">
+        <div>{{ i18n.t("admin.storageRedundancy.history.date") }}</div>
+        <div>{{ i18n.t("admin.storageRedundancy.history.operation") }}</div>
+        <div>{{ i18n.t("admin.storageRedundancy.history.result") }}</div>
+        <div>{{ i18n.t("admin.storageRedundancy.exitCode") }}</div>
+        <div>{{ i18n.t("admin.storageRedundancy.durationMs") }}</div>
+        <div>{{ i18n.t("admin.storageRedundancy.history.primary") }}</div>
+      </div>
+      <div class="runs-row" *ngFor="let run of runs">
+        <div><code>{{ run.ranAt | date: "short" }}</code></div>
+        <div><code>{{ operationLabel(run.operation) }}</code></div>
+        <div>
+          <code>{{ run.ok ? i18n.t("admin.storageRedundancy.status.ok") : i18n.t("admin.storageRedundancy.runFailure") }}</code>
+        </div>
+        <div><code>{{ run.exitCode }}</code></div>
+        <div><code>{{ run.durationMs }}</code></div>
+        <div><code>{{ run.status.primaryVolume || i18n.t("common.na") }}</code></div>
+      </div>
     </div>
   </div>
 

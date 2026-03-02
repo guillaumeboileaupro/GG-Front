@@ -369,6 +369,28 @@ export type AdminStorageRedundancyActionResultDto = {
   status: AdminStorageRedundancyStatusDto;
 };
 
+export type AdminStorageRedundancyRunDto = {
+  id: string;
+  operation: "sync" | "verify" | "repair";
+  ok: boolean;
+  exitCode: number;
+  durationMs: number;
+  command: string;
+  output: string;
+  ranAt: string;
+  target?: string;
+  source?: string;
+  statusError?: string;
+  status: {
+    project: string;
+    redundancyActive: boolean;
+    redundancyReason: string;
+    primaryVolume: string;
+    mirrorVolumes: string[];
+    detectedVolumeCount: number;
+  };
+};
+
 type MonitoringPortScope = "LAN" | "WAN";
 type MonitoringPortProtocol = "TCP" | "UDP";
 
@@ -1999,6 +2021,14 @@ export class ApiService {
   getAdminStorageRedundancyStatus() {
     return this.http
       .get<AdminStorageRedundancyStatusDto>(this.url(endpoints.admin.storageRedundancyStatus))
+      .pipe(catchError(this.handleError));
+  }
+
+  listAdminStorageRedundancyRuns(limit = 50) {
+    const safeLimit = Number.isFinite(limit) ? Math.max(1, Math.min(Math.floor(limit), 200)) : 50;
+    const params = new HttpParams().set("limit", String(safeLimit));
+    return this.http
+      .get<AdminStorageRedundancyRunDto[]>(this.url(endpoints.admin.storageRedundancyRuns), { params })
       .pipe(catchError(this.handleError));
   }
 

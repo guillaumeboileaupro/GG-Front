@@ -150,6 +150,7 @@ export const endpoints = {
     acl: "/admin/acl",
     stats: "/admin/stats",
     storageRedundancyStatus: "/admin/storage-redundancy/status",
+    storageRedundancyRuns: "/admin/storage-redundancy/runs",
     storageRedundancySync: "/admin/storage-redundancy/sync",
     storageRedundancyVerify: "/admin/storage-redundancy/verify",
     storageRedundancyRepair: "/admin/storage-redundancy/repair",
