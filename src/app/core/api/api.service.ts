@@ -327,6 +327,48 @@ export type AdminErrorLogsListParams = {
 
 export type AdminErrorLogsExportParams = Omit<AdminErrorLogsListParams, "limit">;
 
+export type AdminStorageRedundancyStateDto = {
+  timestamp: string;
+  status: string;
+  project: string;
+  reason: string;
+  minDisks: number;
+  detectedVolumeCount: number;
+  detectedVolumes: string[];
+  primaryVolume: string;
+  mirrorVolumes: string[];
+};
+
+export type AdminStorageRedundancyStatusDto = {
+  generatedAt: string;
+  scriptAvailable: boolean;
+  project: string;
+  redundancyConfigEnabled: boolean;
+  redundancyActive: boolean;
+  redundancyReason: string;
+  redundancyMinDisks: number;
+  detectedVolumeCount: number;
+  detectedVolumes: string[];
+  hostDiskCount: number | null;
+  hostDisks: string[];
+  primaryVolume: string;
+  mirrorVolumes: string[];
+  lastSync: AdminStorageRedundancyStateDto | null;
+  lastVerify: AdminStorageRedundancyStateDto | null;
+  lastRepair: AdminStorageRedundancyStateDto | null;
+  error?: string;
+};
+
+export type AdminStorageRedundancyActionResultDto = {
+  ok: boolean;
+  exitCode: number;
+  durationMs: number;
+  output: string;
+  command: string;
+  ranAt: string;
+  status: AdminStorageRedundancyStatusDto;
+};
+
 type MonitoringPortScope = "LAN" | "WAN";
 type MonitoringPortProtocol = "TCP" | "UDP";
 
@@ -1952,6 +1994,30 @@ export class ApiService {
   // Admin
   getAdminStats() {
     return this.http.get<AdminStatsDto>(this.url(endpoints.admin.stats)).pipe(catchError(this.handleError));
+  }
+
+  getAdminStorageRedundancyStatus() {
+    return this.http
+      .get<AdminStorageRedundancyStatusDto>(this.url(endpoints.admin.storageRedundancyStatus))
+      .pipe(catchError(this.handleError));
+  }
+
+  runAdminStorageRedundancySync() {
+    return this.http
+      .post<AdminStorageRedundancyActionResultDto>(this.url(endpoints.admin.storageRedundancySync), {})
+      .pipe(catchError(this.handleError));
+  }
+
+  runAdminStorageRedundancyVerify() {
+    return this.http
+      .post<AdminStorageRedundancyActionResultDto>(this.url(endpoints.admin.storageRedundancyVerify), {})
+      .pipe(catchError(this.handleError));
+  }
+
+  runAdminStorageRedundancyRepair(payload: { target: string; source?: string }) {
+    return this.http
+      .post<AdminStorageRedundancyActionResultDto>(this.url(endpoints.admin.storageRedundancyRepair), payload)
+      .pipe(catchError(this.handleError));
   }
 
   listAdminMakeLogs(params?: AdminMakeLogsListParams) {

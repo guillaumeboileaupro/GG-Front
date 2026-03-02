@@ -1,0 +1,164 @@
+<section class="admin-page storage-redundancy-page">
+  <div class="page-header">
+    <div>
+      <h2>{{ i18n.t("admin.storageRedundancy.title") }}</h2>
+      <div class="status">{{ i18n.t("admin.storageRedundancy.description") }}</div>
+    </div>
+    <div class="header-actions">
+      <button class="btn ghost" (click)="refresh()" [disabled]="loading || !!runningAction">
+        {{ i18n.t("admin.storageRedundancy.refresh") }}
+      </button>
+      <button class="btn" (click)="runSync()" [disabled]="loading || !!runningAction">
+        {{ runningAction === "sync" ? i18n.t("common.loading") : i18n.t("admin.storageRedundancy.sync") }}
+      </button>
+      <button class="btn" (click)="runVerify()" [disabled]="loading || !!runningAction">
+        {{ runningAction === "verify" ? i18n.t("common.loading") : i18n.t("admin.storageRedundancy.verify") }}
+      </button>
+    </div>
+  </div>
+
+  <div class="status" *ngIf="loading">{{ i18n.t("common.loading") }}</div>
+  <div class="status ok" *ngIf="message">{{ message }}</div>
+  <div class="status error" *ngIf="error">{{ error }}</div>
+  <div class="status error" *ngIf="status?.error">{{ status?.error }}</div>
+  <div class="status warning" *ngIf="hasRealDiskRedundancyWarning()">
+    {{ i18n.t("admin.storageRedundancy.diskWarning") }}
+  </div>
+
+  <div class="summary-grid" *ngIf="status">
+    <div class="card">
+      <h3>{{ i18n.t("admin.storageRedundancy.summary") }}</h3>
+      <div class="line">
+        <span>{{ i18n.t("admin.storageRedundancy.project") }}</span>
+        <code>{{ status.project || i18n.t("common.na") }}</code>
+      </div>
+      <div class="line">
+        <span>{{ i18n.t("admin.storageRedundancy.scriptAvailable") }}</span>
+        <code>{{ status.scriptAvailable ? i18n.t("admin.storageRedundancy.yes") : i18n.t("admin.storageRedundancy.no") }}</code>
+      </div>
+      <div class="line">
+        <span>{{ i18n.t("admin.storageRedundancy.redundancyConfigEnabled") }}</span>
+        <code>{{
+          status.redundancyConfigEnabled ? i18n.t("admin.storageRedundancy.yes") : i18n.t("admin.storageRedundancy.no")
+        }}</code>
+      </div>
+      <div class="line">
+        <span>{{ i18n.t("admin.storageRedundancy.redundancyActive") }}</span>
+        <code>{{ status.redundancyActive ? i18n.t("admin.storageRedundancy.active") : i18n.t("admin.storageRedundancy.inactive") }}</code>
+      </div>
+      <div class="line">
+        <span>{{ i18n.t("admin.storageRedundancy.reason") }}</span>
+        <code>{{ reasonLabel(status.redundancyReason) }}</code>
+      </div>
+      <div class="line">
+        <span>{{ i18n.t("admin.storageRedundancy.minDisks") }}</span>
+        <code>{{ status.redundancyMinDisks }}</code>
+      </div>
+      <div class="line">
+        <span>{{ i18n.t("admin.storageRedundancy.generatedAt") }}</span>
+        <code>{{ status.generatedAt | date: "medium" }}</code>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>{{ i18n.t("admin.storageRedundancy.volumes") }}</h3>
+      <div class="line">
+        <span>{{ i18n.t("admin.storageRedundancy.detectedVolumeCount") }}</span>
+        <code>{{ status.detectedVolumeCount }}</code>
+      </div>
+      <div class="line">
+        <span>{{ i18n.t("admin.storageRedundancy.detectedVolumes") }}</span>
+        <code>{{ list(status.detectedVolumes) }}</code>
+      </div>
+      <div class="line">
+        <span>{{ i18n.t("admin.storageRedundancy.primary") }}</span>
+        <code>{{ status.primaryVolume || i18n.t("common.na") }}</code>
+      </div>
+      <div class="line">
+        <span>{{ i18n.t("admin.storageRedundancy.mirrors") }}</span>
+        <code>{{ list(status.mirrorVolumes) }}</code>
+      </div>
+      <div class="line">
+        <span>{{ i18n.t("admin.storageRedundancy.hostDiskCount") }}</span>
+        <code>{{ status.hostDiskCount === null ? i18n.t("common.na") : status.hostDiskCount }}</code>
+      </div>
+      <div class="line">
+        <span>{{ i18n.t("admin.storageRedundancy.hostDisks") }}</span>
+        <code>{{ list(status.hostDisks) }}</code>
+      </div>
+    </div>
+  </div>
+
+  <div class="card repair-card">
+    <h3>{{ i18n.t("admin.storageRedundancy.repair") }}</h3>
+    <div class="status">{{ i18n.t("admin.storageRedundancy.repairHint") }}</div>
+    <div class="repair-form">
+      <input
+        class="filter-input"
+        type="text"
+        [placeholder]="i18n.t('admin.storageRedundancy.repairTargetPlaceholder')"
+        [(ngModel)]="repairTarget"
+      />
+      <input
+        class="filter-input"
+        type="text"
+        [placeholder]="i18n.t('admin.storageRedundancy.repairSourcePlaceholder')"
+        [(ngModel)]="repairSource"
+      />
+      <button class="btn" (click)="runRepair()" [disabled]="loading || !!runningAction">
+        {{ runningAction === "repair" ? i18n.t("common.loading") : i18n.t("admin.storageRedundancy.repair") }}
+      </button>
+    </div>
+  </div>
+
+  <div class="summary-grid" *ngIf="status">
+    <div class="card state-card">
+      <h3>{{ i18n.t("admin.storageRedundancy.lastSync") }}</h3>
+      <div class="line"><span>{{ i18n.t("admin.storageRedundancy.state.status") }}</span><code>{{ stateStatusLabel(status.lastSync) }}</code></div>
+      <div class="line"><span>{{ i18n.t("admin.storageRedundancy.state.timestamp") }}</span><code>{{ status.lastSync?.timestamp || i18n.t("common.na") }}</code></div>
+      <div class="line"><span>{{ i18n.t("admin.storageRedundancy.state.primary") }}</span><code>{{ status.lastSync?.primaryVolume || i18n.t("common.na") }}</code></div>
+      <div class="line"><span>{{ i18n.t("admin.storageRedundancy.state.mirrors") }}</span><code>{{ list(status.lastSync?.mirrorVolumes) }}</code></div>
+      <div class="line"><span>{{ i18n.t("admin.storageRedundancy.state.reason") }}</span><code>{{ reasonLabel(status.lastSync?.reason) }}</code></div>
+    </div>
+
+    <div class="card state-card">
+      <h3>{{ i18n.t("admin.storageRedundancy.lastVerify") }}</h3>
+      <div class="line"><span>{{ i18n.t("admin.storageRedundancy.state.status") }}</span><code>{{ stateStatusLabel(status.lastVerify) }}</code></div>
+      <div class="line"><span>{{ i18n.t("admin.storageRedundancy.state.timestamp") }}</span><code>{{ status.lastVerify?.timestamp || i18n.t("common.na") }}</code></div>
+      <div class="line"><span>{{ i18n.t("admin.storageRedundancy.state.primary") }}</span><code>{{ status.lastVerify?.primaryVolume || i18n.t("common.na") }}</code></div>
+      <div class="line"><span>{{ i18n.t("admin.storageRedundancy.state.mirrors") }}</span><code>{{ list(status.lastVerify?.mirrorVolumes) }}</code></div>
+      <div class="line"><span>{{ i18n.t("admin.storageRedundancy.state.reason") }}</span><code>{{ reasonLabel(status.lastVerify?.reason) }}</code></div>
+    </div>
+
+    <div class="card state-card">
+      <h3>{{ i18n.t("admin.storageRedundancy.lastRepair") }}</h3>
+      <div class="line"><span>{{ i18n.t("admin.storageRedundancy.state.status") }}</span><code>{{ stateStatusLabel(status.lastRepair) }}</code></div>
+      <div class="line"><span>{{ i18n.t("admin.storageRedundancy.state.timestamp") }}</span><code>{{ status.lastRepair?.timestamp || i18n.t("common.na") }}</code></div>
+      <div class="line"><span>{{ i18n.t("admin.storageRedundancy.state.primary") }}</span><code>{{ status.lastRepair?.primaryVolume || i18n.t("common.na") }}</code></div>
+      <div class="line"><span>{{ i18n.t("admin.storageRedundancy.state.mirrors") }}</span><code>{{ list(status.lastRepair?.mirrorVolumes) }}</code></div>
+      <div class="line"><span>{{ i18n.t("admin.storageRedundancy.state.reason") }}</span><code>{{ reasonLabel(status.lastRepair?.reason) }}</code></div>
+    </div>
+  </div>
+
+  <div class="card" *ngIf="lastAction">
+    <h3>{{ i18n.t("admin.storageRedundancy.command") }}</h3>
+    <div class="line">
+      <span>{{ i18n.t("admin.storageRedundancy.command") }}</span>
+      <code>{{ lastAction.command }}</code>
+    </div>
+    <div class="line">
+      <span>{{ i18n.t("admin.storageRedundancy.state.status") }}</span>
+      <code>{{ lastAction.ok ? i18n.t("admin.storageRedundancy.status.ok") : i18n.t("admin.storageRedundancy.status.unknown") }}</code>
+    </div>
+    <div class="line">
+      <span>{{ i18n.t("admin.storageRedundancy.durationMs") }}</span>
+      <code>{{ lastAction.durationMs }}</code>
+    </div>
+    <div class="line">
+      <span>{{ i18n.t("admin.storageRedundancy.exitCode") }}</span>
+      <code>{{ lastAction.exitCode }}</code>
+    </div>
+    <div class="status">{{ i18n.t("admin.storageRedundancy.output") }}</div>
+    <pre class="output"><code>{{ lastAction.output || i18n.t("common.na") }}</code></pre>
+  </div>
+</section>
