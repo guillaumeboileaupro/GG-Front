@@ -6,7 +6,7 @@ import { LoginComponent } from "./login.component";
 import { AuthService } from "../../core/auth/auth.service";
 import { I18nService } from "../../core/utils/i18n.service";
 import { SettingsService } from "../settings/services/settings.service";
-import { Router } from "@angular/router";
+import { Router, provideRouter } from "@angular/router";
 import { AppConfigService } from "../../core/config/app-config.service";
 
 class MockAuthService {
@@ -26,10 +26,6 @@ class MockSettingsService {
   setTheme = jasmine.createSpy();
 }
 
-class MockRouter {
-  navigateByUrl = jasmine.createSpy();
-}
-
 class MockAppConfigService {
   loginOtpEnabled = false;
 }
@@ -43,7 +39,7 @@ describe("LoginComponent", () => {
         { provide: I18nService, useClass: MockI18nService },
         { provide: SettingsService, useClass: MockSettingsService },
         { provide: AppConfigService, useClass: MockAppConfigService },
-        { provide: Router, useClass: MockRouter }
+        provideRouter([])
       ]
     }).compileComponents();
   });
@@ -67,13 +63,14 @@ describe("LoginComponent", () => {
     const fixture = TestBed.createComponent(LoginComponent);
     const comp = fixture.componentInstance;
     const auth = TestBed.inject(AuthService) as unknown as MockAuthService;
-    const router = TestBed.inject(Router) as unknown as MockRouter;
+    const router = TestBed.inject(Router);
+    const navigateSpy = spyOn(router, "navigateByUrl").and.returnValue(Promise.resolve(true));
 
     comp.form.setValue({ email: "user@example.com", password: "secret", otpCode: "" });
     comp.submit();
 
     expect(auth.login).toHaveBeenCalled();
-    expect(router.navigateByUrl).toHaveBeenCalledWith("/dashboard");
+    expect(navigateSpy).toHaveBeenCalledWith("/dashboard");
   });
 
   it("switches language via settings service", () => {

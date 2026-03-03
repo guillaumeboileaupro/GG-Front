@@ -3,16 +3,16 @@ import { of } from "rxjs";
 import { AlbumsComponent } from "./albums.component";
 
 const DEMO_PHOTOS = [
-  { id: "demo-1", filename: "mountain-lake.jpg", matches: ["nature", "mountain"] },
-  { id: "demo-2", filename: "city-night.jpg", matches: ["city", "night"] },
-  { id: "demo-3", filename: "forest-path.jpg", matches: ["forest", "path"] },
-  { id: "demo-4", filename: "beach-sunrise.jpg", matches: ["beach", "sunrise"] },
-  { id: "demo-5", filename: "coffee-table.jpg", matches: ["coffee", "indoor"] },
-  { id: "demo-6", filename: "cat-window.jpg", matches: ["cat", "pet"] },
-  { id: "demo-7", filename: "road-trip.jpg", matches: ["road", "travel"] },
-  { id: "demo-8", filename: "snow-cabin.jpg", matches: ["snow", "cabin"] },
-  { id: "demo-9", filename: "river-bridge.jpg", matches: ["river", "bridge"] },
-  { id: "demo-10", filename: "desert-dunes.jpg", matches: ["desert", "dunes"] }
+  { id: "photo-1", filename: "mountain-lake.jpg", matches: ["nature", "mountain"] },
+  { id: "photo-2", filename: "city-night.jpg", matches: ["city", "night"] },
+  { id: "photo-3", filename: "forest-path.jpg", matches: ["forest", "path"] },
+  { id: "photo-4", filename: "beach-sunrise.jpg", matches: ["beach", "sunrise"] },
+  { id: "photo-5", filename: "coffee-table.jpg", matches: ["coffee", "indoor"] },
+  { id: "photo-6", filename: "cat-window.jpg", matches: ["cat", "pet"] },
+  { id: "photo-7", filename: "road-trip.jpg", matches: ["road", "travel"] },
+  { id: "photo-8", filename: "snow-cabin.jpg", matches: ["snow", "cabin"] },
+  { id: "photo-9", filename: "river-bridge.jpg", matches: ["river", "bridge"] },
+  { id: "photo-10", filename: "desert-dunes.jpg", matches: ["desert", "dunes"] }
 ];
 
 class MockApiService {
@@ -24,7 +24,7 @@ class MockApiService {
   addImagesToAlbum = jasmine.createSpy();
   removeImageFromAlbum = jasmine.createSpy();
   searchPhotosByKeywords = jasmine.createSpy();
-  getPhotoThumbnail = jasmine.createSpy();
+  getPhotoThumbnail = jasmine.createSpy().and.returnValue(of(new Blob()));
   getPhotoFile = jasmine.createSpy();
   deleteFile = jasmine.createSpy();
 }
@@ -125,7 +125,7 @@ describe("AlbumsComponent swipe builder", () => {
     expect(component.aiDragY).toBe(0);
   });
 
-  it("processes 10 demo photos in order with keep/skip decisions", () => {
+  it("processes 10 photos in order with keep/skip decisions", () => {
     component.aiCandidates = DEMO_PHOTOS.map((photo, index) => ({
       score: 0.9 - index * 0.1,
       matches: photo.matches,
