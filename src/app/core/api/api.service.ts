@@ -225,6 +225,22 @@ export type AdminUserDto = {
   role: "admin" | "user";
   groupIds: string[];
   isActive: boolean;
+  featureFlags?: {
+    drive?: boolean;
+    files?: boolean;
+    photos?: boolean;
+    media?: boolean;
+    albums?: boolean;
+    shares?: boolean;
+    storage?: boolean;
+    calendar?: boolean;
+    weather?: boolean;
+    notes?: boolean;
+    mail?: boolean;
+    contacts?: boolean;
+    cv?: boolean;
+    monitoring?: boolean;
+  };
   createdAt?: string;
 };
 
@@ -2152,11 +2168,50 @@ export class ApiService {
     role: "admin" | "user";
     groupIds?: string[];
     password: string;
+    isActive?: boolean;
+    featureFlags?: {
+      drive?: boolean;
+      files?: boolean;
+      photos?: boolean;
+      media?: boolean;
+      albums?: boolean;
+      shares?: boolean;
+      storage?: boolean;
+      calendar?: boolean;
+      weather?: boolean;
+      notes?: boolean;
+      mail?: boolean;
+      contacts?: boolean;
+      cv?: boolean;
+      monitoring?: boolean;
+    };
   }) {
     return this.http.post<AdminUserDto>(this.url(endpoints.admin.users), payload).pipe(catchError(this.handleError));
   }
 
-  updateUser(id: string, payload: { name?: string; email?: string; role?: "admin" | "user"; groupIds?: string[] }) {
+  updateUser(id: string, payload: {
+    name?: string;
+    email?: string;
+    role?: "admin" | "user";
+    groupIds?: string[];
+    isActive?: boolean;
+    featureFlags?: {
+      drive?: boolean;
+      files?: boolean;
+      photos?: boolean;
+      media?: boolean;
+      albums?: boolean;
+      shares?: boolean;
+      storage?: boolean;
+      calendar?: boolean;
+      weather?: boolean;
+      notes?: boolean;
+      mail?: boolean;
+      contacts?: boolean;
+      cv?: boolean;
+      monitoring?: boolean;
+    };
+  }) {
     return this.http
       .patch<AdminUserDto>(this.url(endpoints.admin.user(id)), payload)
       .pipe(catchError(this.handleError));

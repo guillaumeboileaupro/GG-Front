@@ -57,6 +57,10 @@
   margin-top: 6px;
 }
 
+.section.hidden {
+  display: none;
+}
+
 .section-title {
   font-size: 11px;
   letter-spacing: 0.08em;

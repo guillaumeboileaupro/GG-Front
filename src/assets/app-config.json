@@ -1,5 +1,6 @@
 {
     "apiUrl": "/api",
     "googleMapsApiKey": "",
-    "ftpEnabled": true
+    "ftpEnabled": true,
+    "loginOtpEnabled": false
 }

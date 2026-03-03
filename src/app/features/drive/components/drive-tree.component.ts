@@ -30,8 +30,8 @@ type TreeNode = {
         display: flex;
         flex-direction: column;
         gap: 8px;
-        min-height: 520px;
-        max-height: calc(100vh - 220px);
+        min-height: 240px;
+        max-height: 420px;
         overflow: auto;
       }
       .tree-header {
@@ -97,14 +97,19 @@ type TreeNode = {
         text-overflow: ellipsis;
       }
       .menu-btn {
-        border: none;
-        background: var(--settings-surface, var(--surface-2));
+        border: 1px solid var(--border);
+        background: var(--surface);
         cursor: pointer;
-        opacity: 0.6;
+        opacity: 0;
         font-size: 14px;
         color: var(--text);
         border-radius: 8px;
-        padding: 2px 6px;
+        padding: 0;
+        width: 24px;
+        height: 24px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
       }
       .node:hover .menu-btn,
       .node.active .menu-btn {

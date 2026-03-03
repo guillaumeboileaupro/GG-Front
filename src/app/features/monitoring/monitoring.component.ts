@@ -405,6 +405,16 @@ export class MonitoringComponent implements OnInit, OnDestroy {
     return formatDateTime(this.lastUpdated);
   }
 
+  monitoringSeriesColor(): string {
+    return this.isLightTheme() ? "#f672a5" : "#5aa9f2";
+  }
+
+  monitoringIconBackground(): string {
+    return this.isLightTheme()
+      ? "linear-gradient(135deg, #f672a5, #fb7185)"
+      : "linear-gradient(135deg, #3b82f6, #5aa9f2)";
+  }
+
   formatUptime(hours: number) {
     if (!this.hasSummary) return "—";
     const days = Math.floor(hours / 24);
@@ -573,6 +583,10 @@ export class MonitoringComponent implements OnInit, OnDestroy {
     } catch {
       return "local";
     }
+  }
+
+  private isLightTheme(): boolean {
+    return document?.documentElement?.getAttribute("data-theme") === "light";
   }
 
   private saveSource() {

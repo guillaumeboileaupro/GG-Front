@@ -20,26 +20,36 @@
       <div>{{ i18n.t("admin.users.name") }}</div>
       <div>{{ i18n.t("admin.users.email") }}</div>
       <div>{{ i18n.t("admin.users.role") }}</div>
+      <div>{{ i18n.t("admin.users.loginAccess") }}</div>
+      <div>{{ i18n.t("admin.users.features") }}</div>
       <div>{{ i18n.t("admin.users.groups") }}</div>
       <div class="actions">{{ i18n.t("admin.users.actions") }}</div>
     </div>
-    <div class="row" *ngFor="let user of filteredUsers()">
+    <div class="row" *ngFor="let user of filteredUsers(); trackBy: trackByUserId">
       <div class="cell">
         <div class="primary">{{ user.name }}</div>
         <div class="muted" *ngIf="!user.isActive">{{ i18n.t("admin.users.inactive") }}</div>
       </div>
       <div class="cell">{{ user.email }}</div>
       <div class="cell">{{ i18n.t(user.role === 'admin' ? 'roles.admin' : 'roles.user') }}</div>
+      <div class="cell">
+        <span class="login-badge" [class.blocked]="!user.isActive">
+          {{ i18n.t(user.isActive ? "admin.users.loginAllowed" : "admin.users.loginBlocked") }}
+        </span>
+      </div>
+      <div class="cell">
+        <span class="feature-summary">{{ userFeatureSummary(user) }}</span>
+      </div>
       <div class="cell">{{ userGroupLabels(user) }}</div>
       <div class="cell actions">
-        <button class="btn ghost small" (click)="openMenu(user.id)">⋮</button>
-        <div class="menu" *ngIf="openMenuId === user.id">
-          <button class="menu-item" (click)="openEdit(user)">{{ i18n.t("admin.users.edit") }}</button>
-          <button class="menu-item" (click)="resetPassword(user)">{{ i18n.t("admin.users.resetPassword") }}</button>
-          <button class="menu-item" (click)="toggleActive(user)">
+        <button type="button" class="btn ghost small" [attr.aria-label]="i18n.t('admin.users.actions')" (click)="openMenu(user.id, $event)">⋮</button>
+        <div class="menu" *ngIf="openMenuId === user.id" (click)="$event.stopPropagation()">
+          <button type="button" class="menu-item" (click)="openEdit(user)">{{ i18n.t("admin.users.edit") }}</button>
+          <button type="button" class="menu-item" (click)="resetPassword(user)">{{ i18n.t("admin.users.resetPassword") }}</button>
+          <button type="button" class="menu-item" (click)="toggleActive(user)">
             {{ i18n.t(user.isActive ? "admin.users.deactivate" : "admin.users.reactivate") }}
           </button>
-          <button class="menu-item danger" (click)="deleteUser(user)">{{ i18n.t("admin.users.delete") }}</button>
+          <button type="button" class="menu-item danger" (click)="deleteUser(user)">{{ i18n.t("admin.users.delete") }}</button>
         </div>
       </div>
     </div>
@@ -63,10 +73,27 @@
   <select class="input" multiple [(ngModel)]="form.groupIds">
     <option *ngFor="let group of groups" [value]="group.id">{{ group.name }}</option>
   </select>
+  <label class="checkbox-row">
+    <input type="checkbox" [(ngModel)]="form.isActive" />
+    <span>{{ i18n.t("admin.users.form.loginAccess") }}</span>
+  </label>
+  <div class="feature-box">
+    <div class="feature-title">{{ i18n.t("admin.users.form.featuresTitle") }}</div>
+    <div class="feature-grid">
+      <label class="feature-toggle" [class.enabled]="featureEnabled(key)" *ngFor="let key of featureKeys">
+        <input
+          type="checkbox"
+          [ngModel]="featureEnabled(key)"
+          (ngModelChange)="setFeatureEnabled(key, $event)"
+        />
+        <span>{{ featureLabel(key) }}</span>
+      </label>
+    </div>
+  </div>
   <label *ngIf="formMode === 'create'">{{ i18n.t("admin.users.form.password") }}</label>
   <input *ngIf="formMode === 'create'" class="input" type="password" [(ngModel)]="form.password" />
   <div class="modal-actions">
-    <button class="btn ghost" (click)="closeForm()">{{ i18n.t("common.cancel") }}</button>
-    <button class="btn" [disabled]="!formValid()" (click)="saveForm()">{{ i18n.t("common.save") }}</button>
+    <button type="button" class="btn ghost" (click)="closeForm()">{{ i18n.t("common.cancel") }}</button>
+    <button type="button" class="btn" [disabled]="!formValid()" (click)="saveForm()">{{ i18n.t("common.save") }}</button>
   </div>
 </div>

@@ -43,6 +43,20 @@
         </div>
       </label>
 
+      <label class="field" *ngIf="otpLoginEnabled">
+        <span>{{ i18n.t("auth.field.otpCode") }}</span>
+        <input
+          type="text"
+          formControlName="otpCode"
+          [placeholder]="i18n.t('auth.placeholder.otpCode')"
+          inputmode="numeric"
+          autocomplete="one-time-code"
+          maxlength="6"
+          pattern="[0-9]{6}"
+        />
+        <small class="field-hint">{{ i18n.t("auth.login.otpHint") }}</small>
+      </label>
+
       <button class="btn primary" type="submit" [disabled]="loginLoading">
         {{ loginLoading ? i18n.t("auth.login.loading") : i18n.t("auth.login.submit") }}
       </button>

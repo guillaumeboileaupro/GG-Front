@@ -3,6 +3,21 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
+  --monitoring-icon-bg: linear-gradient(135deg, #3b82f6, #5aa9f2);
+  --monitoring-spark-color: #5aa9f2;
+  --monitoring-progress-color: #5aa9f2;
+}
+
+:host-context(html[data-theme="light"]) .monitoring-page {
+  --monitoring-icon-bg: linear-gradient(135deg, var(--brand-pink), var(--brand-pink-strong));
+  --monitoring-spark-color: var(--brand-pink);
+  --monitoring-progress-color: var(--brand-pink);
+}
+
+:host-context(html[data-theme="dark"]) .monitoring-page {
+  --monitoring-icon-bg: linear-gradient(135deg, #3b82f6, #5aa9f2);
+  --monitoring-spark-color: #5aa9f2;
+  --monitoring-progress-color: #5aa9f2;
 }
 
 .page-header {
@@ -23,8 +38,8 @@
   width: 44px;
   height: 44px;
   border-radius: 14px;
-  background: linear-gradient(135deg, var(--brand-blue), var(--brand-green));
-  color: var(--btn-text);
+  background: var(--monitoring-icon-bg);
+  color: #ffffff;
   display: grid;
   place-items: center;
 }
@@ -300,7 +315,7 @@
 
 .sparkline .series-path {
   fill: none;
-  stroke: var(--accent);
+  stroke: var(--monitoring-spark-color);
   stroke-width: 2.8;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -320,11 +335,11 @@
 }
 
 .sparkline.download .series-path {
-  stroke: var(--accent-blue);
+  stroke: var(--monitoring-spark-color) !important;
 }
 
 .sparkline.upload .series-path {
-  stroke: var(--accent-green);
+  stroke: var(--monitoring-spark-color) !important;
 }
 
 .kv-grid {
@@ -498,7 +513,7 @@
 .progress span {
   display: block;
   height: 100%;
-  background: linear-gradient(90deg, var(--brand-pink), var(--brand-green));
+  background: var(--monitoring-progress-color);
 }
 
 .disk-summary {

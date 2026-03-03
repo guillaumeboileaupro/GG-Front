@@ -6,8 +6,16 @@ import { LayoutService } from "./layout.service";
 import { I18nService } from "../utils/i18n.service";
 import { ApiService, StorageVolumeDto, StorageEntryDto } from "../api/api.service";
 import { AppConfigService } from "../config/app-config.service";
+import { UserFeatureKey } from "../auth/auth.service";
 
-type NavItem = { labelKey: string; path: string; icon?: string; adminOnly?: boolean; queryParams?: Record<string, string> };
+type NavItem = {
+  labelKey: string;
+  path: string;
+  icon?: string;
+  adminOnly?: boolean;
+  queryParams?: Record<string, string>;
+  featureKey?: UserFeatureKey;
+};
 type NavSection = { titleKey: string; items?: NavItem[]; type?: "storage" };
 type StorageType = "nas" | "ftp" | "local";
 type StorageNode = {
@@ -50,13 +58,13 @@ export class SidebarComponent {
     {
       titleKey: "sidebar.section.cloud",
       items: [
-        { labelKey: "sidebar.item.drive", path: "/drive", icon: "folder" },
-        { labelKey: "sidebar.item.trash", path: "/drive", icon: "delete", queryParams: { trash: "1" } },
-        { labelKey: "sidebar.item.files", path: "/files", icon: "folder_open" },
-        { labelKey: "sidebar.item.photos", path: "/photos", icon: "image" },
-        { labelKey: "sidebar.item.media", path: "/media", icon: "perm_media" },
-        { labelKey: "sidebar.item.albums", path: "/albums", icon: "photo_library" },
-        { labelKey: "sidebar.item.shares", path: "/shared", icon: "share" }
+        { labelKey: "sidebar.item.drive", path: "/drive", icon: "folder", featureKey: "drive" },
+        { labelKey: "sidebar.item.trash", path: "/drive", icon: "delete", queryParams: { trash: "1" }, featureKey: "drive" },
+        { labelKey: "sidebar.item.files", path: "/files", icon: "folder_open", featureKey: "files" },
+        { labelKey: "sidebar.item.photos", path: "/photos", icon: "image", featureKey: "photos" },
+        { labelKey: "sidebar.item.media", path: "/media", icon: "perm_media", featureKey: "media" },
+        { labelKey: "sidebar.item.albums", path: "/albums", icon: "photo_library", featureKey: "albums" },
+        { labelKey: "sidebar.item.shares", path: "/shared", icon: "share", featureKey: "shares" }
       ]
     },
     {
@@ -65,16 +73,16 @@ export class SidebarComponent {
     },
     {
       titleKey: "sidebar.section.infrastructure",
-      items: [{ labelKey: "sidebar.item.monitoring", path: "/monitoring", icon: "dns" }]
+      items: [{ labelKey: "sidebar.item.monitoring", path: "/monitoring", icon: "dns", featureKey: "monitoring" }]
     },
     {
       titleKey: "sidebar.section.productivity",
       items: [
-        { labelKey: "sidebar.item.contacts", path: "/contacts", icon: "contacts" },
-        { labelKey: "sidebar.item.calendar", path: "/calendar", icon: "calendar_month" },
-        { labelKey: "sidebar.item.weather", path: "/weather", icon: "partly_cloudy_day" },
-        { labelKey: "sidebar.item.notes", path: "/notes", icon: "sticky_note_2" },
-        { labelKey: "sidebar.item.mail", path: "/mail", icon: "mail" }
+        { labelKey: "sidebar.item.contacts", path: "/contacts", icon: "contacts", featureKey: "contacts" },
+        { labelKey: "sidebar.item.calendar", path: "/calendar", icon: "calendar_month", featureKey: "calendar" },
+        { labelKey: "sidebar.item.weather", path: "/weather", icon: "partly_cloudy_day", featureKey: "weather" },
+        { labelKey: "sidebar.item.notes", path: "/notes", icon: "sticky_note_2", featureKey: "notes" },
+        { labelKey: "sidebar.item.mail", path: "/mail", icon: "mail", featureKey: "mail" }
       ]
     },
     {
@@ -84,8 +92,8 @@ export class SidebarComponent {
         { labelKey: "sidebar.item.settings", path: "/settings", icon: "settings" },
         { labelKey: "sidebar.item.contactPublic", path: "/contact", icon: "alternate_email" },
         { labelKey: "sidebar.item.about", path: "/about", icon: "info" },
-        { labelKey: "sidebar.item.cv", path: "/cv", icon: "person" },
-        { labelKey: "sidebar.item.cvPublic", path: "/public/cv", icon: "public" }
+        { labelKey: "sidebar.item.cv", path: "/cv", icon: "person", featureKey: "cv" },
+        { labelKey: "sidebar.item.cvPublic", path: "/public/cv", icon: "public", featureKey: "cv" }
       ]
     },
     {
@@ -128,8 +136,23 @@ export class SidebarComponent {
   }
 
   shouldShow(item: NavItem) {
-    if (!item.adminOnly) return true;
-    return this.isAdmin();
+    if (item.adminOnly && !this.isAdmin()) return false;
+    if (item.featureKey && !this.auth.hasFeature(item.featureKey)) return false;
+    return true;
+  }
+
+  shouldShowStorageSection(): boolean {
+    return this.auth.hasFeature("storage");
+  }
+
+  shouldShowSection(section: NavSection): boolean {
+    if (section.type === "storage") {
+      return this.shouldShowStorageSection();
+    }
+    if (!section.items?.length) {
+      return true;
+    }
+    return section.items.some((item) => this.shouldShow(item));
   }
 
   toggleStorageRoot(root: StorageNode) {

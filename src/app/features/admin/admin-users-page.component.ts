@@ -1,8 +1,14 @@
 import { CommonModule } from "@angular/common";
-import { Component, OnInit } from "@angular/core";
+import { Component, HostListener, OnInit } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { ApiService, AdminGroupDto, AdminUserDto } from "../../core/api/api.service";
 import { I18nService } from "../../core/utils/i18n.service";
+import { USER_FEATURE_KEYS, UserFeatureKey } from "../../core/auth/auth.service";
+
+const defaultFeatureFlags = USER_FEATURE_KEYS.reduce<Record<UserFeatureKey, boolean>>((acc, key) => {
+  acc[key] = true;
+  return acc;
+}, {} as Record<UserFeatureKey, boolean>);
 
 type UserFormState = {
   id?: string;
@@ -11,6 +17,8 @@ type UserFormState = {
   role: "admin" | "user";
   groupIds: string[];
   password: string;
+  isActive: boolean;
+  featureFlags: Record<UserFeatureKey, boolean>;
 };
 
 @Component({
@@ -21,6 +29,24 @@ type UserFormState = {
   styleUrls: ["./admin-users-page.component.css"]
 })
 export class AdminUsersPageComponent implements OnInit {
+  readonly featureKeys = USER_FEATURE_KEYS;
+  readonly featureLabelKey: Record<UserFeatureKey, string> = {
+    drive: "admin.users.feature.drive",
+    files: "admin.users.feature.files",
+    photos: "admin.users.feature.photos",
+    media: "admin.users.feature.media",
+    albums: "admin.users.feature.albums",
+    shares: "admin.users.feature.shares",
+    storage: "admin.users.feature.storage",
+    calendar: "admin.users.feature.calendar",
+    weather: "admin.users.feature.weather",
+    notes: "admin.users.feature.notes",
+    mail: "admin.users.feature.mail",
+    contacts: "admin.users.feature.contacts",
+    cv: "admin.users.feature.cv",
+    monitoring: "admin.users.feature.monitoring"
+  };
+
   users: AdminUserDto[] = [];
   groups: AdminGroupDto[] = [];
   search = "";
@@ -74,12 +100,40 @@ export class AdminUsersPageComponent implements OnInit {
     return user.groupIds.map((id) => this.groupLabel(id)).join(", ");
   }
 
-  openMenu(id: string) {
+  userFeatureSummary(user: AdminUserDto) {
+    const flags = this.normalizeFeatureFlags(user.featureFlags);
+    const enabled = this.featureKeys.filter((key) => flags[key] === true).length;
+    return this.i18n.t("admin.users.featuresSummary", undefined, { enabled, total: this.featureKeys.length });
+  }
+
+  featureLabel(key: UserFeatureKey): string {
+    return this.i18n.t(this.featureLabelKey[key]);
+  }
+
+  featureEnabled(key: UserFeatureKey): boolean {
+    return this.form.featureFlags[key] === true;
+  }
+
+  setFeatureEnabled(key: UserFeatureKey, enabled: boolean): void {
+    this.form.featureFlags[key] = enabled;
+  }
+
+  openMenu(id: string, event?: MouseEvent) {
+    event?.stopPropagation();
     this.openMenuId = this.openMenuId === id ? "" : id;
   }
 
   closeMenu() {
     this.openMenuId = "";
+  }
+
+  @HostListener("document:click")
+  onDocumentClick(): void {
+    this.closeMenu();
+  }
+
+  trackByUserId(_index: number, user: AdminUserDto): string {
+    return user.id || user.email;
   }
 
   openCreate() {
@@ -96,7 +150,9 @@ export class AdminUsersPageComponent implements OnInit {
       email: user.email,
       role: user.role,
       groupIds: [...(user.groupIds || [])],
-      password: ""
+      password: "",
+      isActive: user.isActive,
+      featureFlags: this.normalizeFeatureFlags(user.featureFlags)
     };
     this.showForm = true;
     this.closeMenu();
@@ -116,7 +172,9 @@ export class AdminUsersPageComponent implements OnInit {
           email: this.form.email,
           role: this.form.role,
           groupIds: this.form.groupIds,
-          password: this.form.password
+          password: this.form.password,
+          isActive: this.form.isActive,
+          featureFlags: { ...this.form.featureFlags }
         })
         .subscribe({
           next: (user) => {
@@ -133,7 +191,9 @@ export class AdminUsersPageComponent implements OnInit {
         name: this.form.name,
         email: this.form.email,
         role: this.form.role,
-        groupIds: this.form.groupIds
+        groupIds: this.form.groupIds,
+        isActive: this.form.isActive,
+        featureFlags: { ...this.form.featureFlags }
       })
       .subscribe({
         next: (user) => {
@@ -187,7 +247,22 @@ export class AdminUsersPageComponent implements OnInit {
       email: "",
       role: "user",
       groupIds: [],
-      password: ""
+      password: "",
+      isActive: true,
+      featureFlags: { ...defaultFeatureFlags }
     };
+  }
+
+  private normalizeFeatureFlags(flags?: AdminUserDto["featureFlags"]): Record<UserFeatureKey, boolean> {
+    const normalized: Record<UserFeatureKey, boolean> = { ...defaultFeatureFlags };
+    if (!flags) {
+      return normalized;
+    }
+    for (const key of this.featureKeys) {
+      if (typeof flags[key] === "boolean") {
+        normalized[key] = flags[key] === true;
+      }
+    }
+    return normalized;
   }
 }

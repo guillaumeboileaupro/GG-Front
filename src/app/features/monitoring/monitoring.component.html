@@ -1,7 +1,7 @@
 <div class="monitoring-page">
   <header class="page-header">
     <div class="title-block">
-      <div class="title-icon">
+      <div class="title-icon" [style.background]="monitoringIconBackground()">
         <span class="material-symbols-rounded">dns</span>
       </div>
       <div>
@@ -90,7 +90,7 @@
           </g>
           <line class="axis-line" [attr.x1]="0" [attr.x2]="chartWidth" [attr.y1]="chartHeight - 1" [attr.y2]="chartHeight - 1"></line>
           <line class="axis-line" [attr.x1]="0" [attr.x2]="0" [attr.y1]="0" [attr.y2]="chartHeight"></line>
-          <path class="series-path" [attr.d]="connectionChart.path"></path>
+          <path class="series-path" [attr.d]="connectionChart.path" [attr.stroke]="monitoringSeriesColor()"></path>
           <g class="tick-labels y">
             <text *ngFor="let tick of connectionChart.yTicks" [attr.x]="6" [attr.y]="tick.y - 4">{{ tick.label }}</text>
           </g>
@@ -157,7 +157,7 @@
             </g>
             <line class="axis-line" [attr.x1]="0" [attr.x2]="chartWidth" [attr.y1]="chartHeight - 1" [attr.y2]="chartHeight - 1"></line>
             <line class="axis-line" [attr.x1]="0" [attr.x2]="0" [attr.y1]="0" [attr.y2]="chartHeight"></line>
-            <path class="series-path" [attr.d]="downloadChart.path"></path>
+            <path class="series-path" [attr.d]="downloadChart.path" [attr.stroke]="monitoringSeriesColor()"></path>
             <g class="tick-labels y">
               <text *ngFor="let tick of downloadChart.yTicks" [attr.x]="6" [attr.y]="tick.y - 4">{{ tick.label }}</text>
             </g>
@@ -195,7 +195,7 @@
             </g>
             <line class="axis-line" [attr.x1]="0" [attr.x2]="chartWidth" [attr.y1]="chartHeight - 1" [attr.y2]="chartHeight - 1"></line>
             <line class="axis-line" [attr.x1]="0" [attr.x2]="0" [attr.y1]="0" [attr.y2]="chartHeight"></line>
-            <path class="series-path" [attr.d]="uploadChart.path"></path>
+            <path class="series-path" [attr.d]="uploadChart.path" [attr.stroke]="monitoringSeriesColor()"></path>
             <g class="tick-labels y">
               <text *ngFor="let tick of uploadChart.yTicks" [attr.x]="6" [attr.y]="tick.y - 4">{{ tick.label }}</text>
             </g>
@@ -269,7 +269,7 @@
           </g>
           <line class="axis-line" [attr.x1]="0" [attr.x2]="chartWidth" [attr.y1]="chartHeight - 1" [attr.y2]="chartHeight - 1"></line>
           <line class="axis-line" [attr.x1]="0" [attr.x2]="0" [attr.y1]="0" [attr.y2]="chartHeight"></line>
-          <path class="series-path" [attr.d]="cpuChart.path"></path>
+          <path class="series-path" [attr.d]="cpuChart.path" [attr.stroke]="monitoringSeriesColor()"></path>
           <g class="tick-labels y">
             <text *ngFor="let tick of cpuChart.yTicks" [attr.x]="6" [attr.y]="tick.y - 4">{{ tick.label }}</text>
           </g>
@@ -393,7 +393,7 @@
           </g>
           <line class="axis-line" [attr.x1]="0" [attr.x2]="chartWidth" [attr.y1]="chartHeight - 1" [attr.y2]="chartHeight - 1"></line>
           <line class="axis-line" [attr.x1]="0" [attr.x2]="0" [attr.y1]="0" [attr.y2]="chartHeight"></line>
-          <path class="series-path" [attr.d]="storageChart.path"></path>
+          <path class="series-path" [attr.d]="storageChart.path" [attr.stroke]="monitoringSeriesColor()"></path>
           <g class="tick-labels y">
             <text *ngFor="let tick of storageChart.yTicks" [attr.x]="6" [attr.y]="tick.y - 4">{{ tick.label }}</text>
           </g>

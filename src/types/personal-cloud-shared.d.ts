@@ -2,6 +2,7 @@ declare module "personal-cloud-shared" {
   export interface LoginRequestDto {
     email: string;
     password: string;
+    otpCode?: string;
   }
 
   export interface RegisterRequestDto {
@@ -31,6 +32,22 @@ declare module "personal-cloud-shared" {
     username?: string;
     bio?: string;
     avatarAssetId?: string;
+    featureFlags?: {
+      drive?: boolean;
+      files?: boolean;
+      photos?: boolean;
+      media?: boolean;
+      albums?: boolean;
+      shares?: boolean;
+      storage?: boolean;
+      calendar?: boolean;
+      weather?: boolean;
+      notes?: boolean;
+      mail?: boolean;
+      contacts?: boolean;
+      cv?: boolean;
+      monitoring?: boolean;
+    };
     lastLoginAt?: string;
     createdAt?: string;
     updatedAt?: string;

@@ -6,6 +6,7 @@ import { AuthService } from "../../core/auth/auth.service";
 import { I18nService } from "../../core/utils/i18n.service";
 import { SettingsService } from "../settings/services/settings.service";
 import { Subscription } from "rxjs";
+import { AppConfigService } from "../../core/config/app-config.service";
 
 @Component({
   selector: "app-login",
@@ -23,11 +24,13 @@ export class LoginComponent implements OnDestroy {
   showLoginPassword = false;
   currentLang = "fr";
   currentTheme = this.settings.snapshot.theme;
+  otpLoginEnabled = false;
   private langSub?: Subscription;
 
   form = this.fb.nonNullable.group({
     email: ["", [Validators.required, Validators.email]],
-    password: ["", Validators.required]
+    password: ["", Validators.required],
+    otpCode: ["", Validators.pattern(/^\d{6}$/)]
   });
 
   registerForm = this.fb.nonNullable.group({
@@ -45,9 +48,11 @@ export class LoginComponent implements OnDestroy {
     private auth: AuthService,
     private router: Router,
     public i18n: I18nService,
-    private settings: SettingsService
+    private settings: SettingsService,
+    private appConfig: AppConfigService
   ) {
     this.currentLang = this.settings.snapshot.advanced.language === "en" ? "en" : "fr";
+    this.otpLoginEnabled = this.appConfig.loginOtpEnabled;
     this.langSub = this.settings.state$.subscribe((state) => {
       this.currentLang = state.advanced.language === "en" ? "en" : "fr";
       this.currentTheme = state.theme;
@@ -93,15 +98,26 @@ export class LoginComponent implements OnDestroy {
     }
 
     this.loginLoading = true;
+    const raw = this.form.getRawValue();
+    const payload: { email: string; password: string; otpCode?: string } = {
+      email: raw.email,
+      password: raw.password
+    };
+    if (this.otpLoginEnabled) {
+      const otpCode = raw.otpCode.trim();
+      if (otpCode) {
+        payload.otpCode = otpCode;
+      }
+    }
 
-    this.auth.login(this.form.getRawValue()).subscribe({
+    this.auth.login(payload).subscribe({
       next: () => {
         this.loginLoading = false;
         this.router.navigateByUrl("/dashboard");
       },
-      error: (err) => {
+      error: (err: unknown) => {
         this.loginLoading = false;
-        this.loginError = err?.message || this.i18n.t("auth.error.invalidCredentials");
+        this.loginError = this.resolveLoginError(err);
       }
     });
   }
@@ -111,40 +127,62 @@ export class LoginComponent implements OnDestroy {
   }
 
   submitRegister() {
-  this.registerError = null;
+    this.registerError = null;
 
-  if (this.registerForm.invalid) {
-    this.registerForm.markAllAsTouched();
-    this.registerError = this.i18n.t("auth.error.registerFields");
-    return;
-  }
-
-  const v = this.registerForm.getRawValue();
-
-  if (v.password !== v.confirmPassword) {
-    this.registerError = this.i18n.t("auth.error.passwordMismatch");
-    return;
-  }
-
-  this.registerLoading = true;
-
-  this.auth.register({
-    email: v.email,
-    password: v.password,
-    displayName: v.displayName,
-    //firstName: v.firstName || undefined,
-    //lastName: v.lastName || undefined,
-    //phone: v.phone || undefined
-  }).subscribe({
-    next: () => {
-      this.registerLoading = false;
-      this.router.navigateByUrl("/login");
-    },
-    error: (err) => {
-      this.registerLoading = false;
-      this.registerError = err?.error?.message ?? this.i18n.t("auth.error.registerFailed");
+    if (this.registerForm.invalid) {
+      this.registerForm.markAllAsTouched();
+      this.registerError = this.i18n.t("auth.error.registerFields");
+      return;
     }
-  });
-}
+
+    const v = this.registerForm.getRawValue();
+
+    if (v.password !== v.confirmPassword) {
+      this.registerError = this.i18n.t("auth.error.passwordMismatch");
+      return;
+    }
+
+    this.registerLoading = true;
+
+    this.auth.register({
+      email: v.email,
+      password: v.password,
+      displayName: v.displayName,
+      //firstName: v.firstName || undefined,
+      //lastName: v.lastName || undefined,
+      //phone: v.phone || undefined
+    }).subscribe({
+      next: () => {
+        this.registerLoading = false;
+        this.router.navigateByUrl("/login");
+      },
+      error: (err) => {
+        this.registerLoading = false;
+        this.registerError = err?.error?.message ?? this.i18n.t("auth.error.registerFailed");
+      }
+    });
+  }
+
+  private resolveLoginError(err: unknown): string {
+    const rawMessage = (err as { message?: string } | null)?.message || "";
+    const message = rawMessage.toLowerCase();
+
+    if (message.includes("mfa code required")) {
+      return this.i18n.t("auth.error.mfaRequired");
+    }
+    if (message.includes("invalid mfa code")) {
+      return this.i18n.t("auth.error.mfaInvalid");
+    }
+    if (message.includes("admin mfa required")) {
+      return this.i18n.t("auth.error.adminMfaRequired");
+    }
+    if (message.includes("account pending admin approval")) {
+      return this.i18n.t("auth.error.pendingApproval");
+    }
+    if (message.includes("account disabled")) {
+      return this.i18n.t("auth.error.accountDisabled");
+    }
+    return rawMessage || this.i18n.t("auth.error.invalidCredentials");
+  }
 
 }

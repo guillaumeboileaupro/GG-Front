@@ -4,6 +4,44 @@ import { ApiService } from "../api/api.service";
 import { TokenStorageService } from "./token-storage.service";
 import { AuthSessionDto, AuthTokenDto, LoginRequestDto, MeDto, RegisterRequestDto, UserDto } from "personal-cloud-shared";
 
+export const USER_FEATURE_KEYS = [
+  "drive",
+  "files",
+  "photos",
+  "media",
+  "albums",
+  "shares",
+  "storage",
+  "calendar",
+  "weather",
+  "notes",
+  "mail",
+  "contacts",
+  "cv",
+  "monitoring"
+] as const;
+
+export type UserFeatureKey = (typeof USER_FEATURE_KEYS)[number];
+
+type UserFeatureFlags = Partial<Record<UserFeatureKey, boolean>>;
+
+const DEFAULT_USER_FEATURE_FLAGS: Record<UserFeatureKey, boolean> = {
+  drive: true,
+  files: true,
+  photos: true,
+  media: true,
+  albums: true,
+  shares: true,
+  storage: true,
+  calendar: true,
+  weather: true,
+  notes: true,
+  mail: true,
+  contacts: true,
+  cv: true,
+  monitoring: true
+};
+
 @Injectable({ providedIn: "root" })
 export class AuthService {
   private userSignal = signal<UserDto | null>(null);
@@ -104,6 +142,18 @@ export class AuthService {
     const roles = ((u as unknown as { roles?: string[] })?.roles || []).map((r) => r.toLowerCase());
     const role = (u?.role || "").toLowerCase();
     return roles.includes("admin") || role.includes("admin");
+  }
+
+  hasFeature(feature: UserFeatureKey): boolean {
+    const user = this.userSignal() as (UserDto & { featureFlags?: UserFeatureFlags }) | null;
+    if (!user) {
+      return false;
+    }
+    const value = user.featureFlags?.[feature];
+    if (typeof value === "boolean") {
+      return value;
+    }
+    return DEFAULT_USER_FEATURE_FLAGS[feature] === true;
   }
 
   private persistSession(session: AuthSessionDto) {

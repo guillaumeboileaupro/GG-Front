@@ -12,7 +12,7 @@
       <ng-template #homeDot><span class="icon">•</span></ng-template>
       <span class="label">{{ i18n.t(homeItem.labelKey) }}</span>
     </a>
-    <div class="section" *ngFor="let section of sections">
+    <div class="section" *ngFor="let section of sections" [class.hidden]="!shouldShowSection(section)">
       <div class="section-title">{{ i18n.t(section.titleKey) }}</div>
       <div class="section-items" *ngIf="section.items?.length">
         <a
@@ -30,7 +30,7 @@
         </a>
       </div>
 
-      <div class="section-items storage-tree" *ngIf="section.type === 'storage'">
+      <div class="section-items storage-tree" *ngIf="section.type === 'storage' && shouldShowStorageSection()">
         <div class="storage-status" *ngIf="storageLoading && !storageVolumes.length">{{ i18n.t("common.loading") }}</div>
         <div class="storage-status error" *ngIf="storageError">{{ storageError }}</div>
 
