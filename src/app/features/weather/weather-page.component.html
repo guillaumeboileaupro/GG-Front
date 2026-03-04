@@ -199,8 +199,20 @@
             <header>
               <h5>{{ i18n.t("weatherPage.chart.temperature") }}</h5>
               <p>{{ temperatureMin | number: "1.0-1" }}° → {{ temperatureMax | number: "1.0-1" }}°</p>
+              <small class="chart-live" *ngIf="referenceTempC !== null && referenceFeelslikeC !== null">
+                {{ i18n.t("weatherPage.table.hour") }} {{ referenceHourLabel }} ·
+                {{ i18n.t("weatherPage.table.temp") }} {{ referenceTempC | number: "1.0-1" }}°C ·
+                {{ i18n.t("weatherPage.table.feels") }} {{ referenceFeelslikeC | number: "1.0-1" }}°C
+              </small>
             </header>
-            <svg class="chart-svg" [attr.viewBox]="'0 0 ' + chartWidth + ' ' + chartHeight" role="img" aria-label="Temperature chart">
+            <svg
+              class="chart-svg"
+              [attr.viewBox]="'0 0 ' + chartWidth + ' ' + chartHeight"
+              role="img"
+              aria-label="Temperature chart"
+              (mousemove)="onChartMouseMove($event, day)"
+              (mouseleave)="onChartMouseLeave(day)"
+            >
               <g class="grid">
                 <line
                   *ngFor="let tick of temperatureAxis.yTicks"
@@ -222,6 +234,9 @@
               <g class="now-marker" *ngIf="nowMarkerX !== null">
                 <line [attr.x1]="nowMarkerX" [attr.x2]="nowMarkerX" [attr.y1]="chartAxisTop" [attr.y2]="chartAxisBottom"></line>
                 <text [attr.x]="nowMarkerX + 4" [attr.y]="chartAxisTop + 10">{{ i18n.t("weatherPage.chart.now") }}</text>
+              </g>
+              <g class="hover-marker" *ngIf="hoverMarkerX !== null">
+                <line [attr.x1]="hoverMarkerX" [attr.x2]="hoverMarkerX" [attr.y1]="chartAxisTop" [attr.y2]="chartAxisBottom"></line>
               </g>
               <polyline class="line temp" [attr.points]="temperaturePath"></polyline>
               <polyline class="line feels" [attr.points]="feelslikePath"></polyline>
@@ -248,8 +263,19 @@
             <header>
               <h5>{{ i18n.t("weatherPage.chart.precip") }}</h5>
               <p>{{ i18n.t("weatherPage.chart.max") }} {{ precipMax | number: "1.0-1" }} mm</p>
+              <small class="chart-live" *ngIf="referencePrecipMm !== null">
+                {{ i18n.t("weatherPage.table.hour") }} {{ referenceHourLabel }} ·
+                {{ i18n.t("weatherPage.table.precip") }} {{ referencePrecipMm | number: "1.0-1" }} mm
+              </small>
             </header>
-            <svg class="chart-svg" [attr.viewBox]="'0 0 ' + chartWidth + ' ' + chartHeight" role="img" aria-label="Precipitation chart">
+            <svg
+              class="chart-svg"
+              [attr.viewBox]="'0 0 ' + chartWidth + ' ' + chartHeight"
+              role="img"
+              aria-label="Precipitation chart"
+              (mousemove)="onChartMouseMove($event, day)"
+              (mouseleave)="onChartMouseLeave(day)"
+            >
               <g class="grid">
                 <line
                   *ngFor="let tick of precipitationAxis.yTicks"
@@ -271,6 +297,9 @@
               <g class="now-marker" *ngIf="nowMarkerX !== null">
                 <line [attr.x1]="nowMarkerX" [attr.x2]="nowMarkerX" [attr.y1]="chartAxisTop" [attr.y2]="chartAxisBottom"></line>
                 <text [attr.x]="nowMarkerX + 4" [attr.y]="chartAxisTop + 10">{{ i18n.t("weatherPage.chart.now") }}</text>
+              </g>
+              <g class="hover-marker" *ngIf="hoverMarkerX !== null">
+                <line [attr.x1]="hoverMarkerX" [attr.x2]="hoverMarkerX" [attr.y1]="chartAxisTop" [attr.y2]="chartAxisBottom"></line>
               </g>
               <rect
                 class="bar"
@@ -305,6 +334,12 @@
               <div class="wind-chart-title">
                 <h5>{{ i18n.t("weatherPage.chart.wind") }}</h5>
                 <p>{{ i18n.t("weatherPage.chart.max") }} {{ windMax | number: "1.0-1" }} km/h</p>
+                <small class="chart-live" *ngIf="referenceWindKph !== null && referenceGustKph !== null">
+                  {{ i18n.t("weatherPage.table.hour") }} {{ referenceHourLabel }} ·
+                  {{ i18n.t("weatherPage.table.wind") }} {{ referenceWindKph | number: "1.0-1" }} km/h ·
+                  {{ i18n.t("weatherPage.detail.windPeak") }} {{ referenceGustKph | number: "1.0-1" }} km/h ·
+                  {{ i18n.t("weatherPage.chart.direction") }} {{ referenceWindDir }}
+                </small>
                 <small>{{ i18n.t("weatherPage.chart.windCompassHelp") }}</small>
               </div>
               <div class="wind-compass" [attr.aria-label]="i18n.t('weatherPage.chart.windCompassAria', { direction: windCompassLabel })">
@@ -321,7 +356,14 @@
                 </div>
               </div>
             </header>
-            <svg class="chart-svg" [attr.viewBox]="'0 0 ' + chartWidth + ' ' + chartHeight" role="img" aria-label="Wind chart">
+            <svg
+              class="chart-svg"
+              [attr.viewBox]="'0 0 ' + chartWidth + ' ' + chartHeight"
+              role="img"
+              aria-label="Wind chart"
+              (mousemove)="onChartMouseMove($event, day)"
+              (mouseleave)="onChartMouseLeave(day)"
+            >
               <g class="grid">
                 <line
                   *ngFor="let tick of windAxis.yTicks"
@@ -343,6 +385,9 @@
               <g class="now-marker" *ngIf="nowMarkerX !== null">
                 <line [attr.x1]="nowMarkerX" [attr.x2]="nowMarkerX" [attr.y1]="chartAxisTop" [attr.y2]="chartAxisBottom"></line>
                 <text [attr.x]="nowMarkerX + 4" [attr.y]="chartAxisTop + 10">{{ i18n.t("weatherPage.chart.now") }}</text>
+              </g>
+              <g class="hover-marker" *ngIf="hoverMarkerX !== null">
+                <line [attr.x1]="hoverMarkerX" [attr.x2]="hoverMarkerX" [attr.y1]="chartAxisTop" [attr.y2]="chartAxisBottom"></line>
               </g>
               <polyline class="line wind" [attr.points]="windPath"></polyline>
               <polyline class="line gust" [attr.points]="gustPath"></polyline>

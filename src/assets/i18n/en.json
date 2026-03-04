@@ -654,6 +654,7 @@
   "weatherPage.chart.precip": "Hourly precipitation",
   "weatherPage.chart.wind": "Hourly wind",
   "weatherPage.chart.windFrom": "Wind from",
+  "weatherPage.chart.direction": "Direction",
   "weatherPage.chart.windCompassHelp": "The arrow shows where the wind comes from.",
   "weatherPage.chart.windCompassAria": "Wind compass, dominant direction: {{direction}}",
   "weatherPage.chart.now": "Now",

@@ -92,7 +92,15 @@ export class WeatherPageComponent {
   windDirectionMarkers: WindVectorMarker[] = [];
   windCompassAngle = 0;
   windCompassLabel = "-";
+  referenceHourLabel = "--:--";
+  referenceTempC: number | null = null;
+  referenceFeelslikeC: number | null = null;
+  referencePrecipMm: number | null = null;
+  referenceWindKph: number | null = null;
+  referenceGustKph: number | null = null;
+  referenceWindDir = "-";
   nowMarkerX: number | null = null;
+  hoverMarkerX: number | null = null;
 
   temperatureMin = 0;
   temperatureMax = 0;
@@ -214,6 +222,22 @@ export class WeatherPageComponent {
     if (index >= 0) {
       this.selectDayByIndex(index);
     }
+  }
+
+  onChartMouseMove(event: MouseEvent, day: WeatherForecastDayDto) {
+    const hours = day.hours || [];
+    if (!hours.length) return;
+    const index = this.resolveHoverIndex(event, hours.length);
+    if (index === null) return;
+    const hour = hours[index];
+    if (!hour) return;
+    this.hoverMarkerX = this.xAt(index, hours.length);
+    this.setReferenceFromHour(hour);
+  }
+
+  onChartMouseLeave(day: WeatherForecastDayDto) {
+    this.hoverMarkerX = null;
+    this.updateReferenceValues(day, day.hours || []);
   }
 
   onForecastKeydown(event: KeyboardEvent) {
@@ -408,7 +432,47 @@ export class WeatherPageComponent {
     this.windAxis = this.buildAxis(0, windMax, "km/h", xTicks);
     this.windDirectionMarkers = this.buildWindDirectionMarkers(hours);
     this.updateWindCompass(hours);
+    this.updateReferenceValues(day, hours);
+    this.hoverMarkerX = null;
     this.nowMarkerX = this.buildNowMarkerX(day, hours);
+  }
+
+  private updateReferenceValues(day: WeatherForecastDayDto, hours: WeatherHourDto[]) {
+    const reference = this.selectReferenceHour(day, hours);
+    if (!reference) {
+      this.referenceHourLabel = "--:--";
+      this.referenceTempC = null;
+      this.referenceFeelslikeC = null;
+      this.referencePrecipMm = null;
+      this.referenceWindKph = null;
+      this.referenceGustKph = null;
+      this.referenceWindDir = "-";
+      return;
+    }
+    this.setReferenceFromHour(reference);
+  }
+
+  private selectReferenceHour(day: WeatherForecastDayDto, hours: WeatherHourDto[]): WeatherHourDto | null {
+    if (!hours.length) return null;
+
+    const now = this.weather?.location?.tz ? this.getCurrentTimeInTimezone(this.weather.location.tz) : null;
+    if (now && now.date === day.date) {
+      const target = now.hour + now.minute / 60;
+      let selected = hours[0];
+      let bestDelta = Number.POSITIVE_INFINITY;
+      for (const hour of hours) {
+        const hourValue = Number.isFinite(hour.hour) ? hour.hour : this.extractHourFromTime(hour.time);
+        const delta = Math.abs(hourValue - target);
+        if (delta < bestDelta) {
+          bestDelta = delta;
+          selected = hour;
+        }
+      }
+      return selected;
+    }
+
+    const fallbackIndex = Math.min(hours.length - 1, 12);
+    return hours[fallbackIndex];
   }
 
   private buildWindDirectionMarkers(hours: WeatherHourDto[]): WindVectorMarker[] {
@@ -689,6 +753,30 @@ export class WeatherPageComponent {
     return this.chartPaddingTop + areaHeight - ratio * areaHeight;
   }
 
+  private setReferenceFromHour(hour: WeatherHourDto) {
+    this.referenceHourLabel = this.formatHour(hour.time);
+    this.referenceTempC = hour.tempC;
+    this.referenceFeelslikeC = hour.feelslikeC;
+    this.referencePrecipMm = hour.precipMm;
+    this.referenceWindKph = hour.windKph;
+    this.referenceGustKph = hour.gustKph;
+    this.referenceWindDir = this.localizeDirection(hour.windDir || "-");
+  }
+
+  private resolveHoverIndex(event: MouseEvent, total: number): number | null {
+    if (total <= 0) return null;
+    const target = event.currentTarget as SVGElement | null;
+    if (!target) return null;
+    const rect = target.getBoundingClientRect();
+    if (!rect.width) return null;
+
+    const relativeX = ((event.clientX - rect.left) / rect.width) * this.chartWidth;
+    const axisWidth = this.chartWidth - this.chartPaddingLeft - this.chartPaddingRight;
+    const ratio = Math.min(1, Math.max(0, (relativeX - this.chartPaddingLeft) / axisWidth));
+    if (total === 1) return 0;
+    return Math.round(ratio * (total - 1));
+  }
+
   private resetCharts() {
     this.temperaturePath = "";
     this.feelslikePath = "";
@@ -702,7 +790,15 @@ export class WeatherPageComponent {
     this.windDirectionMarkers = [];
     this.windCompassAngle = 0;
     this.windCompassLabel = "-";
+    this.referenceHourLabel = "--:--";
+    this.referenceTempC = null;
+    this.referenceFeelslikeC = null;
+    this.referencePrecipMm = null;
+    this.referenceWindKph = null;
+    this.referenceGustKph = null;
+    this.referenceWindDir = "-";
     this.nowMarkerX = null;
+    this.hoverMarkerX = null;
     this.temperatureMin = 0;
     this.temperatureMax = 0;
     this.windMax = 0;
