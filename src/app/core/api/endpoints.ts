@@ -199,6 +199,8 @@ export const endpoints = {
     disks: "/monitoring/disks",
     network: "/monitoring/network",
     health: "/monitoring/health",
+    processes: "/monitoring/processes",
+    filesystems: "/monitoring/filesystems",
     port: (id: string) => `/monitoring/ports/${id}`
   },
   weather: {

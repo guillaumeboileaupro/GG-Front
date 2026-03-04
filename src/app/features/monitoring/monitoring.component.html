@@ -47,6 +47,104 @@
     </label>
   </div>
 
+  <div class="view-tabs-row">
+    <nav class="view-tabs" aria-label="Monitoring views">
+      <button class="btn ghost view-tab" [class.active]="activeView === 'resources'" type="button" (click)="setView('resources')">
+        {{ i18n.t("monitoring.views.resources") }}
+      </button>
+      <button class="btn ghost view-tab" [class.active]="activeView === 'processes'" type="button" (click)="setView('processes')">
+        {{ i18n.t("monitoring.views.processes") }}
+      </button>
+      <button class="btn ghost view-tab" [class.active]="activeView === 'filesystems'" type="button" (click)="setView('filesystems')">
+        {{ i18n.t("monitoring.views.filesystems") }}
+      </button>
+    </nav>
+    <button class="btn ghost settings-btn" type="button" [class.active]="settingsOpen" (click)="toggleSettings()">
+      <span class="material-symbols-rounded">tune</span>
+      <span>{{ i18n.t("monitoring.settings.title") }}</span>
+    </button>
+  </div>
+
+  <section class="card settings-panel" *ngIf="settingsOpen">
+    <div class="settings-group">
+      <div class="settings-title">{{ i18n.t("monitoring.settings.behavior") }}</div>
+      <div class="settings-row">
+        <span>{{ i18n.t("monitoring.settings.refreshSeconds") }}</span>
+        <div class="settings-stepper">
+          <button class="btn ghost" type="button" (click)="decreaseRefreshSeconds()">−</button>
+          <input type="number" min="0.1" max="10" step="0.1" [ngModel]="currentRefreshSeconds()" (ngModelChange)="onRefreshSecondsChange($event)" />
+          <button class="btn ghost" type="button" (click)="increaseRefreshSeconds()">+</button>
+        </div>
+      </div>
+
+      <div class="settings-row" *ngIf="activeView === 'resources'">
+        <span>{{ i18n.t("monitoring.settings.graphPoints") }}</span>
+        <div class="settings-range">
+          <input type="range" min="30" max="200" [ngModel]="preferences.graphPoints" (ngModelChange)="onGraphPointsChange($event)" />
+          <strong>{{ preferences.graphPoints }}</strong>
+        </div>
+      </div>
+      <label class="settings-row toggle" *ngIf="activeView === 'resources'">
+        <span>{{ i18n.t("monitoring.settings.smoothCharts") }}</span>
+        <input type="checkbox" [ngModel]="preferences.smoothCharts" (ngModelChange)="onSmoothChartsChange($event)" />
+      </label>
+      <label class="settings-row toggle" *ngIf="activeView === 'resources'">
+        <span>{{ i18n.t("monitoring.settings.compactCpu") }}</span>
+        <input type="checkbox" [ngModel]="preferences.compactCpuChart" (ngModelChange)="onCompactCpuChartChange($event)" />
+      </label>
+      <label class="settings-row toggle" *ngIf="activeView === 'resources'">
+        <span>{{ i18n.t("monitoring.settings.memoryIec") }}</span>
+        <input type="checkbox" [ngModel]="preferences.memoryIecUnits" (ngModelChange)="onMemoryUnitToggle($event)" />
+      </label>
+      <label class="settings-row toggle" *ngIf="activeView === 'resources'">
+        <span>{{ i18n.t("monitoring.settings.networkBits") }}</span>
+        <input type="checkbox" [ngModel]="preferences.networkSpeedInBits" (ngModelChange)="onNetworkSpeedUnitToggle($event)" />
+      </label>
+      <label class="settings-row toggle" *ngIf="activeView === 'resources'">
+        <span>{{ i18n.t("monitoring.settings.networkTotalsBits") }}</span>
+        <input type="checkbox" [ngModel]="preferences.networkTotalsInBits" (ngModelChange)="onNetworkTotalUnitToggle($event)" />
+      </label>
+
+      <label class="settings-row toggle" *ngIf="activeView === 'processes'">
+        <span>{{ i18n.t("monitoring.settings.warnBeforeKill") }}</span>
+        <input type="checkbox" [ngModel]="preferences.warnBeforeKill" (ngModelChange)="onWarnBeforeKillChange($event)" />
+      </label>
+      <label class="settings-row toggle" *ngIf="activeView === 'processes'">
+        <span>{{ i18n.t("monitoring.settings.divideCpuByCores") }}</span>
+        <input type="checkbox" [ngModel]="preferences.divideCpuByCores" (ngModelChange)="onDivideCpuByCoresChange($event)" />
+      </label>
+
+      <label class="settings-row toggle" *ngIf="activeView === 'filesystems'">
+        <span>{{ i18n.t("monitoring.settings.showAllFilesystems") }}</span>
+        <input type="checkbox" [ngModel]="preferences.showAllFilesystems" (ngModelChange)="onShowAllFilesystemsChange($event)" />
+      </label>
+    </div>
+
+    <div class="settings-group" *ngIf="activeView === 'processes' || activeView === 'filesystems'">
+      <div class="settings-title">{{ i18n.t("monitoring.settings.fields") }}</div>
+      <div class="settings-columns" *ngIf="activeView === 'processes'">
+        <label class="check-row" *ngFor="let col of processColumnOptions">
+          <input
+            type="checkbox"
+            [ngModel]="preferences.processColumns[col.key]"
+            (ngModelChange)="onProcessColumnToggle(col.key, $event)"
+          />
+          <span>{{ i18n.t(col.label) }}</span>
+        </label>
+      </div>
+      <div class="settings-columns" *ngIf="activeView === 'filesystems'">
+        <label class="check-row" *ngFor="let col of filesystemColumnOptions">
+          <input
+            type="checkbox"
+            [ngModel]="preferences.filesystemColumns[col.key]"
+            (ngModelChange)="onFilesystemColumnToggle(col.key, $event)"
+          />
+          <span>{{ i18n.t(col.label) }}</span>
+        </label>
+      </div>
+    </div>
+  </section>
+
   <div class="monitoring-status" *ngIf="loading">{{ i18n.t("common.loading") }}</div>
   <div class="monitoring-status error" *ngIf="error">{{ error }}</div>
   <div class="debug-panel" *ngIf="debugOpen && lastSummary">
@@ -64,7 +162,7 @@
     </div>
   </div>
 
-  <section class="monitoring-grid">
+  <section class="monitoring-grid" *ngIf="activeView === 'resources'">
     <article class="card connection-card">
       <div class="card-header">
         <div>
@@ -224,11 +322,11 @@
         </div>
         <div class="kv">
           <span>{{ i18n.t("monitoring.network.totalSpeed") }}</span>
-          <strong>{{ formatMbps(totalSpeed()) }}</strong>
+          <strong>{{ formatNetworkTotalSpeed(totalSpeed()) }}</strong>
         </div>
         <div class="kv">
           <span>{{ i18n.t("monitoring.network.avgSpeed") }}</span>
-          <strong>{{ formatMbps(averageTotalSpeed()) }}</strong>
+          <strong>{{ formatNetworkTotalSpeed(averageTotalSpeed()) }}</strong>
         </div>
       </div>
     </article>
@@ -259,6 +357,7 @@
         </div>
         <svg
           class="sparkline"
+          [class.compact]="preferences.compactCpuChart"
           [attr.viewBox]="'0 0 ' + chartWidth + ' ' + chartHeight"
           preserveAspectRatio="none"
           aria-hidden="true"
@@ -521,5 +620,99 @@
         </div>
       </div>
     </article>
+  </section>
+
+  <section class="card view-card" *ngIf="activeView === 'processes'">
+    <div class="card-header">
+      <div>
+        <div class="card-title">{{ i18n.t("monitoring.processes.title") }}</div>
+        <div class="card-subtitle">{{ i18n.t("monitoring.processes.subtitle") }}</div>
+      </div>
+      <div class="process-meta">
+        <span>{{ i18n.t("monitoring.processes.total") }}</span>
+        <strong>{{ processTotal }}</strong>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="monitor-table process-table">
+        <thead>
+          <tr>
+            <th *ngIf="preferences.processColumns.command">{{ i18n.t("monitoring.processes.columns.command") }}</th>
+            <th *ngIf="preferences.processColumns.user">{{ i18n.t("monitoring.processes.columns.user") }}</th>
+            <th *ngIf="preferences.processColumns.pid">{{ i18n.t("monitoring.processes.columns.pid") }}</th>
+            <th *ngIf="preferences.processColumns.cpu">{{ i18n.t("monitoring.processes.columns.cpu") }}</th>
+            <th *ngIf="preferences.processColumns.mem">{{ i18n.t("monitoring.processes.columns.mem") }}</th>
+            <th *ngIf="preferences.processColumns.rss">{{ i18n.t("monitoring.processes.columns.rss") }}</th>
+            <th *ngIf="preferences.processColumns.vsz">{{ i18n.t("monitoring.processes.columns.vsz") }}</th>
+            <th *ngIf="preferences.processColumns.elapsed">{{ i18n.t("monitoring.processes.columns.uptime") }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let item of processes">
+            <td *ngIf="preferences.processColumns.command" class="command-cell" [title]="item.command">{{ item.command }}</td>
+            <td *ngIf="preferences.processColumns.user">{{ item.user }}</td>
+            <td *ngIf="preferences.processColumns.pid">{{ item.pid }}</td>
+            <td *ngIf="preferences.processColumns.cpu">{{ formatProcessCpuPercent(item.cpuPercent) }}</td>
+            <td *ngIf="preferences.processColumns.mem">{{ formatProcessPercent(item.memPercent) }}</td>
+            <td *ngIf="preferences.processColumns.rss">{{ formatProcessMemory(item.rssMb) }}</td>
+            <td *ngIf="preferences.processColumns.vsz">{{ formatProcessMemory(item.vszMb) }}</td>
+            <td *ngIf="preferences.processColumns.elapsed">{{ formatProcessElapsed(item.elapsedSec) }}</td>
+          </tr>
+          <tr *ngIf="!processes.length">
+            <td class="empty-cell" [attr.colspan]="processVisibleColumnsCount()">{{ i18n.t("monitoring.processes.empty") }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card view-card" *ngIf="activeView === 'filesystems'">
+    <div class="card-header">
+      <div>
+        <div class="card-title">{{ i18n.t("monitoring.filesystems.title") }}</div>
+        <div class="card-subtitle">{{ i18n.t("monitoring.filesystems.subtitle") }}</div>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="monitor-table filesystems-table">
+        <thead>
+          <tr>
+            <th *ngIf="preferences.filesystemColumns.mount">{{ i18n.t("monitoring.filesystems.columns.mount") }}</th>
+            <th *ngIf="preferences.filesystemColumns.device">{{ i18n.t("monitoring.filesystems.columns.device") }}</th>
+            <th *ngIf="preferences.filesystemColumns.type">{{ i18n.t("monitoring.filesystems.columns.type") }}</th>
+            <th *ngIf="preferences.filesystemColumns.total">{{ i18n.t("monitoring.filesystems.columns.total") }}</th>
+            <th *ngIf="preferences.filesystemColumns.used">{{ i18n.t("monitoring.filesystems.columns.used") }}</th>
+            <th *ngIf="preferences.filesystemColumns.free">{{ i18n.t("monitoring.filesystems.columns.free") }}</th>
+            <th *ngIf="preferences.filesystemColumns.usage">{{ i18n.t("monitoring.filesystems.columns.usage") }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let item of visibleFilesystems()">
+            <td *ngIf="preferences.filesystemColumns.mount" class="mount-cell">
+              <strong>{{ item.mount }}</strong>
+              <span class="scope" *ngIf="isSpecialMount(item.mount)">
+                {{ i18n.t("monitoring.filesystems.tracked") }}
+              </span>
+            </td>
+            <td *ngIf="preferences.filesystemColumns.device" class="mono">{{ item.device }}</td>
+            <td *ngIf="preferences.filesystemColumns.type">{{ item.fsType }}</td>
+            <td *ngIf="preferences.filesystemColumns.total">{{ formatSize(item.totalGb) }}</td>
+            <td *ngIf="preferences.filesystemColumns.used">{{ formatSize(item.usedGb) }}</td>
+            <td *ngIf="preferences.filesystemColumns.free">{{ formatSize(item.freeGb) }}</td>
+            <td *ngIf="preferences.filesystemColumns.usage">
+              <div class="usage-cell">
+                <strong>{{ item.usedPercent }}%</strong>
+                <div class="mini-progress">
+                  <span [style.width.%]="item.usedPercent"></span>
+                </div>
+              </div>
+            </td>
+          </tr>
+          <tr *ngIf="!visibleFilesystems().length">
+            <td class="empty-cell" [attr.colspan]="filesystemVisibleColumnsCount()">{{ i18n.t("monitoring.filesystems.empty") }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
   </section>
 </div>

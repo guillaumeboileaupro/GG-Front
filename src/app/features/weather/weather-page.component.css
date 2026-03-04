@@ -1,22 +1,7 @@
 .weather-page {
-  --wp-surface: color-mix(in srgb, var(--surface), white 2%);
-  --wp-surface-strong: color-mix(in srgb, var(--surface-2), var(--accent) 5%);
-  --wp-border: color-mix(in srgb, var(--border), var(--accent) 12%);
-  --wp-text: var(--text);
-  --wp-muted: var(--muted);
-  --wp-accent: var(--accent);
-  --wp-accent-soft: color-mix(in srgb, var(--accent), transparent 82%);
-  --wp-radius: 14px;
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 14px;
-}
-
-.card {
-  border: 1px solid var(--wp-border);
-  background: var(--wp-surface);
-  border-radius: var(--wp-radius);
-  padding: 16px;
-  box-shadow: var(--shadow-sm);
 }
 
 .weather-header h2 {
@@ -26,48 +11,51 @@
 
 .weather-header p {
   margin: 6px 0 0;
-  color: var(--wp-muted);
+  color: var(--muted);
 }
 
 .controls {
   display: grid;
-  gap: 12px;
-  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
-  align-items: end;
+  gap: 10px 12px;
+  grid-template-columns: minmax(220px, 1.4fr) minmax(130px, 0.8fr);
+  align-items: start;
 }
 
-label {
+.field {
   display: grid;
   gap: 6px;
 }
 
-label span {
+.field span {
   font-size: 12px;
-  color: var(--wp-muted);
+  color: var(--muted);
   font-weight: 600;
 }
 
-input {
+.field input {
   height: 42px;
-  border-radius: 10px;
-  border: 1px solid var(--input-border);
-  background: var(--input-bg);
-  color: var(--input-text);
   padding: 0 12px;
 }
 
-input:focus-visible,
-.btn:focus-visible,
-.forecast-day:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--wp-accent), white 18%);
-  outline-offset: 2px;
-}
-
 .actions {
+  grid-column: 1 / -1;
   display: flex;
-  gap: 8px;
+  gap: 8px 10px;
   align-items: center;
   flex-wrap: wrap;
+}
+
+.actions .btn,
+.actions .btn-ghost {
+  min-height: 40px;
+  white-space: nowrap;
+}
+
+.controls-status {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
 }
 
 .history {
@@ -96,30 +84,53 @@ input:focus-visible,
 .history-item {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--surface);
 }
 
-.history-chip {
-  border: 1px solid var(--wp-border);
-  background: color-mix(in srgb, var(--surface-2), transparent 4%);
-  color: var(--wp-text);
-  border-radius: 999px;
-  padding: 6px 10px;
+.history-main,
+.history-remove {
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  height: 30px;
+  line-height: 1;
+}
+
+.history-main {
+  padding: 0 12px;
+  font-size: 12px;
   cursor: pointer;
 }
 
-.history-chip:hover {
-  border-color: color-mix(in srgb, var(--wp-accent), var(--wp-border) 38%);
+.history-main:hover {
+  background: var(--hover);
 }
 
 .history-remove {
-  width: 22px;
-  height: 22px;
-  border-radius: 999px;
-  border: 1px solid var(--wp-border);
-  background: transparent;
-  color: var(--wp-muted);
+  width: 30px;
+  min-width: 30px;
+  height: 30px;
+  min-height: 30px;
+  padding: 0;
+  border-left: 1px solid var(--border);
+  display: inline-grid;
+  place-items: center;
   cursor: pointer;
+  color: var(--muted);
+}
+
+.history-remove:hover {
+  color: var(--danger);
+  background: var(--hover);
+}
+
+.history-main:focus-visible,
+.history-remove:focus-visible {
+  outline: 2px solid var(--accent-soft);
+  outline-offset: -2px;
 }
 
 .state {
@@ -127,7 +138,7 @@ input:focus-visible,
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  color: var(--wp-muted);
+  color: var(--muted);
 }
 
 .state.error p {
@@ -139,12 +150,7 @@ input:focus-visible,
   height: 12px;
   border-radius: 999px;
   margin-bottom: 10px;
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--surface-2), transparent 6%),
-    color-mix(in srgb, var(--surface-2), white 12%),
-    color-mix(in srgb, var(--surface-2), transparent 6%)
-  );
+  background: linear-gradient(90deg, var(--surface-2), var(--surface), var(--surface-2));
   background-size: 210% 100%;
   animation: shimmer 1.3s infinite linear;
 }
@@ -168,7 +174,7 @@ input:focus-visible,
 .skeleton .box {
   height: 96px;
   border-radius: 12px;
-  background: color-mix(in srgb, var(--surface-2), transparent 6%);
+  background: var(--surface-2);
 }
 
 @keyframes shimmer {
@@ -194,30 +200,31 @@ input:focus-visible,
 
 .current-head p {
   margin: 4px 0 0;
-  color: var(--wp-muted);
+  color: var(--muted);
   font-size: 12px;
 }
 
 .cache-pill {
-  border: 1px solid var(--wp-border);
+  border: 1px solid var(--border);
   background: var(--surface-2);
   border-radius: 999px;
   padding: 4px 10px;
   font-size: 11px;
-  color: var(--wp-muted);
+  color: var(--muted);
 }
 
 .cache-pill.hit {
   color: var(--success);
-  border-color: color-mix(in srgb, var(--success), var(--wp-border) 45%);
-  background: color-mix(in srgb, var(--success), transparent 88%);
+  border-color: var(--success);
+  background: var(--success-soft);
 }
 
 .current-body {
   margin-top: 14px;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(260px, 360px);
+  grid-template-columns: minmax(240px, 1fr) minmax(300px, 1fr);
   gap: 14px;
+  align-items: center;
 }
 
 .temp-block {
@@ -228,7 +235,7 @@ input:focus-visible,
 
 .temp-block .icon {
   font-size: 36px;
-  color: var(--wp-accent);
+  color: var(--accent);
 }
 
 .temp {
@@ -239,7 +246,7 @@ input:focus-visible,
 
 .condition {
   margin-top: 4px;
-  color: var(--wp-muted);
+  color: var(--muted);
 }
 
 .metrics {
@@ -248,9 +255,9 @@ input:focus-visible,
 }
 
 .metric {
-  border: 1px solid var(--wp-border);
+  border: 1px solid var(--border);
   border-radius: 10px;
-  background: var(--surface-2);
+  background: var(--surface);
   padding: 8px 10px;
   display: flex;
   align-items: center;
@@ -259,12 +266,12 @@ input:focus-visible,
 }
 
 .metric span {
-  color: var(--wp-muted);
+  color: var(--muted);
   font-size: 12px;
 }
 
 .metric strong {
-  color: var(--wp-text);
+  color: var(--text);
 }
 
 .forecast {
@@ -285,9 +292,9 @@ input:focus-visible,
 .forecast-day {
   appearance: none;
   width: 100%;
-  border: 1px solid var(--wp-border);
+  border: 1px solid var(--border);
   border-radius: 12px;
-  background: color-mix(in srgb, var(--surface-2), transparent 4%);
+  background: var(--surface-2);
   padding: 12px;
   display: grid;
   gap: 7px;
@@ -298,15 +305,14 @@ input:focus-visible,
 }
 
 .forecast-day:hover {
-  border-color: color-mix(in srgb, var(--wp-accent), var(--wp-border) 40%);
-  background: var(--wp-accent-soft);
+  border-color: var(--accent);
+  background: var(--hover);
   transform: translateY(-1px);
 }
 
 .forecast-day.selected {
-  border-color: color-mix(in srgb, var(--wp-accent), var(--wp-border) 26%);
-  background: color-mix(in srgb, var(--wp-accent), transparent 82%);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--wp-accent), transparent 58%);
+  border-color: var(--accent);
+  background: var(--accent-soft);
 }
 
 .forecast-day .day-title {
@@ -316,7 +322,7 @@ input:focus-visible,
 
 .forecast-day .icon {
   font-size: 23px;
-  color: var(--wp-accent);
+  color: var(--accent);
 }
 
 .forecast-day .temps {
@@ -329,13 +335,13 @@ input:focus-visible,
   display: flex;
   justify-content: space-between;
   font-size: 12px;
-  color: var(--wp-muted);
+  color: var(--muted);
 }
 
 .day-detail {
-  border: 1px solid var(--wp-border);
-  border-radius: 14px;
-  background: var(--wp-surface-strong);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
   padding: 14px;
   display: grid;
   gap: 14px;
@@ -355,7 +361,7 @@ input:focus-visible,
 
 .day-detail-head p {
   margin: 4px 0 0;
-  color: var(--wp-muted);
+  color: var(--muted);
 }
 
 .astro {
@@ -366,11 +372,11 @@ input:focus-visible,
 
 .astro span {
   font-size: 12px;
-  color: var(--wp-muted);
-  border: 1px solid var(--wp-border);
+  color: var(--muted);
+  border: 1px solid var(--border);
   border-radius: 999px;
   padding: 4px 10px;
-  background: var(--surface-2);
+  background: var(--surface);
 }
 
 .stats-grid {
@@ -380,16 +386,16 @@ input:focus-visible,
 }
 
 .stat-card {
-  border: 1px solid var(--wp-border);
+  border: 1px solid var(--border);
   border-radius: 12px;
-  background: color-mix(in srgb, var(--surface-2), transparent 2%);
+  background: var(--surface);
   padding: 10px;
   display: grid;
   gap: 5px;
 }
 
 .stat-card span {
-  color: var(--wp-muted);
+  color: var(--muted);
   font-size: 12px;
 }
 
@@ -398,7 +404,7 @@ input:focus-visible,
 }
 
 .stat-card small {
-  color: var(--wp-muted);
+  color: var(--muted);
   font-size: 11px;
 }
 
@@ -408,9 +414,9 @@ input:focus-visible,
 }
 
 .chart-card {
-  border: 1px solid var(--wp-border);
+  border: 1px solid var(--border);
   border-radius: 12px;
-  background: color-mix(in srgb, var(--surface-2), transparent 2%);
+  background: var(--surface);
   padding: 10px;
 }
 
@@ -429,25 +435,135 @@ input:focus-visible,
 
 .chart-card p {
   margin: 0;
-  color: var(--wp-muted);
+  color: var(--muted);
   font-size: 12px;
+}
+
+.wind-chart-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.wind-chart-title {
+  display: grid;
+  gap: 2px;
+}
+
+.wind-chart-title small {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.wind-compass {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.wind-compass-ring {
+  width: 58px;
+  height: 58px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  position: relative;
+}
+
+.wind-compass-ring .cardinal {
+  position: absolute;
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.wind-compass-ring .cardinal.north {
+  top: 5px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.wind-compass-ring .cardinal.east {
+  top: 50%;
+  right: 5px;
+  transform: translateY(-50%);
+}
+
+.wind-compass-ring .cardinal.south {
+  bottom: 5px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.wind-compass-ring .cardinal.west {
+  top: 50%;
+  left: 5px;
+  transform: translateY(-50%);
+}
+
+.wind-compass-needle {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 2px;
+  height: 20px;
+  background: #22d3ee;
+  border-radius: 2px;
+  transform-origin: 50% 100%;
+}
+
+.wind-compass-needle::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -5px;
+  transform: translateX(-50%);
+  width: 0;
+  height: 0;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-bottom: 6px solid #22d3ee;
+}
+
+.wind-compass-center {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #22d3ee;
+  transform: translate(-50%, -50%);
+}
+
+.wind-compass-label {
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.wind-compass-label strong {
+  color: var(--text);
 }
 
 .chart-svg {
   width: 100%;
   height: 190px;
   border-radius: 10px;
-  background: color-mix(in srgb, var(--surface), transparent 2%);
-  border: 1px solid var(--wp-border);
+  background: var(--surface);
+  border: 1px solid var(--border);
 }
 
 .chart-svg .grid line {
-  stroke: color-mix(in srgb, var(--grid-line), #9fc4ff 18%);
+  stroke: var(--grid-line);
   stroke-width: 1;
 }
 
 .chart-svg .axis-line {
-  stroke: color-mix(in srgb, var(--wp-border), #dbe9ff 28%);
+  stroke: var(--border);
   stroke-width: 1.2;
 }
 
@@ -481,41 +597,52 @@ input:focus-visible,
   stroke-dasharray: 4 3;
 }
 
+.chart-svg .wind-vectors .vector-stem {
+  stroke: #22d3ee;
+  stroke-width: 1.5;
+  opacity: 0.95;
+}
+
+.chart-svg .wind-vectors .vector-head {
+  fill: #22d3ee;
+  opacity: 0.95;
+}
+
 .bar {
-  fill: color-mix(in srgb, var(--wp-accent), #3b82f6 20%);
+  fill: color-mix(in srgb, var(--accent), #3b82f6 20%);
   opacity: 0.8;
 }
 
 .chart-svg .tick-labels text {
-  fill: color-mix(in srgb, var(--wp-muted), #e8efff 22%);
+  fill: var(--muted);
   font-size: 10px;
   dominant-baseline: middle;
 }
 
 .chart-svg .axis-unit {
-  fill: color-mix(in srgb, var(--text), #ffffff 10%);
+  fill: var(--text);
   font-size: 11px;
   font-weight: 700;
 }
 
 .chart-svg .now-marker line {
-  stroke: color-mix(in srgb, var(--danger), var(--wp-accent) 45%);
+  stroke: var(--danger);
   stroke-width: 1.5;
   stroke-dasharray: 5 4;
   opacity: 0.95;
 }
 
 .chart-svg .now-marker text {
-  fill: color-mix(in srgb, var(--text), #ffffff 10%);
+  fill: var(--text);
   font-size: 10px;
   font-weight: 700;
 }
 
 .hourly-table-wrap {
-  border: 1px solid var(--wp-border);
+  border: 1px solid var(--border);
   border-radius: 12px;
   overflow: auto;
-  background: color-mix(in srgb, var(--surface-2), transparent 2%);
+  background: var(--surface);
 }
 
 .hourly-table {
@@ -527,7 +654,7 @@ input:focus-visible,
 .hourly-table th,
 .hourly-table td {
   padding: 10px;
-  border-bottom: 1px solid var(--wp-border);
+  border-bottom: 1px solid var(--border);
   font-size: 12px;
   white-space: nowrap;
 }
@@ -535,14 +662,14 @@ input:focus-visible,
 .hourly-table thead th {
   position: sticky;
   top: 0;
-  background: color-mix(in srgb, var(--surface-2), black 6%);
-  color: var(--wp-muted);
+  background: var(--surface);
+  color: var(--muted);
   text-align: left;
   font-weight: 700;
 }
 
 .hourly-table tbody tr:hover {
-  background: color-mix(in srgb, var(--wp-accent), transparent 92%);
+  background: var(--hover);
 }
 
 .condition-cell {
@@ -576,6 +703,10 @@ input:focus-visible,
   .chart-card header {
     flex-direction: column;
     align-items: flex-start;
+  }
+
+  .wind-compass {
+    width: 100%;
   }
 
   .hourly-table {

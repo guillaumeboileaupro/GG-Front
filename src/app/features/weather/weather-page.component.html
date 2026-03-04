@@ -7,7 +7,7 @@
   </header>
 
   <section class="card controls" aria-label="Weather search controls">
-    <label>
+    <label class="field">
       <span>{{ i18n.t("weatherPage.search.city") }}</span>
       <input
         type="text"
@@ -17,7 +17,7 @@
       />
     </label>
 
-    <label>
+    <label class="field">
       <span>{{ i18n.t("weatherPage.search.country") }}</span>
       <input
         type="text"
@@ -28,29 +28,30 @@
     </label>
 
     <div class="actions">
-      <button class="btn" type="button" (click)="search()" [disabled]="loading">
+      <button class="btn primary" type="button" (click)="search()" [disabled]="loading">
         {{ i18n.t("weatherPage.search.submit") }}
       </button>
-      <button class="btn ghost" type="button" (click)="useMyLocation()" [disabled]="loading || geolocating">
+      <button class="btn-ghost" type="button" (click)="useMyLocation()" [disabled]="loading || geolocating">
         {{ i18n.t("weatherPage.search.position") }}
       </button>
-      <button class="btn ghost" type="button" (click)="useDefaultLocation()" [disabled]="loading">
+      <button class="btn-ghost" type="button" (click)="useDefaultLocation()" [disabled]="loading">
         {{ i18n.t("weatherPage.search.default") }}
       </button>
     </div>
+    <p class="controls-status" *ngIf="geolocating">{{ i18n.t("weather.precision.refreshing") }}</p>
   </section>
 
   <section class="card history" *ngIf="history.length">
     <div class="history-head">
       <h3>{{ i18n.t("weatherPage.history.title") }}</h3>
-      <button class="btn ghost" type="button" (click)="clearHistory()">
+      <button class="btn-ghost" type="button" (click)="clearHistory()">
         {{ i18n.t("weatherPage.history.clear") }}
       </button>
     </div>
     <div class="history-list">
       <div class="history-item" *ngFor="let item of history">
-        <button class="history-chip" type="button" (click)="applyHistory(item)">
-          {{ item.label }}
+        <button class="history-main" type="button" (click)="applyHistory(item)">
+          {{ historyLabel(item) }}
         </button>
         <button class="history-remove" type="button" (click)="removeHistory(item)" [attr.aria-label]="i18n.t('common.remove')">✕</button>
       </div>
@@ -72,7 +73,7 @@
 
   <section class="card state error" *ngIf="!loading && error">
     <p>{{ error }}</p>
-    <button class="btn ghost" type="button" (click)="retry()">{{ i18n.t("weatherPage.retry") }}</button>
+    <button class="btn-ghost" type="button" (click)="retry()">{{ i18n.t("weatherPage.retry") }}</button>
   </section>
 
   <ng-container *ngIf="!loading && weather as w">
@@ -80,7 +81,7 @@
       <div class="current-head">
         <div>
           <h3>
-            {{ w.location.name }}
+            {{ locationLabel(w.location.name) }}
             <span *ngIf="w.location.country">, {{ w.location.country }}</span>
           </h3>
           <p>{{ i18n.t("weatherPage.location.time") }}: {{ w.location.localTime || "-" }}</p>
@@ -300,9 +301,25 @@
           </article>
 
           <article class="chart-card">
-            <header>
-              <h5>{{ i18n.t("weatherPage.chart.wind") }}</h5>
-              <p>{{ i18n.t("weatherPage.chart.max") }} {{ windMax | number: "1.0-1" }} km/h</p>
+            <header class="wind-chart-head">
+              <div class="wind-chart-title">
+                <h5>{{ i18n.t("weatherPage.chart.wind") }}</h5>
+                <p>{{ i18n.t("weatherPage.chart.max") }} {{ windMax | number: "1.0-1" }} km/h</p>
+                <small>{{ i18n.t("weatherPage.chart.windCompassHelp") }}</small>
+              </div>
+              <div class="wind-compass" [attr.aria-label]="i18n.t('weatherPage.chart.windCompassAria', { direction: windCompassLabel })">
+                <div class="wind-compass-ring">
+                  <span class="cardinal north">N</span>
+                  <span class="cardinal east">E</span>
+                  <span class="cardinal south">S</span>
+                  <span class="cardinal west">{{ westCardinalLabel }}</span>
+                  <div class="wind-compass-needle" [style.transform]="'translate(-50%, -100%) rotate(' + windCompassAngle + 'deg)'"></div>
+                  <span class="wind-compass-center"></span>
+                </div>
+                <div class="wind-compass-label">
+                  {{ i18n.t("weatherPage.chart.windFrom") }} <strong>{{ windCompassLabel }}</strong>
+                </div>
+              </div>
             </header>
             <svg class="chart-svg" [attr.viewBox]="'0 0 ' + chartWidth + ' ' + chartHeight" role="img" aria-label="Wind chart">
               <g class="grid">
@@ -329,6 +346,17 @@
               </g>
               <polyline class="line wind" [attr.points]="windPath"></polyline>
               <polyline class="line gust" [attr.points]="gustPath"></polyline>
+              <g class="wind-vectors">
+                <g
+                  class="vector"
+                  *ngFor="let marker of windDirectionMarkers"
+                  [attr.transform]="'translate(' + marker.x + ',' + marker.y + ') rotate(' + marker.angle + ')'"
+                >
+                  <line class="vector-stem" x1="0" y1="7" x2="0" y2="-7"></line>
+                  <polygon class="vector-head" points="-3,-7 3,-7 0,-11"></polygon>
+                  <title>{{ marker.label }}</title>
+                </g>
+              </g>
               <g class="tick-labels y">
                 <text *ngFor="let tick of windAxis.yTicks" [attr.x]="chartAxisLeft - 6" [attr.y]="tick.y" text-anchor="end">
                   {{ tick.label }}
@@ -367,9 +395,11 @@
             <tbody>
               <tr *ngFor="let hour of day.hours; trackBy: trackHour">
                 <td>{{ formatHour(hour.time) }}</td>
-                <td class="condition-cell">
-                  <span class="material-symbols-rounded">{{ iconForCondition(hour.conditionCode) }}</span>
-                  <span>{{ hour.condition }}</span>
+                <td>
+                  <span class="condition-cell">
+                    <span class="material-symbols-rounded">{{ iconForCondition(hour.conditionCode) }}</span>
+                    <span>{{ hour.condition }}</span>
+                  </span>
                 </td>
                 <td>{{ hour.tempC | number: "1.0-1" }}°C</td>
                 <td>{{ hour.feelslikeC | number: "1.0-1" }}°C</td>

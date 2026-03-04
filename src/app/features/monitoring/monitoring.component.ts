@@ -2,7 +2,7 @@ import { CommonModule } from "@angular/common";
 import { Component, OnDestroy, OnInit } from "@angular/core";
 import { HttpClient } from "@angular/common/http";
 import { FormsModule } from "@angular/forms";
-import { ApiService } from "../../core/api/api.service";
+import { ApiService, type MonitoringFilesystemDto, type MonitoringProcessDto } from "../../core/api/api.service";
 import { SnackbarService } from "../../core/ui/snackbar.service";
 import { I18nService } from "../../core/utils/i18n.service";
 import { formatDateTime } from "../../core/utils/date.util";
@@ -61,6 +61,7 @@ type MonitoringSummary = {
     loss: number | null;
   };
   cpu: {
+    cores?: number;
     usage: number;
     temp: number | null;
     load: string;
@@ -89,6 +90,9 @@ type MonitoringSummary = {
 };
 
 type MonitoringSource = "local" | "docker";
+type MonitoringView = "resources" | "processes" | "filesystems";
+type ProcessColumnKey = "command" | "user" | "pid" | "cpu" | "mem" | "rss" | "vsz" | "elapsed";
+type FilesystemColumnKey = "mount" | "device" | "type" | "total" | "used" | "free" | "usage";
 type StorageTotals = Pick<MonitoringSummary["storage"], "usedGb" | "totalGb" | "iops" | "history">;
 type RuntimeSnapshot = {
   processRssMb: number | null;
@@ -96,6 +100,35 @@ type RuntimeSnapshot = {
   containerUsedMb: number | null;
   containerLimitMb: number | null;
   containerUsedPercent: number | null;
+};
+
+type MonitoringProcessesResponse = {
+  generatedAt: string;
+  total: number;
+  items: MonitoringProcessDto[];
+};
+
+type MonitoringFilesystemsResponse = {
+  generatedAt: string;
+  items: MonitoringFilesystemDto[];
+  specialMounts: string[];
+};
+
+type MonitoringPreferences = {
+  resourcesRefreshSeconds: number;
+  processesRefreshSeconds: number;
+  filesystemsRefreshSeconds: number;
+  graphPoints: number;
+  smoothCharts: boolean;
+  compactCpuChart: boolean;
+  memoryIecUnits: boolean;
+  networkSpeedInBits: boolean;
+  networkTotalsInBits: boolean;
+  warnBeforeKill: boolean;
+  divideCpuByCores: boolean;
+  showAllFilesystems: boolean;
+  processColumns: Record<ProcessColumnKey, boolean>;
+  filesystemColumns: Record<FilesystemColumnKey, boolean>;
 };
 
 type ChartPoint = {
@@ -115,6 +148,40 @@ type ChartModel = {
   path: string;
   yTicks: ChartTick[];
   xTicks: ChartTick[];
+};
+
+const DEFAULT_MONITORING_PREFERENCES: MonitoringPreferences = {
+  resourcesRefreshSeconds: 0.5,
+  processesRefreshSeconds: 3,
+  filesystemsRefreshSeconds: 5,
+  graphPoints: 60,
+  smoothCharts: true,
+  compactCpuChart: false,
+  memoryIecUnits: false,
+  networkSpeedInBits: true,
+  networkTotalsInBits: true,
+  warnBeforeKill: true,
+  divideCpuByCores: false,
+  showAllFilesystems: false,
+  processColumns: {
+    command: true,
+    user: true,
+    pid: true,
+    cpu: true,
+    mem: true,
+    rss: false,
+    vsz: false,
+    elapsed: false
+  },
+  filesystemColumns: {
+    mount: true,
+    device: true,
+    type: true,
+    total: true,
+    used: true,
+    free: false,
+    usage: true
+  }
 };
 
 @Component({
@@ -139,7 +206,32 @@ export class MonitoringComponent implements OnInit, OnDestroy {
   hasSummary = false;
 
   source: MonitoringSource = this.readSource();
+  activeView: MonitoringView = this.readView();
+  preferences: MonitoringPreferences = this.defaultPreferences();
+  settingsOpen = false;
   dockerBaseUrl = this.readDockerUrl();
+  cpuCores = 0;
+
+  readonly processColumnOptions: Array<{ key: ProcessColumnKey; label: string }> = [
+    { key: "command", label: "monitoring.processes.columns.command" },
+    { key: "user", label: "monitoring.processes.columns.user" },
+    { key: "pid", label: "monitoring.processes.columns.pid" },
+    { key: "cpu", label: "monitoring.processes.columns.cpu" },
+    { key: "mem", label: "monitoring.processes.columns.mem" },
+    { key: "rss", label: "monitoring.processes.columns.rss" },
+    { key: "vsz", label: "monitoring.processes.columns.vsz" },
+    { key: "elapsed", label: "monitoring.processes.columns.uptime" }
+  ];
+
+  readonly filesystemColumnOptions: Array<{ key: FilesystemColumnKey; label: string }> = [
+    { key: "mount", label: "monitoring.filesystems.columns.mount" },
+    { key: "device", label: "monitoring.filesystems.columns.device" },
+    { key: "type", label: "monitoring.filesystems.columns.type" },
+    { key: "total", label: "monitoring.filesystems.columns.total" },
+    { key: "used", label: "monitoring.filesystems.columns.used" },
+    { key: "free", label: "monitoring.filesystems.columns.free" },
+    { key: "usage", label: "monitoring.filesystems.columns.usage" }
+  ];
 
   connection: MonitoringSummary["connection"] = {
     status: "offline" as ConnectionStatus,
@@ -196,6 +288,10 @@ export class MonitoringComponent implements OnInit, OnDestroy {
   disks: DiskInfo[] = [];
 
   ports: PortConfig[] = [];
+  processes: MonitoringProcessDto[] = [];
+  processTotal = 0;
+  filesystems: MonitoringFilesystemDto[] = [];
+  specialMounts: string[] = [];
 
   connectionChart: ChartModel = this.buildChartModel([], "%");
   downloadChart: ChartModel = this.buildChartModel([], "Mb/s");
@@ -208,7 +304,9 @@ export class MonitoringComponent implements OnInit, OnDestroy {
   private savingPorts = new Set<string>();
   private autoRefreshTimer: number | null = null;
   private refreshInFlight = false;
-  private readonly refreshIntervalMs = 20; // 50 Hz
+  private refreshIntervalMs = 500;
+  private lastProcessesRefreshAt = 0;
+  private lastFilesystemsRefreshAt = 0;
 
   constructor(
     private api: ApiService,
@@ -222,6 +320,8 @@ export class MonitoringComponent implements OnInit, OnDestroy {
       this.source = "local";
       this.saveSource();
     }
+    this.preferences = this.readPreferences();
+    this.refreshIntervalMs = this.currentRefreshMs();
     this.loadSummary();
     this.startAutoRefresh();
   }
@@ -237,8 +337,98 @@ export class MonitoringComponent implements OnInit, OnDestroy {
     this.loadSummary(true);
   }
 
+  toggleSettings() {
+    this.settingsOpen = !this.settingsOpen;
+  }
+
+  setView(view: MonitoringView) {
+    if (this.activeView === view) return;
+    this.activeView = view;
+    this.saveView();
+    this.restartAutoRefresh();
+    this.loadAuxiliaryViewData(true, true);
+  }
+
+  decreaseRefreshSeconds() {
+    this.setRefreshSeconds(this.currentRefreshSeconds() - 0.1);
+  }
+
+  increaseRefreshSeconds() {
+    this.setRefreshSeconds(this.currentRefreshSeconds() + 0.1);
+  }
+
+  onRefreshSecondsChange(value: number | string | null | undefined) {
+    const parsed = Number(value);
+    if (!Number.isFinite(parsed)) return;
+    this.setRefreshSeconds(parsed);
+  }
+
+  onGraphPointsChange(value: number | string | null | undefined) {
+    const parsed = Number(value);
+    if (!Number.isFinite(parsed)) return;
+    const clamped = Math.max(30, Math.min(200, Math.round(parsed)));
+    this.preferences.graphPoints = clamped;
+    this.savePreferences();
+    this.rebuildCharts();
+  }
+
+  onSmoothChartsChange(value: boolean) {
+    this.preferences.smoothCharts = !!value;
+    this.savePreferences();
+    this.rebuildCharts();
+  }
+
+  onCompactCpuChartChange(value: boolean) {
+    this.preferences.compactCpuChart = !!value;
+    this.savePreferences();
+  }
+
+  onMemoryUnitToggle(value: boolean) {
+    this.preferences.memoryIecUnits = !!value;
+    this.savePreferences();
+  }
+
+  onNetworkSpeedUnitToggle(value: boolean) {
+    this.preferences.networkSpeedInBits = !!value;
+    this.savePreferences();
+    this.rebuildCharts();
+  }
+
+  onNetworkTotalUnitToggle(value: boolean) {
+    this.preferences.networkTotalsInBits = !!value;
+    this.savePreferences();
+  }
+
+  onWarnBeforeKillChange(value: boolean) {
+    this.preferences.warnBeforeKill = !!value;
+    this.savePreferences();
+  }
+
+  onDivideCpuByCoresChange(value: boolean) {
+    this.preferences.divideCpuByCores = !!value;
+    this.savePreferences();
+  }
+
+  onShowAllFilesystemsChange(value: boolean) {
+    this.preferences.showAllFilesystems = !!value;
+    this.savePreferences();
+  }
+
+  onProcessColumnToggle(key: ProcessColumnKey, value: boolean) {
+    this.preferences.processColumns[key] = !!value;
+    this.savePreferences();
+  }
+
+  onFilesystemColumnToggle(key: FilesystemColumnKey, value: boolean) {
+    this.preferences.filesystemColumns[key] = !!value;
+    this.savePreferences();
+  }
+
   onSourceChange() {
     this.saveSource();
+    this.lastProcessesRefreshAt = 0;
+    this.lastFilesystemsRefreshAt = 0;
+    this.restartAutoRefresh();
     this.loadSummary(true);
   }
 
@@ -259,6 +449,7 @@ export class MonitoringComponent implements OnInit, OnDestroy {
         this.loading = false;
         this.refreshInFlight = false;
         this.applySummary(summary);
+        this.loadAuxiliaryViewData(showToast, silent);
         this.dirtyPorts.clear();
         this.savingPorts.clear();
         if (showToast) this.snack.show(this.i18n.t("monitoring.status.refreshed"), "success");
@@ -281,9 +472,18 @@ export class MonitoringComponent implements OnInit, OnDestroy {
 
   private startAutoRefresh() {
     if (this.autoRefreshTimer !== null) return;
+    this.refreshIntervalMs = this.currentRefreshMs();
     this.autoRefreshTimer = window.setInterval(() => {
       this.loadSummary(false, true);
     }, this.refreshIntervalMs);
+  }
+
+  private restartAutoRefresh() {
+    if (this.autoRefreshTimer !== null) {
+      window.clearInterval(this.autoRefreshTimer);
+      this.autoRefreshTimer = null;
+    }
+    this.startAutoRefresh();
   }
 
   private applySummary(summary: MonitoringSummary) {
@@ -295,6 +495,7 @@ export class MonitoringComponent implements OnInit, OnDestroy {
     this.upload = summary.network.upload;
     this.networkLoss = summary.network.loss;
     this.activeSessions = summary.network.sessions ?? 0;
+    this.cpuCores = summary.cpu?.cores ?? 0;
     this.cpu = summary.cpu;
     this.ram = summary.ram;
     this.runtime = {
@@ -315,11 +516,7 @@ export class MonitoringComponent implements OnInit, OnDestroy {
       ...port,
       description: port.description ?? ""
     }));
-    this.connectionChart = this.buildChartModel(summary.connection.history ?? [], "%");
-    this.downloadChart = this.buildChartModel(summary.network.download?.data ?? [], "Mb/s");
-    this.uploadChart = this.buildChartModel(summary.network.upload?.data ?? [], "Mb/s");
-    this.cpuChart = this.buildChartModel(summary.cpu.history ?? [], "%");
-    this.storageChart = this.buildChartModel(summary.storage.history ?? [], "GB");
+    this.rebuildCharts();
     this.missingMetrics = this.collectMissingMetrics(summary);
   }
 
@@ -352,6 +549,11 @@ export class MonitoringComponent implements OnInit, OnDestroy {
     this.disk = { usedGb: 0, totalGb: 0, iops: null, history: [] };
     this.disks = [];
     this.ports = [];
+    this.cpuCores = 0;
+    this.processes = [];
+    this.processTotal = 0;
+    this.filesystems = [];
+    this.specialMounts = [];
     this.connectionChart = this.buildChartModel([], "%");
     this.downloadChart = this.buildChartModel([], "Mb/s");
     this.uploadChart = this.buildChartModel([], "Mb/s");
@@ -405,6 +607,39 @@ export class MonitoringComponent implements OnInit, OnDestroy {
     return formatDateTime(this.lastUpdated);
   }
 
+  formatProcessPercent(value: number | null | undefined) {
+    if (value === null || value === undefined || Number.isNaN(value)) return "—";
+    return `${value.toFixed(1)}%`;
+  }
+
+  formatProcessCpuPercent(value: number | null | undefined) {
+    if (value === null || value === undefined || Number.isNaN(value)) return "—";
+    if (this.preferences.divideCpuByCores && this.cpuCores > 0) {
+      return `${(value / this.cpuCores).toFixed(1)}%`;
+    }
+    return `${value.toFixed(1)}%`;
+  }
+
+  formatProcessMemory(valueMb: number | null | undefined) {
+    if (valueMb === null || valueMb === undefined || Number.isNaN(valueMb)) return "—";
+    if (valueMb >= 1024) return `${(valueMb / 1024).toFixed(1)} ${this.preferences.memoryIecUnits ? "GiB" : "GB"}`;
+    return `${Math.round(valueMb)} ${this.preferences.memoryIecUnits ? "MiB" : "MB"}`;
+  }
+
+  formatProcessElapsed(valueSec: number | null | undefined) {
+    if (valueSec === null || valueSec === undefined || Number.isNaN(valueSec)) return "—";
+    const days = Math.floor(valueSec / 86400);
+    const hours = Math.floor((valueSec % 86400) / 3600);
+    const minutes = Math.floor((valueSec % 3600) / 60);
+    if (days > 0) return `${days}d ${hours}h`;
+    if (hours > 0) return `${hours}h ${minutes}m`;
+    return `${minutes}m`;
+  }
+
+  isSpecialMount(mount: string) {
+    return this.specialMounts.includes(mount);
+  }
+
   monitoringSeriesColor(): string {
     return this.isLightTheme() ? "#f672a5" : "#5aa9f2";
   }
@@ -436,14 +671,18 @@ export class MonitoringComponent implements OnInit, OnDestroy {
 
   formatMbps(value: number) {
     if (!this.hasSummary) return "—";
-    if (value >= 1000) return `${(value / 1000).toFixed(1)} Gb/s`;
-    return `${value.toFixed(0)} Mb/s`;
+    return this.formatNetworkRate(value, this.preferences.networkSpeedInBits);
+  }
+
+  formatNetworkTotalSpeed(value: number) {
+    if (!this.hasSummary) return "—";
+    return this.formatNetworkRate(value, this.preferences.networkTotalsInBits);
   }
 
   formatSize(valueGb: number) {
     if (!this.hasSummary) return "—";
-    if (valueGb >= 1024) return `${(valueGb / 1024).toFixed(1)} TB`;
-    return `${Math.round(valueGb)} GB`;
+    if (valueGb >= 1024) return `${(valueGb / 1024).toFixed(1)} ${this.preferences.memoryIecUnits ? "TiB" : "TB"}`;
+    return `${Math.round(valueGb)} ${this.preferences.memoryIecUnits ? "GiB" : "GB"}`;
   }
 
   formatTemp(temp: number | null | undefined) {
@@ -482,8 +721,8 @@ export class MonitoringComponent implements OnInit, OnDestroy {
 
   formatRuntimeMb(valueMb: number | null | undefined) {
     if (!this.hasSummary || valueMb === null || valueMb === undefined || Number.isNaN(valueMb)) return "—";
-    if (valueMb >= 1024) return `${(valueMb / 1024).toFixed(2)} GB`;
-    return `${Math.round(valueMb)} MB`;
+    if (valueMb >= 1024) return `${(valueMb / 1024).toFixed(2)} ${this.preferences.memoryIecUnits ? "GiB" : "GB"}`;
+    return `${Math.round(valueMb)} ${this.preferences.memoryIecUnits ? "MiB" : "MB"}`;
   }
 
   progressPercent(used: number, total: number) {
@@ -559,6 +798,83 @@ export class MonitoringComponent implements OnInit, OnDestroy {
     return this.averageSpeed(this.download.data) + this.averageSpeed(this.upload.data);
   }
 
+  visibleFilesystems() {
+    if (this.preferences.showAllFilesystems) return this.filesystems;
+    return this.filesystems.filter((item) => this.isSpecialMount(item.mount));
+  }
+
+  processVisibleColumnsCount() {
+    return Math.max(1, Object.values(this.preferences.processColumns).filter(Boolean).length);
+  }
+
+  filesystemVisibleColumnsCount() {
+    return Math.max(1, Object.values(this.preferences.filesystemColumns).filter(Boolean).length);
+  }
+
+  currentRefreshSeconds() {
+    switch (this.activeView) {
+      case "processes":
+        return this.preferences.processesRefreshSeconds;
+      case "filesystems":
+        return this.preferences.filesystemsRefreshSeconds;
+      case "resources":
+      default:
+        return this.preferences.resourcesRefreshSeconds;
+    }
+  }
+
+  private currentRefreshMs() {
+    return Math.max(100, Math.round(this.currentRefreshSeconds() * 1000));
+  }
+
+  private setRefreshSeconds(value: number) {
+    const clamped = Math.max(0.1, Math.min(10, Number(value.toFixed(2))));
+    if (this.activeView === "processes") {
+      this.preferences.processesRefreshSeconds = clamped;
+    } else if (this.activeView === "filesystems") {
+      this.preferences.filesystemsRefreshSeconds = clamped;
+    } else {
+      this.preferences.resourcesRefreshSeconds = clamped;
+    }
+    this.savePreferences();
+    this.lastProcessesRefreshAt = 0;
+    this.lastFilesystemsRefreshAt = 0;
+    this.restartAutoRefresh();
+    this.loadAuxiliaryViewData(true, true);
+  }
+
+  private formatNetworkRate(valueMbps: number, inBits: boolean) {
+    const normalized = inBits ? valueMbps : valueMbps / 8;
+    const highUnit = inBits ? "Gb/s" : "GB/s";
+    const lowUnit = inBits ? "Mb/s" : "MB/s";
+    if (normalized >= 1000) return `${(normalized / 1000).toFixed(1)} ${highUnit}`;
+    return `${normalized.toFixed(1)} ${lowUnit}`;
+  }
+
+  private rebuildCharts() {
+    const summary = this.lastSummary;
+    const networkUnit = this.preferences.networkSpeedInBits ? "Mb/s" : "MB/s";
+    if (!summary) {
+      this.connectionChart = this.buildChartModel([], "%");
+      this.downloadChart = this.buildChartModel([], networkUnit);
+      this.uploadChart = this.buildChartModel([], networkUnit);
+      this.cpuChart = this.buildChartModel([], "%");
+      this.storageChart = this.buildChartModel([], "GB");
+      return;
+    }
+    const downloadData = this.preferences.networkSpeedInBits
+      ? summary.network.download?.data ?? []
+      : (summary.network.download?.data ?? []).map((value) => value / 8);
+    const uploadData = this.preferences.networkSpeedInBits
+      ? summary.network.upload?.data ?? []
+      : (summary.network.upload?.data ?? []).map((value) => value / 8);
+    this.connectionChart = this.buildChartModel(summary.connection.history ?? [], "%");
+    this.downloadChart = this.buildChartModel(downloadData, networkUnit);
+    this.uploadChart = this.buildChartModel(uploadData, networkUnit);
+    this.cpuChart = this.buildChartModel(summary.cpu.history ?? [], "%");
+    this.storageChart = this.buildChartModel(summary.storage.history ?? [], "GB");
+  }
+
   private collectMissingMetrics(summary: MonitoringSummary) {
     const missing: string[] = [];
     if (summary.connection.pingMs === null) missing.push(this.i18n.t("monitoring.debug.missing.ping"));
@@ -589,9 +905,65 @@ export class MonitoringComponent implements OnInit, OnDestroy {
     return document?.documentElement?.getAttribute("data-theme") === "light";
   }
 
+  private readView(): MonitoringView {
+    try {
+      const raw = localStorage.getItem("pc_monitoring_view");
+      if (raw === "processes" || raw === "filesystems" || raw === "resources") return raw;
+      return "resources";
+    } catch {
+      return "resources";
+    }
+  }
+
+  private readPreferences(): MonitoringPreferences {
+    try {
+      const raw = localStorage.getItem("pc_monitoring_preferences");
+      if (!raw) return this.defaultPreferences();
+      const parsed = JSON.parse(raw) as Partial<MonitoringPreferences>;
+      return {
+        ...this.defaultPreferences(),
+        ...parsed,
+        processColumns: {
+          ...DEFAULT_MONITORING_PREFERENCES.processColumns,
+          ...(parsed.processColumns || {})
+        },
+        filesystemColumns: {
+          ...DEFAULT_MONITORING_PREFERENCES.filesystemColumns,
+          ...(parsed.filesystemColumns || {})
+        }
+      };
+    } catch {
+      return this.defaultPreferences();
+    }
+  }
+
+  private defaultPreferences(): MonitoringPreferences {
+    return {
+      ...DEFAULT_MONITORING_PREFERENCES,
+      processColumns: { ...DEFAULT_MONITORING_PREFERENCES.processColumns },
+      filesystemColumns: { ...DEFAULT_MONITORING_PREFERENCES.filesystemColumns }
+    };
+  }
+
   private saveSource() {
     try {
       localStorage.setItem("pc_monitoring_source", this.source);
+    } catch {
+      // ignore
+    }
+  }
+
+  private saveView() {
+    try {
+      localStorage.setItem("pc_monitoring_view", this.activeView);
+    } catch {
+      // ignore
+    }
+  }
+
+  private savePreferences() {
+    try {
+      localStorage.setItem("pc_monitoring_preferences", JSON.stringify(this.preferences));
     } catch {
       // ignore
     }
@@ -618,6 +990,20 @@ export class MonitoringComponent implements OnInit, OnDestroy {
       return this.http.get<MonitoringSummary>(this.buildUrl("/monitoring/summary"));
     }
     return this.api.getMonitoringSummary() as Observable<MonitoringSummary>;
+  }
+
+  private getProcessesRequest(): Observable<MonitoringProcessesResponse> {
+    if (this.source === "docker" && !this.shouldUseLocalApiFallback()) {
+      return this.http.get<MonitoringProcessesResponse>(this.buildUrl("/monitoring/processes"));
+    }
+    return this.api.getMonitoringProcesses() as Observable<MonitoringProcessesResponse>;
+  }
+
+  private getFilesystemsRequest(): Observable<MonitoringFilesystemsResponse> {
+    if (this.source === "docker" && !this.shouldUseLocalApiFallback()) {
+      return this.http.get<MonitoringFilesystemsResponse>(this.buildUrl("/monitoring/filesystems"));
+    }
+    return this.api.getMonitoringFilesystems() as Observable<MonitoringFilesystemsResponse>;
   }
 
   private updatePortRequest(port: PortConfig): Observable<PortConfig> {
@@ -658,8 +1044,54 @@ export class MonitoringComponent implements OnInit, OnDestroy {
     }
   }
 
+  private loadAuxiliaryViewData(force = false, silent = true) {
+    const now = Date.now();
+
+    if (this.activeView === "processes") {
+      const minInterval = Math.max(1000, this.currentRefreshMs());
+      if (!force && now - this.lastProcessesRefreshAt < minInterval) return;
+      this.lastProcessesRefreshAt = now;
+      this.getProcessesRequest().subscribe({
+        next: (response) => {
+          this.processes = [...(response.items ?? [])];
+          this.processTotal = response.total ?? this.processes.length;
+        },
+        error: (err: Error) => {
+          if (!silent) {
+            const message = err?.message || this.i18n.t("monitoring.error.loadProcessesFailed");
+            this.snack.show(message, "error");
+            // eslint-disable-next-line no-console
+            console.error("[monitoring] processes load failed", err);
+          }
+        }
+      });
+      return;
+    }
+
+    if (this.activeView === "filesystems") {
+      const minInterval = Math.max(1500, this.currentRefreshMs());
+      if (!force && now - this.lastFilesystemsRefreshAt < minInterval) return;
+      this.lastFilesystemsRefreshAt = now;
+      this.getFilesystemsRequest().subscribe({
+        next: (response) => {
+          this.filesystems = [...(response.items ?? [])];
+          this.specialMounts = [...(response.specialMounts ?? [])];
+        },
+        error: (err: Error) => {
+          if (!silent) {
+            const message = err?.message || this.i18n.t("monitoring.error.loadFilesystemsFailed");
+            this.snack.show(message, "error");
+            // eslint-disable-next-line no-console
+            console.error("[monitoring] filesystems load failed", err);
+          }
+        }
+      });
+    }
+  }
+
   private buildChartModel(data: number[], unit: string): ChartModel {
-    const values = data.length ? data : [0, 0];
+    const limited = this.limitChartData(data);
+    const values = limited.length ? limited : [0, 0];
     const minRaw = Math.min(...values);
     const maxRaw = Math.max(...values);
     const spread = maxRaw - minRaw;
@@ -675,9 +1107,15 @@ export class MonitoringComponent implements OnInit, OnDestroy {
 
     const yTicks = this.buildYTicks(min, max, unit);
     const xTicks = this.buildXTicks(values.length);
-    const path = this.buildSmoothPath(points);
+    const path = this.preferences.smoothCharts ? this.buildSmoothPath(points) : this.buildLinearPath(points);
 
     return { unit, path, yTicks, xTicks };
+  }
+
+  private limitChartData(data: number[]) {
+    const limit = Math.max(30, Math.min(200, this.preferences.graphPoints || 60));
+    if (data.length <= limit) return [...data];
+    return data.slice(data.length - limit);
   }
 
   private buildYTicks(min: number, max: number, unit: string): ChartTick[] {
@@ -740,9 +1178,19 @@ export class MonitoringComponent implements OnInit, OnDestroy {
     return path;
   }
 
+  private buildLinearPath(points: ChartPoint[]): string {
+    if (!points.length) return "";
+    let path = `M ${points[0].x.toFixed(2)} ${points[0].y.toFixed(2)}`;
+    for (let index = 1; index < points.length; index += 1) {
+      path += ` L ${points[index].x.toFixed(2)} ${points[index].y.toFixed(2)}`;
+    }
+    return path;
+  }
+
   private formatChartValue(value: number, unit: string): string {
     if (unit === "%") return `${value.toFixed(0)}%`;
     if (unit === "Mb/s") return value >= 1000 ? `${(value / 1000).toFixed(1)}G` : `${value.toFixed(0)}M`;
+    if (unit === "MB/s") return value >= 1000 ? `${(value / 1000).toFixed(1)}G` : `${value.toFixed(1)}M`;
     if (unit === "GB") return `${value.toFixed(0)}G`;
     return `${value.toFixed(1)} ${unit}`.trim();
   }

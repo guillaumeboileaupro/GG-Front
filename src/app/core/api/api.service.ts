@@ -478,6 +478,39 @@ export type MonitoringHealthResponseDto = {
   uptimeSec: number;
 };
 
+export type MonitoringProcessDto = {
+  pid: number;
+  user: string;
+  cpuPercent: number;
+  memPercent: number;
+  rssMb: number;
+  vszMb: number;
+  elapsedSec: number | null;
+  command: string;
+};
+
+export type MonitoringProcessesResponseDto = {
+  generatedAt: string;
+  total: number;
+  items: MonitoringProcessDto[];
+};
+
+export type MonitoringFilesystemDto = {
+  device: string;
+  mount: string;
+  fsType: string;
+  totalGb: number;
+  usedGb: number;
+  freeGb: number;
+  usedPercent: number;
+};
+
+export type MonitoringFilesystemsResponseDto = {
+  generatedAt: string;
+  items: MonitoringFilesystemDto[];
+  specialMounts: string[];
+};
+
 export type PublicContactInfoDto = {
   email: string;
   phone?: string;
@@ -1495,6 +1528,18 @@ export class ApiService {
   getMonitoringHealth() {
     return this.http
       .get<MonitoringHealthResponseDto>(this.monitoringUrl(endpoints.monitoring.health))
+      .pipe(catchError(this.handleError));
+  }
+
+  getMonitoringProcesses() {
+    return this.http
+      .get<MonitoringProcessesResponseDto>(this.monitoringUrl(endpoints.monitoring.processes))
+      .pipe(catchError(this.handleError));
+  }
+
+  getMonitoringFilesystems() {
+    return this.http
+      .get<MonitoringFilesystemsResponseDto>(this.monitoringUrl(endpoints.monitoring.filesystems))
       .pipe(catchError(this.handleError));
   }
 

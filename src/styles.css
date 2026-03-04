@@ -596,6 +596,19 @@ input[type="range"]:focus-visible::-moz-range-thumb {
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
+/* =========================================================
+   CHECKBOXES — themed with current light/dark accent
+   ========================================================= */
+input[type="checkbox"] {
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--accent-soft);
+  outline-offset: 2px;
+}
+
 /* UI accent applied app-wide (light: rose / dark: green) */
 button.btn:not(.primary):not(.danger):not(.sidebar-toggle):not(.menu-btn):not(.fav-tile-btn),
 .chip,

@@ -69,6 +69,143 @@
   align-items: flex-end;
 }
 
+.view-tabs-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.view-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.view-tab {
+  min-height: 34px;
+}
+
+.view-tab.active {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.settings-btn {
+  min-height: 34px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.settings-btn.active {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.settings-panel {
+  padding: 14px;
+  display: grid;
+  gap: 12px;
+}
+
+.settings-group {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-2);
+  padding: 12px;
+  display: grid;
+  gap: 8px;
+}
+
+.settings-title {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+  color: var(--text);
+}
+
+.settings-row:last-child {
+  border-bottom: none;
+}
+
+.settings-row.toggle input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+}
+
+.settings-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.settings-stepper .btn {
+  min-width: 34px;
+  height: 34px;
+  padding: 0 10px;
+}
+
+.settings-stepper input {
+  width: 84px;
+  height: 34px;
+  border-radius: 10px;
+  text-align: center;
+  font-weight: 600;
+}
+
+.settings-range {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.settings-range input[type="range"] {
+  width: 180px;
+}
+
+.settings-range strong {
+  min-width: 36px;
+  text-align: right;
+  color: var(--text);
+}
+
+.settings-columns {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 8px 12px;
+}
+
+.check-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.check-row input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+}
+
 .source-field {
   display: flex;
   flex-direction: column;
@@ -301,6 +438,11 @@
   background: color-mix(in srgb, var(--surface), #0b1328 16%);
   border: 1px solid color-mix(in srgb, var(--border), #89b4ff 18%);
   overflow: hidden;
+}
+
+.sparkline.compact {
+  min-height: 160px;
+  height: 160px;
 }
 
 .sparkline .grid line {
@@ -612,6 +754,105 @@
   gap: 12px;
 }
 
+.view-card {
+  padding: 14px;
+}
+
+.process-meta {
+  font-size: 12px;
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.process-meta strong {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.table-wrap {
+  width: 100%;
+  overflow: auto;
+}
+
+.monitor-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 920px;
+}
+
+.monitor-table th,
+.monitor-table td {
+  text-align: left;
+  font-size: 12px;
+  padding: 10px 10px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+  vertical-align: middle;
+}
+
+.monitor-table th {
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.monitor-table tbody tr:hover td {
+  background: color-mix(in srgb, var(--surface-2), var(--accent-soft) 30%);
+}
+
+.process-table,
+.filesystems-table {
+  min-width: 740px;
+}
+
+.command-cell {
+  max-width: 280px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+}
+
+.mount-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.empty-cell {
+  color: var(--muted) !important;
+  text-align: center !important;
+  padding: 18px !important;
+}
+
+.usage-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.usage-cell strong {
+  min-width: 42px;
+}
+
+.mini-progress {
+  width: 90px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.mini-progress span {
+  display: block;
+  height: 100%;
+  background: var(--monitoring-progress-color);
+}
+
 .port-row {
   border: 1px solid var(--border);
   border-radius: 12px;
@@ -759,5 +1000,19 @@
     margin-left: 0;
     width: 100%;
     justify-content: flex-end;
+  }
+
+  .settings-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .settings-stepper,
+  .settings-range {
+    width: 100%;
+  }
+
+  .settings-range input[type="range"] {
+    width: 100%;
   }
 }

@@ -41,6 +41,13 @@ type ChartAxisModel = {
   xTicks: AxisTick[];
 };
 
+type WindVectorMarker = {
+  x: number;
+  y: number;
+  angle: number;
+  label: string;
+};
+
 @Component({
   selector: "app-weather-page",
   standalone: true,
@@ -82,6 +89,9 @@ export class WeatherPageComponent {
   temperatureAxis: ChartAxisModel = this.emptyAxis("°C");
   precipitationAxis: ChartAxisModel = this.emptyAxis("mm");
   windAxis: ChartAxisModel = this.emptyAxis("km/h");
+  windDirectionMarkers: WindVectorMarker[] = [];
+  windCompassAngle = 0;
+  windCompassLabel = "-";
   nowMarkerX: number | null = null;
 
   temperatureMin = 0;
@@ -103,12 +113,13 @@ export class WeatherPageComponent {
   search() {
     const city = this.city.trim();
     const country = this.country.trim();
+    if (!city && !country) {
+      this.error = "";
+      this.useDefaultLocation();
+      return;
+    }
     if (!city) {
       this.error = this.i18n.t("weatherPage.error.missingQuery");
-      this.weather = null;
-      this.selectedDay = null;
-      this.selectedDayStats = null;
-      this.hasLoaded = false;
       return;
     }
     this.load({ city, country: country || undefined });
@@ -175,6 +186,27 @@ export class WeatherPageComponent {
 
   trackForecast = (_: number, day: WeatherForecastDayDto) => day.date;
   trackHour = (_: number, hour: WeatherHourDto) => hour.time;
+
+  get westCardinalLabel(): string {
+    return this.i18n.getLocale().toLowerCase().startsWith("fr") ? "O" : "W";
+  }
+
+  locationLabel(name?: string | null): string {
+    const value = (name || "").trim();
+    if (!value) return "-";
+    return this.isCurrentLocation(value) ? this.i18n.t("weather.location.current") : value;
+  }
+
+  historyLabel(entry: WeatherHistoryEntry): string {
+    const label = (entry?.label || "").trim();
+    if (label && this.isCurrentLocation(label)) {
+      return this.i18n.t("weather.location.current");
+    }
+    if (!label && entry?.q && entry.q.includes(",")) {
+      return this.i18n.t("weather.location.current");
+    }
+    return label || "-";
+  }
 
   selectDay(day: WeatherForecastDayDto) {
     const days = this.forecastDays;
@@ -245,6 +277,7 @@ export class WeatherPageComponent {
     this.weatherService.load(query).subscribe({
       next: (resp) => {
         this.loading = false;
+        this.geolocating = false;
         this.hasLoaded = true;
         this.weather = resp;
         this.history = this.weatherService.getHistory();
@@ -258,22 +291,36 @@ export class WeatherPageComponent {
           this.resetCharts();
         }
 
-        if (!query.city && !query.q) {
-          this.city = resp.location?.name || "";
-          this.country = resp.location?.country || "";
-        }
+        this.city = resp.location?.name || query.city || "";
+        this.country = resp.location?.country || query.country || "";
       },
       error: (err: Error) => {
         this.loading = false;
         this.geolocating = false;
-        this.hasLoaded = true;
         this.weather = null;
         this.selectedDay = null;
         this.selectedDayStats = null;
         this.resetCharts();
+        if (this.isMissingLocationQueryError(err, query)) {
+          this.error = "";
+          this.hasLoaded = false;
+          return;
+        }
+        this.hasLoaded = true;
         this.error = this.resolveErrorMessage(err);
       }
     });
+  }
+
+  private isMissingLocationQueryError(err: Error, query: WeatherSearchQuery): boolean {
+    if (query.city || query.country || query.q) return false;
+    const message = (err?.message || "").toLowerCase();
+    return message.includes("missing location query") || message.includes("provide city/country or q");
+  }
+
+  private isCurrentLocation(value: string): boolean {
+    const normalized = value.trim().toLowerCase();
+    return normalized === "current location" || normalized === "position actuelle";
   }
 
   private selectDayByIndex(index: number) {
@@ -359,7 +406,116 @@ export class WeatherPageComponent {
     this.temperatureAxis = this.buildAxis(tempMin, tempMax, "°C", xTicks);
     this.precipitationAxis = this.buildAxis(0, precipMax, "mm", xTicks);
     this.windAxis = this.buildAxis(0, windMax, "km/h", xTicks);
+    this.windDirectionMarkers = this.buildWindDirectionMarkers(hours);
+    this.updateWindCompass(hours);
     this.nowMarkerX = this.buildNowMarkerX(day, hours);
+  }
+
+  private buildWindDirectionMarkers(hours: WeatherHourDto[]): WindVectorMarker[] {
+    if (!hours.length) return [];
+    if (hours.length === 1) {
+      const only = hours[0];
+      return [
+        {
+          x: this.xAt(0, 1),
+          y: this.chartAxisBottom - 12,
+          angle: this.directionToDegrees(only?.windDir),
+          label: only?.windDir || "-"
+        }
+      ];
+    }
+
+    const desired = Math.min(8, hours.length);
+    const step = Math.max(1, Math.floor((hours.length - 1) / (desired - 1)));
+    const indexes: number[] = [];
+    for (let index = 0; index < hours.length; index += step) {
+      indexes.push(index);
+    }
+    const lastIndex = hours.length - 1;
+    if (indexes[indexes.length - 1] !== lastIndex) {
+      indexes.push(lastIndex);
+    }
+
+    return indexes.map((index) => {
+      const hour = hours[index];
+      return {
+        x: this.xAt(index, hours.length),
+        y: this.chartAxisBottom - 12,
+        angle: this.directionToDegrees(hour?.windDir),
+        label: hour?.windDir || "-"
+      };
+    });
+  }
+
+  private directionToDegrees(direction: string | undefined): number {
+    const value = (direction || "").trim().toUpperCase();
+    const map: Record<string, number> = {
+      N: 0,
+      NNE: 22.5,
+      NE: 45,
+      ENE: 67.5,
+      E: 90,
+      ESE: 112.5,
+      SE: 135,
+      SSE: 157.5,
+      S: 180,
+      SSW: 202.5,
+      SW: 225,
+      WSW: 247.5,
+      W: 270,
+      WNW: 292.5,
+      NW: 315,
+      NNW: 337.5
+    };
+    if (value in map) return map[value];
+    const numeric = Number(value.replace(/[^0-9.+-]/g, ""));
+    if (Number.isFinite(numeric)) {
+      return ((numeric % 360) + 360) % 360;
+    }
+    return 0;
+  }
+
+  private updateWindCompass(hours: WeatherHourDto[]) {
+    if (!hours.length) {
+      this.windCompassAngle = 0;
+      this.windCompassLabel = "-";
+      return;
+    }
+
+    let x = 0;
+    let y = 0;
+    let weightTotal = 0;
+
+    for (const hour of hours) {
+      const degree = this.directionToDegrees(hour?.windDir);
+      const radians = (degree * Math.PI) / 180;
+      const weight = Math.max(0.2, Number.isFinite(hour?.windKph) ? hour.windKph : 0.2);
+      x += Math.sin(radians) * weight;
+      y += Math.cos(radians) * weight;
+      weightTotal += weight;
+    }
+
+    if (!weightTotal || (Math.abs(x) < 0.0001 && Math.abs(y) < 0.0001)) {
+      const fallback = this.directionToDegrees(hours[0]?.windDir);
+      this.windCompassAngle = fallback;
+      this.windCompassLabel = this.localizeDirection(this.degreesToDirection(fallback));
+      return;
+    }
+
+    const angle = (((Math.atan2(x, y) * 180) / Math.PI) % 360 + 360) % 360;
+    this.windCompassAngle = Number(angle.toFixed(1));
+    this.windCompassLabel = this.localizeDirection(this.degreesToDirection(angle));
+  }
+
+  private degreesToDirection(angle: number): string {
+    const directions = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
+    const index = Math.round((((angle % 360) + 360) % 360) / 22.5) % 16;
+    return directions[index];
+  }
+
+  private localizeDirection(direction: string): string {
+    if (!this.i18n.getLocale().toLowerCase().startsWith("fr")) return direction;
+    return direction.replaceAll("W", "O");
   }
 
   private buildNowMarkerX(day: WeatherForecastDayDto, hours: WeatherHourDto[]): number | null {
@@ -543,6 +699,9 @@ export class WeatherPageComponent {
     this.temperatureAxis = this.emptyAxis("°C");
     this.precipitationAxis = this.emptyAxis("mm");
     this.windAxis = this.emptyAxis("km/h");
+    this.windDirectionMarkers = [];
+    this.windCompassAngle = 0;
+    this.windCompassLabel = "-";
     this.nowMarkerX = null;
     this.temperatureMin = 0;
     this.temperatureMax = 0;
@@ -560,6 +719,7 @@ export class WeatherPageComponent {
 
   private resolveErrorMessage(err: Error): string {
     const code = (err?.message || "").trim();
+    const normalized = code.toLowerCase();
     if (code === "weather_not_configured") {
       return this.i18n.t("weatherPage.error.notConfigured");
     }
@@ -568,6 +728,9 @@ export class WeatherPageComponent {
     }
     if (code === "weather_provider_error") {
       return this.i18n.t("weatherPage.error.provider");
+    }
+    if (normalized.includes("city is required when country is provided")) {
+      return this.i18n.t("weatherPage.error.missingQuery");
     }
     return code || this.i18n.t("weatherPage.error.unavailable");
   }
