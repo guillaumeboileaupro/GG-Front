@@ -61,6 +61,9 @@ type ResetRequestResponse = {
 };
 
 type RawPresetDto = { id: string; name: string; settings: RawDevelopSettings };
+type ApiJsonPrimitive = string | number | boolean | null;
+type ApiJsonValue = ApiJsonPrimitive | ApiJsonObject | ApiJsonValue[];
+type ApiJsonObject = { [key: string]: ApiJsonValue };
 
 type WelcomeLocationDto = {
   id: string;
@@ -1502,7 +1505,7 @@ export class ApiService {
   getWelcomeWeather(lat: number, lon: number) {
     const params = new HttpParams().set("lat", String(lat)).set("lon", String(lon));
     return this.http
-      .get<unknown>(this.url(endpoints.welcome.weather), { params })
+      .get<ApiJsonObject>(this.url(endpoints.welcome.weather), { params })
       .pipe(catchError(this.handleError));
   }
 
@@ -1732,7 +1735,7 @@ export class ApiService {
       .pipe(catchError(this.handleError));
   }
 
-  sendMail(payload: Record<string, unknown>, accountId?: string) {
+  sendMail(payload: ApiJsonObject, accountId?: string) {
     let params = new HttpParams();
     if (accountId) params = params.set("accountId", accountId);
     return this.http
@@ -1740,7 +1743,7 @@ export class ApiService {
       .pipe(catchError(this.handleError));
   }
 
-  replyMail(payload: Record<string, unknown>, accountId?: string) {
+  replyMail(payload: ApiJsonObject, accountId?: string) {
     let params = new HttpParams();
     if (accountId) params = params.set("accountId", accountId);
     return this.http
@@ -1748,7 +1751,7 @@ export class ApiService {
       .pipe(catchError(this.handleError));
   }
 
-  forwardMail(payload: Record<string, unknown>, accountId?: string) {
+  forwardMail(payload: ApiJsonObject, accountId?: string) {
     let params = new HttpParams();
     if (accountId) params = params.set("accountId", accountId);
     return this.http
@@ -1756,7 +1759,7 @@ export class ApiService {
       .pipe(catchError(this.handleError));
   }
 
-  modifyMail(payload: Record<string, unknown>, accountId?: string) {
+  modifyMail(payload: ApiJsonObject, accountId?: string) {
     let params = new HttpParams();
     if (accountId) params = params.set("accountId", accountId);
     return this.http
@@ -1780,7 +1783,7 @@ export class ApiService {
       .pipe(catchError(this.handleError));
   }
 
-  createMailDraft(payload: Record<string, unknown>, accountId?: string) {
+  createMailDraft(payload: ApiJsonObject, accountId?: string) {
     let params = new HttpParams();
     if (accountId) params = params.set("accountId", accountId);
     return this.http
@@ -1788,7 +1791,7 @@ export class ApiService {
       .pipe(catchError(this.handleError));
   }
 
-  updateMailDraft(id: string, payload: Record<string, unknown>, accountId?: string) {
+  updateMailDraft(id: string, payload: ApiJsonObject, accountId?: string) {
     let params = new HttpParams();
     if (accountId) params = params.set("accountId", accountId);
     return this.http
@@ -1852,7 +1855,7 @@ export class ApiService {
       .pipe(catchError(this.handleError));
   }
 
-  sendGoogleGmail(payload: Record<string, unknown>) {
+  sendGoogleGmail(payload: ApiJsonObject) {
     return this.http
       .post(this.url(endpoints.googleGmail.send), payload, {
         headers: this.mailHeaders()
@@ -1864,7 +1867,7 @@ export class ApiService {
     return this.http.get<GmailThreadDto>(this.url(endpoints.mail.thread(threadId))).pipe(catchError(this.handleError));
   }
 
-  sendGmail(payload: Record<string, unknown>) {
+  sendGmail(payload: ApiJsonObject) {
     return this.http
       .post(this.url(endpoints.mail.send), payload, {
         headers: this.mailHeaders()
@@ -1872,7 +1875,7 @@ export class ApiService {
       .pipe(catchError(this.handleError));
   }
 
-  replyGmail(payload: Record<string, unknown>) {
+  replyGmail(payload: ApiJsonObject) {
     return this.http
       .post(this.url(endpoints.mail.reply), payload, {
         headers: this.mailHeaders()
@@ -1880,7 +1883,7 @@ export class ApiService {
       .pipe(catchError(this.handleError));
   }
 
-  forwardGmail(payload: Record<string, unknown>) {
+  forwardGmail(payload: ApiJsonObject) {
     return this.http
       .post(this.url(endpoints.mail.forward), payload, {
         headers: this.mailHeaders()
@@ -1888,7 +1891,7 @@ export class ApiService {
       .pipe(catchError(this.handleError));
   }
 
-  modifyGmail(payload: Record<string, unknown>) {
+  modifyGmail(payload: ApiJsonObject) {
     return this.http
       .post(this.url(endpoints.mail.modify), payload, {
         headers: this.mailHeaders()
@@ -1904,13 +1907,13 @@ export class ApiService {
     return this.http.get<GmailDraftDto>(this.url(endpoints.mail.draft(id))).pipe(catchError(this.handleError));
   }
 
-  createDraft(payload: Record<string, unknown>) {
+  createDraft(payload: ApiJsonObject) {
     return this.http
       .post(this.url(endpoints.mail.drafts), payload, { headers: this.mailHeaders() })
       .pipe(catchError(this.handleError));
   }
 
-  updateDraft(id: string, payload: Record<string, unknown>) {
+  updateDraft(id: string, payload: ApiJsonObject) {
     return this.http
       .put(this.url(endpoints.mail.draft(id)), payload, { headers: this.mailHeaders() })
       .pipe(catchError(this.handleError));
@@ -1976,7 +1979,7 @@ export class ApiService {
     return this.http.post<CvDto>(this.url(endpoints.cv.importOrcid), payload).pipe(catchError(this.handleError));
   }
 
-  importCvLinkedin(payload: Record<string, unknown>) {
+  importCvLinkedin(payload: ApiJsonObject) {
     return this.http.post<CvDto>(this.url(endpoints.cv.importLinkedin), payload).pipe(catchError(this.handleError));
   }
 
@@ -1986,7 +1989,7 @@ export class ApiService {
       .pipe(catchError(this.handleError));
   }
 
-  importCvResearchGate(payload: Record<string, unknown>) {
+  importCvResearchGate(payload: ApiJsonObject) {
     return this.http
       .post<CvDto>(this.url(endpoints.cv.importResearchGate), payload)
       .pipe(catchError(this.handleError));

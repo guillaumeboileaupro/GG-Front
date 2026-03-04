@@ -384,19 +384,21 @@
         </div>
         <div class="pub-controls">
           <select
+            #myCvPublicationYearSelect
             class="field-control"
             [value]="selectedPublicationYear"
-            (change)="selectedPublicationYear = $any($event.target).value || 'all'"
+            (change)="selectedPublicationYear = myCvPublicationYearSelect.value || 'all'"
           >
             <option value="all">{{ i18n.t("cv.public.filter.allYears") }}</option>
             <option *ngFor="let year of publicationYears" [value]="year">{{ year }}</option>
           </select>
           <input
+            #myCvPublicationQueryInput
             class="field-control"
             type="search"
             [value]="publicationQuery"
             [placeholder]="i18n.t('cv.public.searchPlaceholder')"
-            (input)="publicationQuery = $any($event.target).value || ''"
+            (input)="publicationQuery = myCvPublicationQueryInput.value || ''"
           />
         </div>
       </div>

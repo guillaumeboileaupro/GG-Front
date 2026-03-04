@@ -2,7 +2,7 @@ import { Injectable, computed, signal } from "@angular/core";
 import { catchError, finalize, firstValueFrom, map, of, switchMap, tap } from "rxjs";
 import { ApiService } from "../api/api.service";
 import { TokenStorageService } from "./token-storage.service";
-import { AuthSessionDto, AuthTokenDto, LoginRequestDto, MeDto, RegisterRequestDto, UserDto } from "personal-cloud-shared";
+import { AuthSessionDto, AuthTokenDto, LoginRequestDto, RegisterRequestDto, UserDto } from "personal-cloud-shared";
 
 export const USER_FEATURE_KEYS = [
   "drive",
@@ -111,8 +111,7 @@ export class AuthService {
   fetchMe() {
     return this.api.me().pipe(
       tap((payload) => {
-        const resolved = (payload as MeDto)?.user ?? (payload as unknown as UserDto);
-        this.userSignal.set(resolved);
+        this.userSignal.set(payload.user);
       })
     );
   }
@@ -139,7 +138,10 @@ export class AuthService {
 
   hasAdminRole(): boolean {
     const u = this.userSignal();
-    const roles = ((u as unknown as { roles?: string[] })?.roles || []).map((r) => r.toLowerCase());
+    const roles =
+      u && typeof u === "object" && "roles" in u
+        ? (((u as { roles?: string[] }).roles || []).map((r) => r.toLowerCase()))
+        : [];
     const role = (u?.role || "").toLowerCase();
     return roles.includes("admin") || role.includes("admin");
   }

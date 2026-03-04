@@ -604,9 +604,11 @@ export class AlbumsComponent implements OnInit, OnDestroy {
         matches: item.labels,
         photo: {
           id: item.id,
+          ownerId: "demo-owner",
+          fileId: item.id,
           filename: item.filename,
           thumbnailUrl: item.url
-        } as unknown as PhotoDto
+        }
       }));
   }
 

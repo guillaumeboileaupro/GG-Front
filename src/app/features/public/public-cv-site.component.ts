@@ -680,7 +680,11 @@ export class PublicCvSiteComponent implements OnInit, AfterViewInit, OnDestroy {
     if (!this.latestCv) return;
     const cv = this.latestCv;
     const professionalTitle = (cv.headline || "").trim();
-    const subtitle = ((cv as unknown as { location?: string }).location || cv.affiliation || "").trim();
+    const location =
+      cv && typeof cv === "object" && "location" in cv
+        ? String((cv as { location?: string }).location || "").trim()
+        : "";
+    const subtitle = (location || cv.affiliation || "").trim();
     const profileImageUrl = (cv.profileImageUrl || "").trim();
 
     const education = (cv.education || []).map((item) => ({

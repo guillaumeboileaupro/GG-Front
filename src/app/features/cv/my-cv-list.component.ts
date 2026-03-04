@@ -1187,7 +1187,7 @@ export class MyCvListComponent implements OnInit {
     return /^[a-z]+:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
   }
 
-  private resolveErrorMessage(error: unknown, fallbackKey: string): string {
+  private resolveErrorMessage(error: JsonValue, fallbackKey: string): string {
     const candidates = this.collectErrorCandidates(error);
     for (const candidate of candidates) {
       const key = this.normalizeApiErrorKey(candidate);
@@ -1197,9 +1197,9 @@ export class MyCvListComponent implements OnInit {
     return this.i18n.t(fallbackKey);
   }
 
-  private collectErrorCandidates(error: unknown): string[] {
+  private collectErrorCandidates(error: JsonValue): string[] {
     const values: string[] = [];
-    const push = (value: unknown) => {
+    const push = (value: JsonValue) => {
       if (Array.isArray(value)) {
         for (const item of value) push(item);
         return;
@@ -1211,14 +1211,14 @@ export class MyCvListComponent implements OnInit {
     };
 
     const err = error as {
-      message?: unknown;
-      statusText?: unknown;
+      message?: JsonValue;
+      statusText?: JsonValue;
       error?: {
-        code?: unknown;
-        message?: unknown;
-        reason?: unknown;
-        description?: unknown;
-        error?: unknown;
+        code?: JsonValue;
+        message?: JsonValue;
+        reason?: JsonValue;
+        description?: JsonValue;
+        error?: JsonValue;
       };
     };
 

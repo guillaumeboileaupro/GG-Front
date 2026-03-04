@@ -9,6 +9,20 @@ import { ApiService } from "../../core/api/api.service";
 import { buildUserFullName, buildUserInitial, UserNameLike } from "../../core/utils/user-name.util";
 import { I18nService } from "../../core/utils/i18n.service";
 
+type ResolvedUser = UserNameLike & {
+  id?: string;
+  email?: string;
+  displayName?: string;
+  firstName?: string;
+  lastName?: string;
+  username?: string;
+  avatarUrl?: string;
+  role?: string;
+  roles?: string[];
+  createdAt?: string;
+  lastLoginAt?: string;
+};
+
 @Component({
   selector: "app-user",
   standalone: true,
@@ -249,25 +263,13 @@ export class UserComponent implements OnInit, OnDestroy {
     window.removeEventListener("message", this.oauthListener);
   }
 
-  private resolveUser(raw: unknown): {
-    id?: string;
-    email?: string;
-    displayName?: string;
-    firstName?: string;
-    lastName?: string;
-    username?: string;
-    avatarUrl?: string;
-    role?: string;
-    roles?: string[];
-    createdAt?: string;
-    lastLoginAt?: string;
-  } | null {
+  private resolveUser(raw: JsonValue): ResolvedUser | null {
     if (!raw) return null;
     if (typeof raw === "object" && raw && "user" in raw) {
-      const nested = (raw as { user?: unknown }).user;
-      if (nested && typeof nested === "object") return nested as Record<string, unknown> as any;
+      const nested = (raw as { user?: JsonValue }).user;
+      if (nested && typeof nested === "object") return nested as ResolvedUser;
     }
-    return raw as any;
+    return raw as ResolvedUser;
   }
 
   displayLabel(u: { displayName?: string; firstName?: string; lastName?: string; username?: string; email?: string }) {

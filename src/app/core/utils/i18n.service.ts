@@ -6,9 +6,9 @@ import enMessagesImport from "../../../assets/i18n/en.json";
 
 export type Locale = "fr" | "en";
 
-const normalizeMessages = (messages: unknown) => {
+const normalizeMessages = (messages: JsonValue) => {
   if (!messages) return {};
-  if (typeof messages === "object" && "default" in (messages as Record<string, unknown>)) {
+  if (typeof messages === "object" && "default" in (messages as Record<string, JsonValue>)) {
     const record = messages as Record<string, Record<string, string>>;
     return record["default"] ?? {};
   }

@@ -295,7 +295,7 @@ export class ContactsComponent implements OnInit {
     this.status = this.i18n.t("contacts.google.status.connected");
   };
 
-  private resolveErrorMessage(err: unknown, fallbackKey: string): string {
+  private resolveErrorMessage(err: JsonValue, fallbackKey: string): string {
     const raw = (err as Error | undefined)?.message?.trim();
     if (!raw) return this.i18n.t(fallbackKey);
     return this.mapErrorCode(raw) || raw;

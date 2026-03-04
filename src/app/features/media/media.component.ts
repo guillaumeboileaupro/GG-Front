@@ -832,7 +832,7 @@ export class MediaComponent implements OnInit, OnDestroy {
     return this.videoExtensions.has(this.fileExtension(name));
   }
 
-  private extractMime(item: unknown): string | undefined {
+  private extractMime(item: JsonValue): string | undefined {
     const candidate = item as { mimeType?: string; type?: string };
     return candidate.mimeType || candidate.type;
   }

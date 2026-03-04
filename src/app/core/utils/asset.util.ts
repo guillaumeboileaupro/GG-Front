@@ -43,15 +43,15 @@ export function driveToAsset(file: DriveFileDto): Asset {
   };
 }
 
-function mapPhotoExif(exif?: Record<string, unknown>): AssetExif | undefined {
+function mapPhotoExif(exif?: Record<string, JsonValue>): AssetExif | undefined {
   if (!exif) return undefined;
   const gps = exif["gps"];
   const lat =
-    typeof (gps as { lat?: unknown } | undefined)?.["lat"] === "number"
+    typeof (gps as { lat?: JsonValue } | undefined)?.["lat"] === "number"
       ? ((gps as { lat: number })["lat"] as number)
       : undefined;
   const lon =
-    typeof (gps as { lon?: unknown } | undefined)?.["lon"] === "number"
+    typeof (gps as { lon?: JsonValue } | undefined)?.["lon"] === "number"
       ? ((gps as { lon: number })["lon"] as number)
       : undefined;
   return {

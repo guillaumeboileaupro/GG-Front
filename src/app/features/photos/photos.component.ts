@@ -1136,7 +1136,7 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
   // Helpers
   getExifValue(photo: PhotoDto, key: string): string {
     const exif = photo.exif || {};
-    const value = (exif as Record<string, unknown>)[key];
+    const value = (exif as Record<string, JsonValue>)[key];
     if (value === undefined || value === null) return "";
     return String(value);
   }
@@ -1200,10 +1200,10 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
   private getExifGps(photo: PhotoDto): { lat?: number; lon?: number } | null {
     const exif = photo.exif;
     if (!exif || typeof exif !== "object") return null;
-    const gps = (exif as Record<string, unknown>)["gps"];
+    const gps = (exif as Record<string, JsonValue>)["gps"];
     if (!gps || typeof gps !== "object") return null;
-    const lat = Number((gps as Record<string, unknown>)["lat"]);
-    const lon = Number((gps as Record<string, unknown>)["lon"]);
+    const lat = Number((gps as Record<string, JsonValue>)["lat"]);
+    const lon = Number((gps as Record<string, JsonValue>)["lon"]);
     if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
     return { lat, lon };
   }
@@ -1278,12 +1278,12 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
     setTimeout(() => (this.editStatus = ""), 2800);
   }
 
-  private handlePhotoEditsError(error: unknown) {
+  private handlePhotoEditsError(error: JsonValue) {
     this.editSaving = false;
     this.editStatus = this.extractPhotoUpdateError(error);
   }
 
-  private shouldRetryLegacyPhotoUpdate(error: unknown): boolean {
+  private shouldRetryLegacyPhotoUpdate(error: JsonValue): boolean {
     const message = this.extractPhotoUpdateError(error).toLowerCase();
     return (
       message.includes("locationcity") ||
@@ -1303,7 +1303,7 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
     };
   }
 
-  private extractPhotoUpdateError(error: unknown): string {
+  private extractPhotoUpdateError(error: JsonValue): string {
     if (error instanceof Error && error.message.trim()) {
       return error.message;
     }

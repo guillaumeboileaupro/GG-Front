@@ -131,7 +131,7 @@ export class NotesApiService {
 
   // Sharing handled via /shares
 
-  private handleError(error: unknown) {
+  private handleError(error: JsonValue) {
     return throwError(() => error);
   }
 }

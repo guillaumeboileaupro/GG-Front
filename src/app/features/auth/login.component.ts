@@ -115,7 +115,7 @@ export class LoginComponent implements OnDestroy {
         this.loginLoading = false;
         this.router.navigateByUrl("/dashboard");
       },
-      error: (err: unknown) => {
+      error: (err: JsonValue) => {
         this.loginLoading = false;
         this.loginError = this.resolveLoginError(err);
       }
@@ -163,7 +163,7 @@ export class LoginComponent implements OnDestroy {
     });
   }
 
-  private resolveLoginError(err: unknown): string {
+  private resolveLoginError(err: JsonValue): string {
     const rawMessage = (err as { message?: string } | null)?.message || "";
     const message = rawMessage.toLowerCase();
 

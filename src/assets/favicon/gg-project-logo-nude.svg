@@ -1,0 +1,18 @@
+<svg width="220" height="160" viewBox="0 0 220 160" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="gg-grad-1" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="var(--logo-grad-1-start, #21364f)"></stop>
+      <stop offset="100%" stop-color="var(--logo-grad-1-end, #4fd1c5)"></stop>
+    </linearGradient>
+    <linearGradient id="gg-grad-2" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="var(--logo-grad-2-start, #f472b6)"></stop>
+      <stop offset="100%" stop-color="var(--logo-grad-2-end, #fb7185)"></stop>
+    </linearGradient>
+  </defs>
+
+  <g transform="translate(16 36)" fill="none" stroke-width="14" stroke-linecap="round">
+    <path d="M80 85c-28 0-50-22-50-50S52 -15 80 -15s50 22 50 50h-50" stroke="url(#gg-grad-1)"></path>
+    <path d="M120 15h20c28 0 50 22 50 50s-22 50-50 50-50-22-50-50h50" stroke="url(#gg-grad-2)"></path>
+    <path d="M109 32c-3.5-4.5-11-2.5-11 4 0 5.2 5"></path>
+  </g>
+</svg>

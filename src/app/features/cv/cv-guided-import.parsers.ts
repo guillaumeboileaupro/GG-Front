@@ -14,6 +14,10 @@ type ParsedTextSource = {
   text: string;
 };
 
+type ParserJsonPrimitive = string | number | boolean | null;
+type ParserJsonValue = ParserJsonPrimitive | { [key: string]: ParserJsonValue } | ParserJsonValue[];
+type ParserJsonRecord = { [key: string]: ParserJsonValue };
+
 export type GuidedLinkedinPreview = {
   linkedinUrl?: string;
   headline?: string;
@@ -53,7 +57,7 @@ const normalize = (value: string): string =>
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
 
-const trim = (value: unknown): string => String(value || "").trim();
+const trim = (value: ParserJsonValue | undefined): string => String(value || "").trim();
 
 const pickField = (row: Record<string, string>, candidates: string[]): string => {
   for (const key of candidates) {
@@ -149,7 +153,7 @@ const parseCsvRows = (raw: string): Record<string, string>[] => {
   return items;
 };
 
-const parseJsonMaybe = (raw: string): unknown => {
+const parseJsonMaybe = (raw: string): ParserJsonValue | null => {
   const text = trim(raw);
   if (!text) return null;
   if (!text.startsWith("{") && !text.startsWith("[")) return null;
@@ -311,8 +315,8 @@ const parseLinkedinJson = (
   const payload = parseJsonMaybe(sourceText);
   if (!payload) return false;
 
-  const asRecord = (value: unknown): Record<string, unknown> =>
-    value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
+  const asRecord = (value: ParserJsonValue | null | undefined): ParserJsonRecord =>
+    value && typeof value === "object" && !Array.isArray(value) ? (value as ParserJsonRecord) : {};
 
   const root = asRecord(payload);
   const experiences = Array.isArray(root["experiences"])
@@ -343,30 +347,30 @@ const parseLinkedinJson = (
 
   for (const raw of experiences) {
     const item = toExperience({
-      title: trim((raw as Record<string, unknown>)?.["title"]),
+      title: trim((raw as ParserJsonRecord)?.["title"]),
       organization:
-        trim((raw as Record<string, unknown>)?.["organization"]) ||
-        trim((raw as Record<string, unknown>)?.["company"]),
-      startDate: trim((raw as Record<string, unknown>)?.["startDate"]),
-      endDate: trim((raw as Record<string, unknown>)?.["endDate"]),
-      description: trim((raw as Record<string, unknown>)?.["description"])
+        trim((raw as ParserJsonRecord)?.["organization"]) ||
+        trim((raw as ParserJsonRecord)?.["company"]),
+      startDate: trim((raw as ParserJsonRecord)?.["startDate"]),
+      endDate: trim((raw as ParserJsonRecord)?.["endDate"]),
+      description: trim((raw as ParserJsonRecord)?.["description"])
     });
     if (item) result.experiences.push(item);
   }
 
   for (const raw of education) {
     const item = toEducation({
-      degree: trim((raw as Record<string, unknown>)?.["degree"]),
-      institution: trim((raw as Record<string, unknown>)?.["institution"]),
-      year: trim((raw as Record<string, unknown>)?.["year"])
+      degree: trim((raw as ParserJsonRecord)?.["degree"]),
+      institution: trim((raw as ParserJsonRecord)?.["institution"]),
+      year: trim((raw as ParserJsonRecord)?.["year"])
     });
     if (item) result.education.push(item);
   }
 
   for (const raw of skills) {
     const item = toSkill({
-      name: trim((raw as Record<string, unknown>)?.["name"]),
-      level: trim((raw as Record<string, unknown>)?.["level"])
+      name: trim((raw as ParserJsonRecord)?.["name"]),
+      level: trim((raw as ParserJsonRecord)?.["level"])
     });
     if (item) result.skills.push(item);
   }
@@ -483,7 +487,7 @@ const parseResearchGateJson = (
   if (!payload) return false;
 
   const root = payload && typeof payload === "object" && !Array.isArray(payload)
-    ? (payload as Record<string, unknown>)
+    ? (payload as ParserJsonRecord)
     : {};
 
   if (typeof root["researchGateUrl"] === "string" && !result.researchGateUrl) {
@@ -495,22 +499,22 @@ const parseResearchGateJson = (
 
   for (const raw of publications) {
     const parsed = toPublication({
-      title: trim((raw as Record<string, unknown>)?.["title"]),
-      venue: trim((raw as Record<string, unknown>)?.["venue"]),
-      year: trim((raw as Record<string, unknown>)?.["year"]),
-      doi: trim((raw as Record<string, unknown>)?.["doi"]),
-      url: trim((raw as Record<string, unknown>)?.["url"])
+      title: trim((raw as ParserJsonRecord)?.["title"]),
+      venue: trim((raw as ParserJsonRecord)?.["venue"]),
+      year: trim((raw as ParserJsonRecord)?.["year"]),
+      doi: trim((raw as ParserJsonRecord)?.["doi"]),
+      url: trim((raw as ParserJsonRecord)?.["url"])
     });
     if (parsed) result.publications.push(parsed);
   }
 
   for (const raw of projects) {
     const parsed = toPublication({
-      title: trim((raw as Record<string, unknown>)?.["title"]),
-      venue: trim((raw as Record<string, unknown>)?.["venue"] || "Project"),
-      year: trim((raw as Record<string, unknown>)?.["year"]),
-      doi: trim((raw as Record<string, unknown>)?.["doi"]),
-      url: trim((raw as Record<string, unknown>)?.["url"])
+      title: trim((raw as ParserJsonRecord)?.["title"]),
+      venue: trim((raw as ParserJsonRecord)?.["venue"] || "Project"),
+      year: trim((raw as ParserJsonRecord)?.["year"]),
+      doi: trim((raw as ParserJsonRecord)?.["doi"]),
+      url: trim((raw as ParserJsonRecord)?.["url"])
     });
     if (parsed) result.projects.push(parsed);
   }

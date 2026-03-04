@@ -415,8 +415,8 @@ export class PublicCvComponent implements OnInit {
 
   trackProject = (_: number, item: ProjectItem) => `${item.name}-${item.url || ""}`;
 
-  resolveCvLogo(entry: { logoUrl?: string } & Record<string, unknown>): string {
-    const logoUrl = String(entry.logoUrl || "").trim();
+  resolveCvLogo(entry: { logoUrl?: string } | null | undefined): string {
+    const logoUrl = String(entry?.logoUrl || "").trim();
     if (logoUrl) return logoUrl;
     return "";
   }

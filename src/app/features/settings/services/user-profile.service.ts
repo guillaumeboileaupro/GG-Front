@@ -132,7 +132,7 @@ export class UserProfileService {
     return `${base}${path}`;
   }
 
-  private extractProfileSource(payload: unknown): ProfileLike {
+  private extractProfileSource(payload: JsonValue): ProfileLike {
     const profile = payload as MeProfile;
     const source = (profile?.user ?? profile ?? {}) as ProfileLike;
     return source || {};

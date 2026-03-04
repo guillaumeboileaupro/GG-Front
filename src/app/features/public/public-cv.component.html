@@ -117,7 +117,7 @@
           <div class="content-col">
             <div class="entry-head">
               <img
-                *ngIf="resolveCvLogo($any(item)) as logoUrl; else educationLogoFallback"
+                *ngIf="resolveCvLogo(item) as logoUrl; else educationLogoFallback"
                 class="entry-logo"
                 [src]="logoUrl"
                 [alt]="item.institution || item.degree"
@@ -145,7 +145,7 @@
           <div class="content-col">
             <div class="entry-head">
               <img
-                *ngIf="resolveCvLogo($any(item)) as logoUrl; else experienceLogoFallback"
+                *ngIf="resolveCvLogo(item) as logoUrl; else experienceLogoFallback"
                 class="entry-logo"
                 [src]="logoUrl"
                 [alt]="item.organization || item.company || item.title"
@@ -283,19 +283,21 @@
 
         <div class="pub-controls">
           <select
+            #publicationYearSelect
             class="field-control year-select"
             [value]="selectedPublicationYear"
-            (change)="selectedPublicationYear = $any($event.target).value || 'all'"
+            (change)="selectedPublicationYear = publicationYearSelect.value || 'all'"
           >
             <option value="all">{{ i18n.t("cv.public.filter.allYears") }}</option>
             <option *ngFor="let year of publicationYears" [value]="year">{{ year }}</option>
           </select>
           <input
+            #publicationQueryInput
             class="field-control"
             type="search"
             [placeholder]="i18n.t('cv.public.searchPlaceholder')"
             [value]="publicationQuery"
-            (input)="publicationQuery = $any($event.target).value || ''"
+            (input)="publicationQuery = publicationQueryInput.value || ''"
           />
         </div>
       </div>

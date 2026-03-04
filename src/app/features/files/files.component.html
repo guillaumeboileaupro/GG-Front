@@ -88,7 +88,7 @@
 
     <div class="zip-select-all">
       <label>
-        <input type="checkbox" [checked]="zipAllSelected()" (change)="toggleZipAll($any($event.target).checked)" />
+        <input type="checkbox" #zipAllCheckbox [checked]="zipAllSelected()" (change)="toggleZipAll(zipAllCheckbox.checked)" />
         <span>{{ i18n.t("files.zip.selectAll") }}</span>
       </label>
       <span>{{ selectedZipCount() }} / {{ zipEntries.length }}</span>

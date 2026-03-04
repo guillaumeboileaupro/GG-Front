@@ -704,7 +704,7 @@ export class AdminCvImportPageComponent implements OnInit {
   private applyJsonText(text: string): void {
     this.clearFeedback();
     try {
-      const parsed = JSON.parse(text) as unknown;
+      const parsed = JSON.parse(text) as JsonValue;
       this.busy = true;
       this.api.validateCvHelperProfile(parsed as CvProfileDto).subscribe({
         next: (resp) => {

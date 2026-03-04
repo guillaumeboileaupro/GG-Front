@@ -70,7 +70,7 @@ export function isRawPhoto(photo: PhotoDto | null | undefined): boolean {
   }
   const mime = (photo.mimeType || "").toLowerCase();
   if (mime.includes("raw")) return true;
-  const exif = (photo as unknown as { exif?: Record<string, unknown> }).exif || {};
+  const exif = ((photo as PhotoDto & { exif?: Record<string, JsonValue> }).exif || {});
   const format = typeof exif["format"] === "string" ? (exif["format"] as string) : "";
   const exifMime = typeof exif["mimeType"] === "string" ? (exif["mimeType"] as string) : "";
   if (format.toLowerCase().includes("raw")) return true;

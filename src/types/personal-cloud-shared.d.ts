@@ -95,7 +95,7 @@ declare module "personal-cloud-shared" {
     mimeType?: string;
     size?: number;
     path?: string;
-    exif?: Record<string, unknown>;
+    exif?: Record<string, JsonValue>;
     width?: number;
     height?: number;
     title?: string;
@@ -120,7 +120,7 @@ declare module "personal-cloud-shared" {
   export interface CreatePhotoRequestDto {
     fileId: string;
     takenAt?: string;
-    exif?: Record<string, unknown>;
+    exif?: Record<string, JsonValue>;
     width?: number;
     height?: number;
     description?: string;
