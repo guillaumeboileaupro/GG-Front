@@ -10,7 +10,7 @@ const RETRY_DONE = new HttpContextToken<boolean>(() => false);
 let refreshInFlight$: Observable<AuthTokenDto> | null = null;
 let loginRedirectInProgress = false;
 
-export const authInterceptor: HttpInterceptorFn = (req: HttpRequest<object>, next: HttpHandlerFn) => {
+export const authInterceptor: HttpInterceptorFn = (req, next: HttpHandlerFn) => {
   const auth = inject(AuthService);
   const router = inject(Router);
   const accessToken = auth.getAccessToken();
@@ -69,13 +69,13 @@ function getRefreshSingleFlight(auth: AuthService, router: Router): Observable<A
   return refreshInFlight$;
 }
 
-function withAuthHeader(request: HttpRequest<object>, accessToken: string): HttpRequest<object> {
+function withAuthHeader<T>(request: HttpRequest<T>, accessToken: string): HttpRequest<T> {
   return request.clone({
     setHeaders: { Authorization: `Bearer ${accessToken}` }
   });
 }
 
-function withCsrfHeaderIfNeeded(request: HttpRequest<object>): HttpRequest<object> {
+function withCsrfHeaderIfNeeded<T>(request: HttpRequest<T>): HttpRequest<T> {
   const method = request.method.toUpperCase();
   if (method === "GET" || method === "HEAD" || method === "OPTIONS") {
     return request;

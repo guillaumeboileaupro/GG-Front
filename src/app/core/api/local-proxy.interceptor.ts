@@ -1,9 +1,9 @@
-import { HttpHandlerFn, HttpInterceptorFn, HttpRequest } from "@angular/common/http";
+import { HttpHandlerFn, HttpInterceptorFn } from "@angular/common/http";
 
 const LOCAL_ORIGINS = new Set(["http://localhost:3000", "http://127.0.0.1:3000"]);
 
 export const localProxyInterceptor: HttpInterceptorFn = (
-  req: HttpRequest<object>,
+  req,
   next: HttpHandlerFn
 ) => {
   try {

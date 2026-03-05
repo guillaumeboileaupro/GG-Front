@@ -103,7 +103,7 @@ export class AdminErrorLogsPageComponent implements OnInit {
           }
 
           const header = response.headers.get("content-disposition");
-          const fileName = this.extractFilename(header) || "error-logs-export.json.gz";
+          const fileName = this.extractFilename(header) || "error-logs-all.json.gz";
           const url = URL.createObjectURL(blob);
           const link = document.createElement("a");
           link.href = url;
@@ -170,8 +170,12 @@ export class AdminErrorLogsPageComponent implements OnInit {
     if (!normalized) {
       return null;
     }
-    const iso = endOfDay ? `${normalized}T23:59:59.999Z` : `${normalized}T00:00:00.000Z`;
-    const ts = Date.parse(iso);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(normalized)) {
+      const iso = endOfDay ? `${normalized}T23:59:59.999Z` : `${normalized}T00:00:00.000Z`;
+      const ts = Date.parse(iso);
+      return Number.isFinite(ts) ? ts : null;
+    }
+    const ts = Date.parse(normalized);
     return Number.isFinite(ts) ? ts : null;
   }
 }

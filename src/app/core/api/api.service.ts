@@ -61,8 +61,7 @@ type ResetRequestResponse = {
 };
 
 type RawPresetDto = { id: string; name: string; settings: RawDevelopSettings };
-type ApiJsonPrimitive = string | number | boolean | null;
-type ApiJsonValue = ApiJsonPrimitive | ApiJsonObject | ApiJsonValue[];
+type ApiJsonValue = Parameters<<T>(value: T) => T>[0];
 type ApiJsonObject = { [key: string]: ApiJsonValue };
 
 type WelcomeLocationDto = {

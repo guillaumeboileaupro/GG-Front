@@ -32,13 +32,15 @@
       <button class="btn" (click)="load()">{{ i18n.t("common.retry") }}</button>
       <input
         class="filter-input date-input"
-        type="date"
+        type="datetime-local"
+        step="60"
         [(ngModel)]="exportFrom"
         [attr.title]="i18n.t('admin.errorLogs.export.from')"
       />
       <input
         class="filter-input date-input"
-        type="date"
+        type="datetime-local"
+        step="60"
         [(ngModel)]="exportTo"
         [attr.title]="i18n.t('admin.errorLogs.export.to')"
       />
