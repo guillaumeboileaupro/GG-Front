@@ -15,6 +15,7 @@ type NavItem = {
   adminOnly?: boolean;
   queryParams?: Record<string, string>;
   featureKey?: UserFeatureKey;
+  requiresPasswordManager?: boolean;
 };
 type NavSection = { titleKey: string; items?: NavItem[]; type?: "storage" };
 type StorageType = "nas" | "ftp" | "local";
@@ -81,6 +82,7 @@ export class SidebarComponent {
         { labelKey: "sidebar.item.contacts", path: "/contacts", icon: "contacts", featureKey: "contacts" },
         { labelKey: "sidebar.item.calendar", path: "/calendar", icon: "calendar_month", featureKey: "calendar" },
         { labelKey: "sidebar.item.weather", path: "/weather", icon: "partly_cloudy_day", featureKey: "weather" },
+        { labelKey: "sidebar.item.passwordManager", path: "/password-manager", icon: "password", requiresPasswordManager: true },
         { labelKey: "sidebar.item.notes", path: "/notes", icon: "sticky_note_2", featureKey: "notes" },
         { labelKey: "sidebar.item.mail", path: "/mail", icon: "mail", featureKey: "mail" }
       ]
@@ -138,6 +140,7 @@ export class SidebarComponent {
   shouldShow(item: NavItem) {
     if (item.adminOnly && !this.isAdmin()) return false;
     if (item.featureKey && !this.auth.hasFeature(item.featureKey)) return false;
+    if (item.requiresPasswordManager && !this.cfg.passwordManagerEnabled) return false;
     return true;
   }
 

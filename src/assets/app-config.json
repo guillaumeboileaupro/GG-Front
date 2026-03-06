@@ -2,5 +2,7 @@
     "apiUrl": "/api",
     "googleMapsApiKey": "",
     "ftpEnabled": true,
-    "loginOtpEnabled": false
+    "loginOtpEnabled": false,
+    "passwordManagerEnabled": true,
+    "passwordManagerUrl": ""
 }

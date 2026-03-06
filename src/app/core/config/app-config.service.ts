@@ -7,6 +7,8 @@ export type AppConfig = {
   googleMapsApiKey?: string;
   ftpEnabled?: boolean;
   loginOtpEnabled?: boolean;
+  passwordManagerEnabled?: boolean;
+  passwordManagerUrl?: string;
 };
 
 @Injectable({ providedIn: "root" })
@@ -15,7 +17,9 @@ export class AppConfigService {
         apiUrl: "",
         googleMapsApiKey: "",
         ftpEnabled: true,
-        loginOtpEnabled: false
+        loginOtpEnabled: false,
+        passwordManagerEnabled: true,
+        passwordManagerUrl: ""
     };
 
     constructor(private http: HttpClient) {}
@@ -36,6 +40,9 @@ export class AppConfigService {
         if (typeof this.cfg.loginOtpEnabled !== "boolean") {
             this.cfg.loginOtpEnabled = false;
         }
+        if (typeof this.cfg.passwordManagerEnabled !== "boolean") {
+            this.cfg.passwordManagerEnabled = true;
+        }
     }
 
     get apiUrl(): string {
@@ -55,6 +62,33 @@ export class AppConfigService {
 
     get loginOtpEnabled(): boolean {
         return this.cfg.loginOtpEnabled === true;
+    }
+
+    get passwordManagerEnabled(): boolean {
+        return this.cfg.passwordManagerEnabled === true;
+    }
+
+    get passwordManagerUrl(): string {
+        const configured = (this.cfg.passwordManagerUrl || "").trim();
+        if (configured) {
+            return configured;
+        }
+
+        if (typeof window === "undefined") {
+            return "http://localhost:8222";
+        }
+
+        const { protocol, hostname } = window.location;
+        const cleanProtocol = protocol === "https:" ? "https:" : "http:";
+        const isIpHost = /^(\d{1,3}\.){3}\d{1,3}$/.test(hostname);
+
+        if (hostname === "localhost" || hostname === "127.0.0.1" || isIpHost) {
+            return `${cleanProtocol}//${hostname}:8222`;
+        }
+
+        const labels = hostname.split(".").filter(Boolean);
+        const baseDomain = labels.length > 2 ? labels.slice(-2).join(".") : hostname;
+        return `${cleanProtocol}//vault.${baseDomain}`;
     }
 
 }
