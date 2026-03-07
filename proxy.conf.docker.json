@@ -122,6 +122,18 @@
     "changeOrigin": true,
     "logLevel": "debug"
   },
+  "/weather": {
+    "target": "http://api:3000",
+    "secure": false,
+    "changeOrigin": true,
+    "logLevel": "debug"
+  },
+  "/vault": {
+    "target": "http://api:3000",
+    "secure": false,
+    "changeOrigin": true,
+    "logLevel": "debug"
+  },
   "/storage": {
     "target": "http://api:3000",
     "secure": false,

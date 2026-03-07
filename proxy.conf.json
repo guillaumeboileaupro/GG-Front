@@ -122,6 +122,18 @@
     "changeOrigin": true,
     "logLevel": "debug"
   },
+  "/weather": {
+    "target": "http://localhost:6000",
+    "secure": false,
+    "changeOrigin": true,
+    "logLevel": "debug"
+  },
+  "/vault": {
+    "target": "http://localhost:6000",
+    "secure": false,
+    "changeOrigin": true,
+    "logLevel": "debug"
+  },
   "/storage": {
     "target": "http://localhost:6000",
     "secure": false,

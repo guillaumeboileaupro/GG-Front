@@ -44,6 +44,7 @@ import { HelpComponent } from "./features/help/help.component";
 import { WeatherPageComponent } from "./features/weather/weather-page.component";
 import { MediaComponent } from "./features/media/media.component";
 import { PasswordManagerComponent } from "./features/password-manager/password-manager.component";
+import { PasswordVaultComponent } from "./features/password-vault/password-vault.component";
 
 
 const PublicCvLoggedOutOnlyMatch: CanMatchFn = () => {
@@ -86,7 +87,8 @@ export const routes: Routes = [
       { path: "storage/:type/:volumeId", component: StorageExplorerComponent, canActivate: [FeatureGuard], data: { feature: "storage" } },
       { path: "calendar", component: CalendarComponent, canActivate: [FeatureGuard], data: { feature: "calendar" } },
       { path: "weather", component: WeatherPageComponent, canActivate: [FeatureGuard], data: { feature: "weather" } },
-      { path: "password-manager", component: PasswordManagerComponent },
+      { path: "password-manager", component: PasswordManagerComponent, canActivate: [FeatureGuard], data: { feature: "passwordManager" } },
+      { path: "password-vault", component: PasswordVaultComponent, canActivate: [FeatureGuard], data: { feature: "passwordManager" } },
       { path: "passwords", redirectTo: "password-manager", pathMatch: "full" },
       { path: "notes", component: NotesComponent, canActivate: [FeatureGuard], data: { feature: "notes" } },
       { path: "notes/:id", component: NotesComponent, canActivate: [FeatureGuard], data: { feature: "notes" } },

@@ -19,6 +19,8 @@ const PROXY_CONTEXTS = [
   "/health",
   "/admin",
   "/monitoring",
+  "/weather",
+  "/vault",
   "/storage",
   "/files",
   "/folders"

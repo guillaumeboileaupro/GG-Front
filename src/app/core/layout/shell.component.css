@@ -20,6 +20,7 @@
   flex: 1;
   padding: 20px 24px 32px;
   background: var(--bg);
+  overflow-x: hidden;
 }
 
 .page-container {

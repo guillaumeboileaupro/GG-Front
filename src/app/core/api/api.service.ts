@@ -38,6 +38,10 @@ import {
   ResolveShareResponseDto,
   ShareDto,
   ShareListItemDto,
+  VaultEntryDto,
+  VaultEntrySecretDto,
+  CreateVaultEntryRequestDto,
+  UpdateVaultEntryRequestDto,
   UpdateAlbumRequestDto,
   UpdateCalendarEventRequestDto,
   UpdateContactRequestDto,
@@ -237,6 +241,7 @@ export type AdminUserDto = {
     storage?: boolean;
     calendar?: boolean;
     weather?: boolean;
+    passwordManager?: boolean;
     notes?: boolean;
     mail?: boolean;
     contacts?: boolean;
@@ -1555,6 +1560,36 @@ export class ApiService {
       .pipe(catchError(this.handleError));
   }
 
+  listVaultEntries() {
+    return this.http
+      .get<VaultEntryDto[]>(this.url(endpoints.vault.entries))
+      .pipe(catchError(this.handleError));
+  }
+
+  createVaultEntry(payload: CreateVaultEntryRequestDto) {
+    return this.http
+      .post<VaultEntryDto>(this.url(endpoints.vault.entries), payload)
+      .pipe(catchError(this.handleError));
+  }
+
+  updateVaultEntry(id: string, payload: UpdateVaultEntryRequestDto) {
+    return this.http
+      .patch<VaultEntryDto>(this.url(endpoints.vault.entry(id)), payload)
+      .pipe(catchError(this.handleError));
+  }
+
+  deleteVaultEntry(id: string) {
+    return this.http
+      .delete<{ ok: true }>(this.url(endpoints.vault.entry(id)))
+      .pipe(catchError(this.handleError));
+  }
+
+  getVaultEntrySecret(id: string) {
+    return this.http
+      .get<VaultEntrySecretDto>(this.url(endpoints.vault.secret(id)))
+      .pipe(catchError(this.handleError));
+  }
+
   getPublicContactInfo() {
     return this.http
       .get<PublicContactInfoDto>(this.url(endpoints.public.contact))
@@ -2226,6 +2261,7 @@ export class ApiService {
       storage?: boolean;
       calendar?: boolean;
       weather?: boolean;
+      passwordManager?: boolean;
       notes?: boolean;
       mail?: boolean;
       contacts?: boolean;
@@ -2252,6 +2288,7 @@ export class ApiService {
       storage?: boolean;
       calendar?: boolean;
       weather?: boolean;
+      passwordManager?: boolean;
       notes?: boolean;
       mail?: boolean;
       contacts?: boolean;

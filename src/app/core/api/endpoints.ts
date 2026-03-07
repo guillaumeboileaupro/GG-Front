@@ -206,6 +206,11 @@ export const endpoints = {
   weather: {
     root: "/weather"
   },
+  vault: {
+    entries: "/vault/entries",
+    entry: (id: string) => `/vault/entries/${id}`,
+    secret: (id: string) => `/vault/entries/${id}/secret`
+  },
   googleCalendar: {
     list: "/google/calendar/list",
     events: "/google/calendar/events",

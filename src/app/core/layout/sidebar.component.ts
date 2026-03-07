@@ -82,7 +82,20 @@ export class SidebarComponent {
         { labelKey: "sidebar.item.contacts", path: "/contacts", icon: "contacts", featureKey: "contacts" },
         { labelKey: "sidebar.item.calendar", path: "/calendar", icon: "calendar_month", featureKey: "calendar" },
         { labelKey: "sidebar.item.weather", path: "/weather", icon: "partly_cloudy_day", featureKey: "weather" },
-        { labelKey: "sidebar.item.passwordManager", path: "/password-manager", icon: "password", requiresPasswordManager: true },
+        {
+          labelKey: "sidebar.item.passwordManager",
+          path: "/password-manager",
+          icon: "password",
+          requiresPasswordManager: true,
+          featureKey: "passwordManager"
+        },
+        {
+          labelKey: "sidebar.item.passwordVault",
+          path: "/password-vault",
+          icon: "key",
+          requiresPasswordManager: true,
+          featureKey: "passwordManager"
+        },
         { labelKey: "sidebar.item.notes", path: "/notes", icon: "sticky_note_2", featureKey: "notes" },
         { labelKey: "sidebar.item.mail", path: "/mail", icon: "mail", featureKey: "mail" }
       ]

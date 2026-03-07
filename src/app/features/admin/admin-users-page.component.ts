@@ -40,6 +40,7 @@ export class AdminUsersPageComponent implements OnInit {
     storage: "admin.users.feature.storage",
     calendar: "admin.users.feature.calendar",
     weather: "admin.users.feature.weather",
+    passwordManager: "admin.users.feature.passwordManager",
     notes: "admin.users.feature.notes",
     mail: "admin.users.feature.mail",
     contacts: "admin.users.feature.contacts",
