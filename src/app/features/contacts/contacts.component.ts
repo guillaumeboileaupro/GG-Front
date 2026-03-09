@@ -295,8 +295,8 @@ export class ContactsComponent implements OnInit, OnDestroy {
       if (imported === 0) {
         this.error = this.i18n.t("contacts.import.noneImported");
       }
-    } catch (error) {
-      this.error = this.resolveErrorMessage(error, "contacts.import.failed");
+    } catch {
+      this.error = this.i18n.t("contacts.import.failed");
     } finally {
       this.importing = false;
       if (input) input.value = "";
@@ -311,8 +311,8 @@ export class ContactsComponent implements OnInit, OnDestroy {
       const filename = `contacts-export-${this.exportStamp()}.json`;
       this.downloadText(filename, `${JSON.stringify(rows, null, 2)}\n`, "application/json;charset=utf-8");
       this.status = this.i18n.t("contacts.export.done", undefined, { count: rows.length });
-    } catch (error) {
-      this.error = this.resolveErrorMessage(error, "contacts.export.failed");
+    } catch {
+      this.error = this.i18n.t("contacts.export.failed");
     } finally {
       this.exportBusy = false;
     }
@@ -345,8 +345,8 @@ export class ContactsComponent implements OnInit, OnDestroy {
       const filename = `contacts-export-${this.exportStamp()}.csv`;
       this.downloadText(filename, `${csvRows.join("\n")}\n`, "text/csv;charset=utf-8");
       this.status = this.i18n.t("contacts.export.done", undefined, { count: rows.length });
-    } catch (error) {
-      this.error = this.resolveErrorMessage(error, "contacts.export.failed");
+    } catch {
+      this.error = this.i18n.t("contacts.export.failed");
     } finally {
       this.exportBusy = false;
     }
@@ -565,8 +565,18 @@ export class ContactsComponent implements OnInit, OnDestroy {
     this.status = this.i18n.t("contacts.google.status.connected");
   };
 
-  private resolveErrorMessage(err: unknown, fallbackKey: string): string {
-    const raw = (err as Error | undefined)?.message?.trim();
+  private resolveErrorMessage(
+    err: Error | { message?: string | null } | string | null | undefined,
+    fallbackKey: string
+  ): string {
+    let raw = "";
+    if (typeof err === "string") {
+      raw = err.trim();
+    } else if (err instanceof Error) {
+      raw = err.message.trim();
+    } else if (err && typeof err.message === "string") {
+      raw = err.message.trim();
+    }
     if (!raw) return this.i18n.t(fallbackKey);
     return this.mapErrorCode(raw) || raw;
   }
