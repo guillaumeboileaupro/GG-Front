@@ -1,6 +1,7 @@
 import { CommonModule } from "@angular/common";
 import { FormsModule } from "@angular/forms";
 import { Component, OnDestroy, OnInit } from "@angular/core";
+import { ActivatedRoute, Router } from "@angular/router";
 import { Subscription } from "rxjs";
 import { ApiService } from "../../core/api/api.service";
 import { I18nService } from "../../core/utils/i18n.service";
@@ -16,6 +17,7 @@ import {
 } from "personal-cloud-shared";
 
 type ImapTestStatus = "idle" | "testing" | "ok" | "error";
+type ComposeQueryPayload = { to: string; subject: string; body: string };
 
 @Component({
   selector: "app-mail",
@@ -73,11 +75,18 @@ export class MailComponent implements OnInit, OnDestroy {
   composeStatus = "";
 
   searchHints: string[] = [];
+  private composeQueryPending: ComposeQueryPayload | null = null;
   private localeSub?: Subscription;
 
-  constructor(private api: ApiService, public i18n: I18nService) {}
+  constructor(
+    private api: ApiService,
+    private route: ActivatedRoute,
+    private router: Router,
+    public i18n: I18nService
+  ) {}
 
   ngOnInit(): void {
+    this.captureComposeQueryParams();
     this.refreshSearchHints();
     this.localeSub = this.i18n.locale$.subscribe(() => this.refreshSearchHints());
     window.addEventListener("message", this.oauthListener);
@@ -116,6 +125,7 @@ export class MailComponent implements OnInit, OnDestroy {
         const target = this.accounts.find((acc) => acc.id === stored) ?? defaultAccount;
         if (target) {
           this.selectAccount(target);
+          this.tryApplyComposeQuery();
         } else {
           this.selectedAccount = undefined;
           this.selectedAccountId = "";
@@ -760,5 +770,38 @@ export class MailComponent implements OnInit, OnDestroy {
       .split(",")
       .map((token) => token.trim())
       .filter(Boolean);
+  }
+
+  private captureComposeQueryParams() {
+    const compose = (this.route.snapshot.queryParamMap.get("compose") || "").trim();
+    if (compose !== "1") {
+      this.composeQueryPending = null;
+      return;
+    }
+    this.composeQueryPending = {
+      to: (this.route.snapshot.queryParamMap.get("to") || "").trim(),
+      subject: (this.route.snapshot.queryParamMap.get("subject") || "").trim(),
+      body: (this.route.snapshot.queryParamMap.get("body") || "").trim()
+    };
+  }
+
+  private tryApplyComposeQuery() {
+    if (!this.composeQueryPending || !this.selectedAccountId) return;
+    const payload = this.composeQueryPending;
+    this.openCompose("new");
+    this.composeTo = payload.to;
+    this.composeSubject = payload.subject;
+    this.composeBody = payload.body;
+    this.composeQueryPending = null;
+    this.clearComposeQueryParams();
+  }
+
+  private clearComposeQueryParams() {
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { compose: null, to: null, subject: null, body: null },
+      queryParamsHandling: "merge",
+      replaceUrl: true
+    });
   }
 }

@@ -5,11 +5,17 @@
       <p>{{ i18n.t("contacts.subtitle") }}</p>
     </div>
     <div class="header-actions">
+      <button class="btn ghost" type="button" *ngIf="!tableOnly" (click)="openTablePage()">
+        {{ i18n.t("contacts.action.tablePage") }}
+      </button>
+      <button class="btn ghost" type="button" *ngIf="tableOnly" (click)="openFullPage()">
+        {{ i18n.t("contacts.action.fullPage") }}
+      </button>
       <button class="btn ghost" type="button" (click)="refresh()">{{ i18n.t("monitoring.action.refresh") }}</button>
     </div>
   </header>
 
-  <section class="google-card">
+  <section class="google-card" *ngIf="!tableOnly">
     <div class="google-main">
       <div class="google-title">{{ i18n.t("contacts.google.title") }}</div>
       <div class="google-status" [class.ok]="googleConnected" [class.off]="!googleConnected">
@@ -35,7 +41,7 @@
     </div>
   </section>
 
-  <section class="google-card">
+  <section class="google-card" *ngIf="!tableOnly">
     <div class="google-main">
       <div class="google-title">{{ i18n.t("contacts.google.remoteTitle") }}</div>
       <div class="google-meta">{{ i18n.t("contacts.google.remoteSubtitle") }}</div>
@@ -46,7 +52,7 @@
     </div>
   </section>
 
-  <section class="list-card remote-google-card">
+  <section class="list-card remote-google-card" *ngIf="!tableOnly">
     <div class="list-toolbar">
       <strong>{{ i18n.t("contacts.google.remoteList") }}</strong>
     </div>
@@ -69,8 +75,8 @@
   <div class="banner ok" *ngIf="status">{{ status }}</div>
   <div class="banner error" *ngIf="error">{{ error }}</div>
 
-  <section class="contacts-layout">
-    <aside class="editor-card">
+  <section class="contacts-layout" [class.table-only]="tableOnly">
+    <aside class="editor-card" *ngIf="!tableOnly">
       <h3>{{ editingId ? i18n.t("contacts.form.edit") : i18n.t("contacts.form.create") }}</h3>
       <div class="form-grid">
         <label>
@@ -101,6 +107,22 @@
           <span>{{ i18n.t("contacts.form.tags") }}</span>
           <input type="text" [(ngModel)]="draft.tags" />
         </label>
+        <div class="wide group-inline" *ngIf="availableGroups.length">
+          <span class="group-inline-label">{{ i18n.t("contacts.group.quickAdd") }}</span>
+          <div class="group-inline-list">
+            <button class="btn chip-btn" type="button" *ngFor="let group of availableGroups" (click)="addGroupToDraft(group)">
+              + {{ group }}
+            </button>
+          </div>
+        </div>
+        <div class="wide draft-groups" *ngIf="draftGroups.length">
+          <span class="group-inline-label">{{ i18n.t("contacts.group.selected") }}</span>
+          <div class="group-inline-list">
+            <button class="btn chip-btn active" type="button" *ngFor="let group of draftGroups" (click)="removeGroupFromDraft(group)">
+              {{ group }} ×
+            </button>
+          </div>
+        </div>
         <label class="wide">
           <span>{{ i18n.t("contacts.form.notes") }}</span>
           <textarea rows="4" [(ngModel)]="draft.notes"></textarea>
@@ -117,28 +139,104 @@
     </aside>
 
     <div class="list-card">
-      <div class="list-toolbar">
+      <div class="list-toolbar table-toolbar">
         <input type="search" [(ngModel)]="filter" [placeholder]="i18n.t('contacts.search')" />
+        <select [ngModel]="groupFilter" (ngModelChange)="applyGroupFilter($event)">
+          <option value="__all">{{ i18n.t("contacts.group.all") }}</option>
+          <option value="__none">{{ i18n.t("contacts.group.none") }}</option>
+          <option *ngFor="let group of availableGroups" [value]="group">{{ group }}</option>
+        </select>
+        <div class="group-create">
+          <input
+            type="text"
+            [(ngModel)]="groupDraft"
+            [placeholder]="i18n.t('contacts.group.placeholder')"
+            (keydown.enter)="createGroup(); $event.preventDefault()"
+          />
+          <button class="btn ghost" type="button" (click)="createGroup()">{{ i18n.t("contacts.group.create") }}</button>
+        </div>
+      </div>
+
+      <div class="import-export-bar">
+        <input
+          #contactsImportInput
+          type="file"
+          accept=".csv,.json,.txt,text/csv,application/json,text/plain"
+          (change)="onImportFileChange($event)"
+          hidden
+        />
+        <button class="btn ghost" type="button" [disabled]="importing" (click)="contactsImportInput.click()">
+          {{ importing ? i18n.t("contacts.import.loading") : i18n.t("contacts.import.action") }}
+        </button>
+        <button class="btn ghost" type="button" [disabled]="exportBusy" (click)="exportContactsCsv()">
+          {{ i18n.t("contacts.export.csv") }}
+        </button>
+        <button class="btn ghost" type="button" [disabled]="exportBusy" (click)="exportContactsJson()">
+          {{ i18n.t("contacts.export.json") }}
+        </button>
+      </div>
+
+      <div class="group-pills" *ngIf="availableGroups.length">
+        <button class="btn group-pill" type="button" [class.active]="groupFilter === '__all'" (click)="applyGroupFilter('__all')">
+          {{ i18n.t("contacts.group.all") }}
+        </button>
+        <button class="btn group-pill" type="button" [class.active]="groupFilter === '__none'" (click)="applyGroupFilter('__none')">
+          {{ i18n.t("contacts.group.none") }}
+        </button>
+        <button
+          class="btn group-pill"
+          type="button"
+          *ngFor="let group of availableGroups"
+          [class.active]="groupFilter === group"
+          (click)="applyGroupFilter(group)"
+        >
+          {{ group }}
+        </button>
       </div>
 
       <div class="loading" *ngIf="loading">{{ i18n.t("common.loading") }}</div>
 
-      <div class="contacts-list" *ngIf="!loading && filteredItems.length">
-        <article class="contact-row" *ngFor="let item of filteredItems">
-          <div class="contact-main">
-            <div class="name">{{ item.displayName }}</div>
-            <div class="meta">{{ item.company || i18n.t("common.na") }}</div>
-            <div class="meta">{{ item.emails?.[0]?.value || i18n.t("common.na") }}</div>
-            <div class="meta">{{ item.phones?.[0]?.value || i18n.t("common.na") }}</div>
-          </div>
-          <div class="contact-actions">
-            <button class="btn ghost" type="button" (click)="edit(item)">{{ i18n.t("common.edit") }}</button>
-            <button class="btn danger" type="button" (click)="remove(item)">{{ i18n.t("common.delete") }}</button>
-          </div>
-        </article>
+      <div class="table-wrap" *ngIf="!loading">
+        <table class="contacts-table">
+          <thead>
+            <tr>
+              <th>{{ i18n.t("contacts.table.name") }}</th>
+              <th>{{ i18n.t("contacts.table.email") }}</th>
+              <th>{{ i18n.t("contacts.table.phone") }}</th>
+              <th>{{ i18n.t("contacts.table.company") }}</th>
+              <th>{{ i18n.t("contacts.table.groups") }}</th>
+              <th>{{ i18n.t("contacts.table.source") }}</th>
+              <th>{{ i18n.t("contacts.table.updated") }}</th>
+              <th>{{ i18n.t("contacts.table.actions") }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let item of filteredItems; trackBy: trackByContact">
+              <td class="col-name">{{ item.displayName || i18n.t("common.na") }}</td>
+              <td>{{ item.emails?.[0]?.value || i18n.t("common.na") }}</td>
+              <td>{{ item.phones?.[0]?.value || i18n.t("common.na") }}</td>
+              <td>{{ item.company || i18n.t("common.na") }}</td>
+              <td class="col-groups">
+                <span class="tag-chip" *ngFor="let tag of item.tags">{{ tag }}</span>
+                <span class="muted-inline" *ngIf="!item.tags?.length">{{ i18n.t("contacts.group.none") }}</span>
+              </td>
+              <td>{{ item.source || i18n.t("common.na") }}</td>
+              <td>{{ item.updatedAt ? (item.updatedAt | date:'short') : i18n.t("common.na") }}</td>
+              <td class="col-actions">
+                <button class="btn ghost small" type="button" (click)="mailContact(item)">{{ i18n.t("contacts.action.mail") }}</button>
+                <button class="btn ghost small" type="button" (click)="calendarContact(item)">
+                  {{ i18n.t("contacts.action.calendar") }}
+                </button>
+                <button class="btn ghost small" type="button" (click)="edit(item)">{{ i18n.t("common.edit") }}</button>
+                <button class="btn danger small" type="button" (click)="remove(item)">{{ i18n.t("common.delete") }}</button>
+              </td>
+            </tr>
+            <tr *ngIf="!filteredItems.length">
+              <td colspan="8" class="muted-inline">{{ i18n.t("contacts.empty") }}</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
-
-      <div class="empty" *ngIf="!loading && !filteredItems.length">{{ i18n.t("contacts.empty") }}</div>
     </div>
   </section>
 </section>

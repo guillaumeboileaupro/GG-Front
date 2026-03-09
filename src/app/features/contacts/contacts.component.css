@@ -66,6 +66,10 @@
   align-items: start;
 }
 
+.contacts-layout.table-only {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .editor-card,
 .list-card {
   border: 1px solid var(--border);
@@ -129,7 +133,8 @@
   margin-bottom: 10px;
 }
 
-.list-toolbar input {
+.list-toolbar input,
+.list-toolbar select {
   width: 100%;
   box-sizing: border-box;
   border: 1px solid var(--border);
@@ -138,6 +143,44 @@
   color: var(--text);
   min-height: 40px;
   padding: 8px 10px;
+}
+
+.table-toolbar {
+  display: grid;
+  grid-template-columns: minmax(220px, 1.5fr) minmax(180px, 0.9fr) minmax(260px, 1fr);
+  gap: 10px;
+}
+
+.import-export-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.group-create {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+
+.group-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.group-pill {
+  min-height: 30px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+}
+
+.group-pill.active {
+  border-color: var(--accent);
+  background: color-mix(in oklab, var(--accent) 18%, transparent);
 }
 
 .contacts-list {
@@ -185,10 +228,110 @@
   cursor: pointer;
 }
 
+.btn.small {
+  padding: 5px 9px;
+  min-height: 28px;
+  font-size: 12px;
+}
+
+.chip-btn {
+  border-radius: 999px;
+  padding: 4px 10px;
+  min-height: 28px;
+  font-size: 12px;
+}
+
+.chip-btn.active {
+  border-color: var(--accent);
+  background: color-mix(in oklab, var(--accent) 20%, transparent);
+}
+
 .btn.danger {
   border-color: var(--danger);
   color: var(--danger);
   background: transparent;
+}
+
+.group-inline {
+  display: grid;
+  gap: 6px;
+}
+
+.group-inline-label {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.group-inline-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.draft-groups {
+  display: grid;
+  gap: 6px;
+}
+
+.table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.contacts-table {
+  width: 100%;
+  min-width: 1080px;
+  border-collapse: collapse;
+  background: var(--surface-2);
+}
+
+.contacts-table thead th {
+  text-align: left;
+  font-size: 12px;
+  letter-spacing: 0.03em;
+  color: var(--muted);
+  padding: 10px;
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in oklab, var(--surface) 78%, transparent);
+}
+
+.contacts-table tbody td {
+  padding: 10px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+
+.contacts-table tbody tr:hover {
+  background: color-mix(in oklab, var(--accent) 10%, transparent);
+}
+
+.col-name {
+  font-weight: 700;
+}
+
+.col-groups {
+  min-width: 160px;
+}
+
+.tag-chip {
+  display: inline-flex;
+  align-items: center;
+  margin: 2px 6px 2px 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: color-mix(in oklab, var(--surface) 74%, transparent);
+  font-size: 12px;
+}
+
+.muted-inline {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.col-actions {
+  white-space: nowrap;
 }
 
 .banner {
@@ -215,6 +358,10 @@
 
 @media (max-width: 960px) {
   .contacts-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .table-toolbar {
     grid-template-columns: 1fr;
   }
 }

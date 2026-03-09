@@ -9,7 +9,10 @@ import { ApiService } from "../../core/api/api.service";
 import {
   CreateVaultEntryRequestDto,
   UpdateVaultEntryRequestDto,
-  VaultEntryDto
+  VaultEntryDto,
+  VaultwardenSyncPullDto,
+  VaultwardenSyncStatusDto,
+  VaultwardenSyncRunDto
 } from "personal-cloud-shared";
 
 type PasswordSetupTaskKey =
@@ -158,6 +161,8 @@ const PASSWORD_SETUP_TASKS: PasswordSetupTask[] = [
 export class PasswordVaultComponent implements OnInit, OnDestroy {
   @ViewChild("vaultImportInput")
   vaultImportInput?: ElementRef<HTMLInputElement>;
+  @ViewChild("vaultSyncPullInput")
+  vaultSyncPullInput?: ElementRef<HTMLInputElement>;
 
   copying = signal(false);
   copied = signal(false);
@@ -188,6 +193,12 @@ export class PasswordVaultComponent implements OnInit, OnDestroy {
   vaultChecksBusy = false;
   vaultPasswordChecks: Record<string, VaultPasswordCheck> = {};
   visibleVaultPasswords: Record<string, string> = {};
+  vaultSyncLoading = false;
+  vaultSyncBusy = false;
+  vaultSyncPullMode: "all" | "pending" = "pending";
+  vaultSyncStatusState: VaultwardenSyncStatusDto | null = null;
+  vaultSyncError = "";
+  vaultSyncStatusMessage = "";
   vaultForm: VaultFormState = this.emptyVaultForm();
   private readonly firefoxAddonUrl = "https://addons.mozilla.org/firefox/addon/bitwarden-password-manager/";
   private readonly chromiumExtensionUrl = "https://chromewebstore.google.com/detail/bitwarden-free-password-m/nngceckbapebfimnlniiiahkandclblb";
@@ -200,6 +211,7 @@ export class PasswordVaultComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.loadVaultEntries();
+    this.loadVaultSyncStatus();
   }
 
   ngOnDestroy(): void {
@@ -436,6 +448,202 @@ export class PasswordVaultComponent implements OnInit, OnDestroy {
         this.vaultPasswordChecks = {};
         this.vaultError = this.resolveErrorMessage(err, "passwordManager.internal.error.load");
       }
+    });
+  }
+
+  loadVaultSyncStatus(): void {
+    this.vaultSyncLoading = true;
+    this.vaultSyncError = "";
+    this.api.getVaultwardenSyncStatus().subscribe({
+      next: (status) => {
+        this.vaultSyncStatusState = status;
+        this.vaultSyncLoading = false;
+      },
+      error: (err: Error) => {
+        this.vaultSyncLoading = false;
+        this.vaultSyncError = this.resolveErrorMessage(err, "passwordManager.sync.error.status");
+      }
+    });
+  }
+
+  provisionVaultwardenUser(): void {
+    if (this.vaultSyncBusy) {
+      return;
+    }
+    this.vaultSyncBusy = true;
+    this.vaultSyncError = "";
+    this.vaultSyncStatusMessage = "";
+    this.api.provisionVaultwardenUser().subscribe({
+      next: (status) => {
+        this.vaultSyncStatusState = status;
+        this.vaultSyncBusy = false;
+        this.vaultSyncStatusMessage = this.i18n.t("passwordManager.sync.status.provisionTriggered");
+      },
+      error: (err: Error) => {
+        this.vaultSyncBusy = false;
+        this.vaultSyncError = this.resolveErrorMessage(err, "passwordManager.sync.error.provision");
+      }
+    });
+  }
+
+  exportVaultwardenSyncCsv(mode: "all" | "pending"): void {
+    if (this.vaultSyncBusy) {
+      return;
+    }
+    this.vaultSyncBusy = true;
+    this.vaultSyncError = "";
+    this.vaultSyncStatusMessage = "";
+    this.api.prepareVaultwardenSync({ mode }).subscribe({
+      next: (prepared) => {
+        this.downloadTextFile(prepared.filename, prepared.csv, "text/csv;charset=utf-8");
+        this.vaultSyncBusy = false;
+        this.vaultSyncStatusMessage = this.i18n.t("passwordManager.sync.status.csvReady", undefined, {
+          count: prepared.count
+        });
+        this.loadVaultSyncStatus();
+      },
+      error: (err: Error) => {
+        this.vaultSyncBusy = false;
+        this.vaultSyncError = this.resolveErrorMessage(err, "passwordManager.sync.error.prepare");
+      }
+    });
+  }
+
+  runVaultwardenSync(mode: "all" | "pending"): void {
+    if (this.vaultSyncBusy) {
+      return;
+    }
+    const importTab = this.preOpenVaultImportTab();
+    this.vaultSyncBusy = true;
+    this.vaultSyncError = "";
+    this.vaultSyncStatusMessage = "";
+    this.api.runVaultwardenSync({ mode }).subscribe({
+      next: (result: VaultwardenSyncRunDto) => {
+        this.downloadTextFile(result.prepared.filename, result.prepared.csv, "text/csv;charset=utf-8");
+        this.vaultSyncStatusState = result.status;
+        this.vaultSyncBusy = false;
+        const baseMessage = this.i18n.t("passwordManager.sync.status.runDone", undefined, {
+          count: result.prepared.count
+        });
+        const pullMessage = this.pullSummaryLabel(result.pull);
+        this.vaultSyncStatusMessage = pullMessage ? `${baseMessage} ${pullMessage}` : baseMessage;
+        this.navigateToVaultImport(importTab);
+      },
+      error: (err: Error) => {
+        this.vaultSyncBusy = false;
+        this.closeVaultImportTab(importTab);
+        this.vaultSyncError = this.resolveErrorMessage(err, "passwordManager.sync.error.run");
+      }
+    });
+  }
+
+  triggerVaultwardenBidirectionalSync(mode: "all" | "pending"): void {
+    if (this.vaultSyncBusy) {
+      return;
+    }
+    const input = this.vaultSyncPullInput?.nativeElement;
+    if (!input) {
+      return;
+    }
+    this.vaultSyncPullMode = mode;
+    input.value = "";
+    input.click();
+  }
+
+  async onVaultSyncPullFile(event: Event): Promise<void> {
+    const target = event.target;
+    if (!(target instanceof HTMLInputElement)) {
+      return;
+    }
+    const file = target.files?.[0];
+    if (!file) {
+      return;
+    }
+
+    try {
+      const text = await file.text();
+      if (!text.trim()) {
+        this.vaultSyncError = this.i18n.t("passwordManager.sync.error.pullEmpty");
+        return;
+      }
+      if (this.vaultSyncBusy) {
+        return;
+      }
+      const importTab = this.preOpenVaultImportTab();
+      this.vaultSyncBusy = true;
+      this.vaultSyncError = "";
+      this.vaultSyncStatusMessage = "";
+      const mode = this.vaultSyncPullMode;
+      this.api
+        .runVaultwardenSync({
+          mode,
+          pullCsv: text,
+          pullFilename: file.name
+        })
+        .subscribe({
+          next: (result: VaultwardenSyncRunDto) => {
+            this.downloadTextFile(result.prepared.filename, result.prepared.csv, "text/csv;charset=utf-8");
+            this.vaultSyncStatusState = result.status;
+            this.vaultSyncBusy = false;
+            const baseMessage = this.i18n.t("passwordManager.sync.status.runDone", undefined, {
+              count: result.prepared.count
+            });
+            const pullMessage = this.pullSummaryLabel(result.pull);
+            this.vaultSyncStatusMessage = pullMessage ? `${baseMessage} ${pullMessage}` : baseMessage;
+            this.navigateToVaultImport(importTab);
+          },
+          error: (err: Error) => {
+            this.vaultSyncBusy = false;
+            this.closeVaultImportTab(importTab);
+            this.vaultSyncError = this.resolveErrorMessage(err, "passwordManager.sync.error.run");
+          }
+        });
+    } catch {
+      this.vaultSyncError = this.i18n.t("passwordManager.sync.error.pullRead");
+    } finally {
+      target.value = "";
+    }
+  }
+
+  openVaultImportPage(): void {
+    if (typeof window === "undefined") return;
+    window.open(this.vaultImportUrl(), "_blank", "noopener,noreferrer");
+  }
+
+  vaultSyncProvisionClass(): string {
+    const status = this.vaultSyncStatusState?.provisionStatus || "never";
+    if (status === "success") return "sync-pill--ok";
+    if (status === "error") return "sync-pill--danger";
+    if (status === "disabled") return "sync-pill--disabled";
+    return "sync-pill--neutral";
+  }
+
+  vaultSyncProvisionLabel(): string {
+    const state = this.vaultSyncStatusState;
+    if (!state) {
+      return this.i18n.t("passwordManager.sync.status.unknown");
+    }
+    if (state.provisionStatus === "success") {
+      return this.i18n.t("passwordManager.sync.status.provisioned");
+    }
+    if (state.provisionStatus === "error") {
+      return this.i18n.t("passwordManager.sync.status.provisionError");
+    }
+    if (state.provisionStatus === "disabled" || !state.enabled) {
+      return this.i18n.t("passwordManager.sync.status.disabled");
+    }
+    return this.i18n.t("passwordManager.sync.status.notProvisioned");
+  }
+
+  private pullSummaryLabel(pull: VaultwardenSyncPullDto | undefined): string {
+    if (!pull) {
+      return "";
+    }
+    return this.i18n.t("passwordManager.sync.status.pullSummary", undefined, {
+      imported: pull.imported,
+      updated: pull.updated,
+      unchanged: pull.unchanged,
+      skipped: pull.skipped
     });
   }
 
@@ -961,67 +1169,95 @@ export class PasswordVaultComponent implements OnInit, OnDestroy {
     }
 
     this.vaultChecksBusy = true;
-
-    const passwordsByEntryId: Record<string, string> = {};
-    await Promise.all(
-      entries.map(async (entry) => {
-        try {
-          const secret = await firstValueFrom(this.api.getVaultEntrySecret(entry.id));
-          passwordsByEntryId[entry.id] = secret.password || "";
-        } catch {
-          // Ignore per-entry errors and mark as unavailable in the resulting check map.
-        }
-      })
-    );
-
-    const useCountByFingerprint: Record<string, number> = {};
-    for (const password of Object.values(passwordsByEntryId)) {
-      const fingerprint = this.passwordFingerprint(password);
-      useCountByFingerprint[fingerprint] = (useCountByFingerprint[fingerprint] || 0) + 1;
-    }
-
-    const nextChecks: Record<string, VaultPasswordCheck> = {};
-    for (const entry of entries) {
-      const password = passwordsByEntryId[entry.id];
-      if (password === undefined) {
+    try {
+      const response = await firstValueFrom(this.api.getVaultPasswordChecks());
+      if (runId !== this.vaultCheckRunId) {
+        return;
+      }
+      const nextChecks: Record<string, VaultPasswordCheck> = {};
+      for (const entry of entries) {
         nextChecks[entry.id] = {
           available: false,
           score: 0,
           level: "unknown",
           reused: 0
         };
-        continue;
       }
-      const score = this.scorePassword(password);
-      const fingerprint = this.passwordFingerprint(password);
-      const reused = Math.max(0, (useCountByFingerprint[fingerprint] || 0) - 1);
-      nextChecks[entry.id] = {
-        available: true,
-        score,
-        level: this.levelFromScore(score),
-        reused
-      };
+      for (const item of response.items || []) {
+        if (!nextChecks[item.entryId]) {
+          continue;
+        }
+        nextChecks[item.entryId] = {
+          available: item.available === true,
+          score: Number.isFinite(item.score) ? item.score : 0,
+          level: item.level || "unknown",
+          reused: Number.isFinite(item.reused) ? item.reused : 0
+        };
+      }
+      this.vaultPasswordChecks = nextChecks;
+    } catch {
+      if (runId !== this.vaultCheckRunId) {
+        return;
+      }
+      const fallbackChecks: Record<string, VaultPasswordCheck> = {};
+      for (const entry of entries) {
+        fallbackChecks[entry.id] = {
+          available: false,
+          score: 0,
+          level: "unknown",
+          reused: 0
+        };
+      }
+      this.vaultPasswordChecks = fallbackChecks;
+    } finally {
+      if (runId === this.vaultCheckRunId) {
+        this.vaultChecksBusy = false;
+      }
     }
-
-    if (runId !== this.vaultCheckRunId) {
-      return;
-    }
-    this.vaultPasswordChecks = nextChecks;
-    this.vaultChecksBusy = false;
   }
 
-  private passwordFingerprint(password: string): string {
-    let hash = 2166136261;
-    for (let index = 0; index < password.length; index += 1) {
-      hash ^= password.charCodeAt(index);
-      hash +=
-        (hash << 1) +
-        (hash << 4) +
-        (hash << 7) +
-        (hash << 8) +
-        (hash << 24);
+  private vaultImportUrl(): string {
+    const base = (this.vaultUrl || "").trim().replace(/\/+$/g, "");
+    if (!base) {
+      return "http://localhost:8222/#/tools/import-export";
     }
-    return `${password.length}:${(hash >>> 0).toString(16)}`;
+    return `${base}/#/tools/import-export`;
+  }
+
+  private preOpenVaultImportTab(): Window | null {
+    if (typeof window === "undefined") {
+      return null;
+    }
+    try {
+      return window.open("about:blank", "_blank", "noopener,noreferrer");
+    } catch {
+      return null;
+    }
+  }
+
+  private closeVaultImportTab(tab: Window | null): void {
+    if (!tab) return;
+    try {
+      tab.close();
+    } catch {
+      // Ignore browser restrictions.
+    }
+  }
+
+  private navigateToVaultImport(tab: Window | null): void {
+    if (typeof window === "undefined") {
+      return;
+    }
+    const url = this.vaultImportUrl();
+    if (tab) {
+      try {
+        tab.location.href = url;
+        return;
+      } catch {
+        // Continue to fallback.
+      }
+    }
+    window.open(url, "_blank", "noopener,noreferrer");
   }
 
   private restoreSetupState(): void {

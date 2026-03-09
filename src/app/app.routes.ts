@@ -93,6 +93,7 @@ export const routes: Routes = [
       { path: "notes", component: NotesComponent, canActivate: [FeatureGuard], data: { feature: "notes" } },
       { path: "notes/:id", component: NotesComponent, canActivate: [FeatureGuard], data: { feature: "notes" } },
       { path: "mail", component: MailComponent, canActivate: [FeatureGuard], data: { feature: "mail" } },
+      { path: "contacts/table", component: ContactsComponent, canActivate: [FeatureGuard], data: { feature: "contacts", tableOnly: true } },
       { path: "contacts", component: ContactsComponent, canActivate: [FeatureGuard], data: { feature: "contacts" } },
       { path: "contact", component: PublicContactComponent },
       { path: "about", component: PublicAboutComponent },

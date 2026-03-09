@@ -75,6 +75,75 @@
   gap: 6px;
 }
 
+.section-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.nav-group.hidden {
+  display: none;
+}
+
+.group-toggle {
+  width: 100%;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text);
+  border-radius: 10px;
+  padding: 7px 10px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.group-toggle:hover {
+  background: var(--hover);
+  border-color: var(--border);
+}
+
+.group-left {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.group-toggle .icon {
+  width: 20px;
+  text-align: center;
+}
+
+.group-toggle .label {
+  font-size: 13px;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: left;
+}
+
+.group-toggle .chevron {
+  color: var(--muted);
+  font-size: 18px;
+}
+
+.group-items {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-left: 12px;
+}
+
 .storage-tree {
   gap: 4px;
 }

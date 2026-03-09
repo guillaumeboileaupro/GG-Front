@@ -1,6 +1,7 @@
 import { CommonModule } from "@angular/common";
 import { Component, OnInit } from "@angular/core";
 import { FormsModule } from "@angular/forms";
+import { ActivatedRoute, Router } from "@angular/router";
 import {
   BirthdayDto,
   CalendarEventDto,
@@ -117,13 +118,19 @@ export class CalendarComponent implements OnInit {
     { labelKey: "calendar.weekdays.short.sun", value: 0 }
   ];
 
-  constructor(private calendar: CalendarApiService, public i18n: I18nService) {}
+  constructor(
+    private calendar: CalendarApiService,
+    private route: ActivatedRoute,
+    private router: Router,
+    public i18n: I18nService
+  ) {}
 
   ngOnInit(): void {
     this.restoreView();
     this.resetGoogleEventDraft();
     this.loadAll();
     this.loadGoogleIntegration();
+    this.applyContactPrefillFromQuery();
   }
 
   loadAll() {
@@ -726,6 +733,55 @@ export class CalendarComponent implements OnInit {
       recurrence: recurrence,
       notes: draft.notes.trim() || undefined
     };
+  }
+
+  private applyContactPrefillFromQuery() {
+    const prefill = (this.route.snapshot.queryParamMap.get("prefill") || "").trim().toLowerCase();
+    if (prefill !== "contact") return;
+
+    const name = this.cleanQueryParam(this.route.snapshot.queryParamMap.get("name"));
+    const email = this.cleanQueryParam(this.route.snapshot.queryParamMap.get("email"));
+    const phone = this.cleanQueryParam(this.route.snapshot.queryParamMap.get("phone"));
+    const company = this.cleanQueryParam(this.route.snapshot.queryParamMap.get("company"));
+    const location = this.cleanQueryParam(this.route.snapshot.queryParamMap.get("location"));
+    const notes = this.cleanQueryParam(this.route.snapshot.queryParamMap.get("notes"));
+
+    this.openEventModal(undefined, new Date());
+    this.eventDraft.title = name
+      ? this.i18n.t("calendar.prefill.contactTitle", undefined, { name })
+      : this.i18n.t("calendar.create.event");
+    this.eventDraft.location = location || "";
+
+    const descriptionLines: string[] = [];
+    if (email) descriptionLines.push(`Email: ${email}`);
+    if (phone) descriptionLines.push(`Tel: ${phone}`);
+    if (company) descriptionLines.push(`${this.i18n.t("contacts.form.company")}: ${company}`);
+    if (notes) descriptionLines.push(`${this.i18n.t("contacts.form.notes")}: ${notes}`);
+    this.eventDraft.description = descriptionLines.join("\n");
+    this.eventDraft.notes = notes || "";
+
+    this.clearContactPrefillQuery();
+  }
+
+  private clearContactPrefillQuery() {
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: {
+        prefill: null,
+        name: null,
+        email: null,
+        phone: null,
+        company: null,
+        location: null,
+        notes: null
+      },
+      queryParamsHandling: "merge",
+      replaceUrl: true
+    });
+  }
+
+  private cleanQueryParam(value: string | null): string {
+    return (value || "").trim();
   }
 }
 

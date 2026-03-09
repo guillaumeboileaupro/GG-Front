@@ -208,8 +208,14 @@ export const endpoints = {
   },
   vault: {
     entries: "/vault/entries",
+    checks: "/vault/entries/checks",
     entry: (id: string) => `/vault/entries/${id}`,
-    secret: (id: string) => `/vault/entries/${id}/secret`
+    secret: (id: string) => `/vault/entries/${id}/secret`,
+    syncStatus: "/vault/sync/status",
+    syncProvision: "/vault/sync/provision",
+    syncPrepare: "/vault/sync/prepare",
+    syncRun: "/vault/sync/run",
+    syncExportCsv: "/vault/sync/export.csv"
   },
   googleCalendar: {
     list: "/google/calendar/list",

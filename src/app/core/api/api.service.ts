@@ -40,7 +40,13 @@ import {
   ShareListItemDto,
   VaultEntryDto,
   VaultEntrySecretDto,
+  VaultPasswordChecksDto,
   CreateVaultEntryRequestDto,
+  VaultwardenSyncPrepareDto,
+  VaultwardenSyncPrepareRequestDto,
+  VaultwardenSyncRunRequestDto,
+  VaultwardenSyncRunDto,
+  VaultwardenSyncStatusDto,
   UpdateVaultEntryRequestDto,
   UpdateAlbumRequestDto,
   UpdateCalendarEventRequestDto,
@@ -1587,6 +1593,36 @@ export class ApiService {
   getVaultEntrySecret(id: string) {
     return this.http
       .get<VaultEntrySecretDto>(this.url(endpoints.vault.secret(id)))
+      .pipe(catchError(this.handleError));
+  }
+
+  getVaultPasswordChecks() {
+    return this.http
+      .get<VaultPasswordChecksDto>(this.url(endpoints.vault.checks))
+      .pipe(catchError(this.handleError));
+  }
+
+  getVaultwardenSyncStatus() {
+    return this.http
+      .get<VaultwardenSyncStatusDto>(this.url(endpoints.vault.syncStatus))
+      .pipe(catchError(this.handleError));
+  }
+
+  provisionVaultwardenUser() {
+    return this.http
+      .post<VaultwardenSyncStatusDto>(this.url(endpoints.vault.syncProvision), {})
+      .pipe(catchError(this.handleError));
+  }
+
+  prepareVaultwardenSync(payload: VaultwardenSyncPrepareRequestDto = {}) {
+    return this.http
+      .post<VaultwardenSyncPrepareDto>(this.url(endpoints.vault.syncPrepare), payload)
+      .pipe(catchError(this.handleError));
+  }
+
+  runVaultwardenSync(payload: VaultwardenSyncRunRequestDto = {}) {
+    return this.http
+      .post<VaultwardenSyncRunDto>(this.url(endpoints.vault.syncRun), payload)
       .pipe(catchError(this.handleError));
   }
 

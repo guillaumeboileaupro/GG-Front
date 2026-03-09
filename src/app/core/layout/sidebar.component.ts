@@ -17,7 +17,14 @@ type NavItem = {
   featureKey?: UserFeatureKey;
   requiresPasswordManager?: boolean;
 };
-type NavSection = { titleKey: string; items?: NavItem[]; type?: "storage" };
+type NavGroup = {
+  id: string;
+  labelKey: string;
+  icon?: string;
+  expandedByDefault?: boolean;
+  items: NavItem[];
+};
+type NavSection = { titleKey: string; items?: NavItem[]; groups?: NavGroup[]; type?: "storage" };
 type StorageType = "nas" | "ftp" | "local";
 type StorageNode = {
   id: string;
@@ -54,18 +61,35 @@ export class SidebarComponent {
   storageVolumes: StorageVolumeDto[] = [];
   storageLoading = false;
   storageError = "";
+  groupExpanded: Record<string, boolean> = {};
 
   sections: NavSection[] = [
     {
       titleKey: "sidebar.section.cloud",
-      items: [
-        { labelKey: "sidebar.item.drive", path: "/drive", icon: "folder", featureKey: "drive" },
-        { labelKey: "sidebar.item.trash", path: "/drive", icon: "delete", queryParams: { trash: "1" }, featureKey: "drive" },
-        { labelKey: "sidebar.item.files", path: "/files", icon: "folder_open", featureKey: "files" },
-        { labelKey: "sidebar.item.photos", path: "/photos", icon: "image", featureKey: "photos" },
-        { labelKey: "sidebar.item.media", path: "/media", icon: "perm_media", featureKey: "media" },
-        { labelKey: "sidebar.item.albums", path: "/albums", icon: "photo_library", featureKey: "albums" },
-        { labelKey: "sidebar.item.shares", path: "/shared", icon: "share", featureKey: "shares" }
+      groups: [
+        {
+          id: "cloud-files",
+          labelKey: "sidebar.group.cloudFiles",
+          icon: "folder",
+          expandedByDefault: true,
+          items: [
+            { labelKey: "sidebar.item.drive", path: "/drive", icon: "folder", featureKey: "drive" },
+            { labelKey: "sidebar.item.trash", path: "/drive", icon: "delete", queryParams: { trash: "1" }, featureKey: "drive" },
+            { labelKey: "sidebar.item.files", path: "/files", icon: "folder_open", featureKey: "files" }
+          ]
+        },
+        {
+          id: "cloud-media",
+          labelKey: "sidebar.group.cloudMedia",
+          icon: "perm_media",
+          expandedByDefault: false,
+          items: [
+            { labelKey: "sidebar.item.photos", path: "/photos", icon: "image", featureKey: "photos" },
+            { labelKey: "sidebar.item.media", path: "/media", icon: "perm_media", featureKey: "media" },
+            { labelKey: "sidebar.item.albums", path: "/albums", icon: "photo_library", featureKey: "albums" },
+            { labelKey: "sidebar.item.shares", path: "/shared", icon: "share", featureKey: "shares" }
+          ]
+        }
       ]
     },
     {
@@ -78,37 +102,78 @@ export class SidebarComponent {
     },
     {
       titleKey: "sidebar.section.productivity",
-      items: [
-        { labelKey: "sidebar.item.contacts", path: "/contacts", icon: "contacts", featureKey: "contacts" },
-        { labelKey: "sidebar.item.calendar", path: "/calendar", icon: "calendar_month", featureKey: "calendar" },
-        { labelKey: "sidebar.item.weather", path: "/weather", icon: "partly_cloudy_day", featureKey: "weather" },
+      groups: [
         {
-          labelKey: "sidebar.item.passwordManager",
-          path: "/password-manager",
+          id: "prod-people",
+          labelKey: "sidebar.group.productivityPeople",
+          icon: "contacts",
+          expandedByDefault: true,
+          items: [
+            { labelKey: "sidebar.item.contacts", path: "/contacts", icon: "contacts", featureKey: "contacts" },
+            { labelKey: "sidebar.item.contactsTable", path: "/contacts/table", icon: "table_chart", featureKey: "contacts" }
+          ]
+        },
+        {
+          id: "prod-comm",
+          labelKey: "sidebar.group.productivityPlanning",
+          icon: "calendar_month",
+          expandedByDefault: false,
+          items: [
+            { labelKey: "sidebar.item.calendar", path: "/calendar", icon: "calendar_month", featureKey: "calendar" },
+            { labelKey: "sidebar.item.weather", path: "/weather", icon: "partly_cloudy_day", featureKey: "weather" },
+            { labelKey: "sidebar.item.notes", path: "/notes", icon: "sticky_note_2", featureKey: "notes" },
+            { labelKey: "sidebar.item.mail", path: "/mail", icon: "mail", featureKey: "mail" }
+          ]
+        },
+        {
+          id: "prod-passwords",
+          labelKey: "sidebar.group.productivityPasswords",
           icon: "password",
-          requiresPasswordManager: true,
-          featureKey: "passwordManager"
-        },
-        {
-          labelKey: "sidebar.item.passwordVault",
-          path: "/password-vault",
-          icon: "key",
-          requiresPasswordManager: true,
-          featureKey: "passwordManager"
-        },
-        { labelKey: "sidebar.item.notes", path: "/notes", icon: "sticky_note_2", featureKey: "notes" },
-        { labelKey: "sidebar.item.mail", path: "/mail", icon: "mail", featureKey: "mail" }
+          expandedByDefault: false,
+          items: [
+            {
+              labelKey: "sidebar.item.passwordManager",
+              path: "/password-manager",
+              icon: "password",
+              requiresPasswordManager: true,
+              featureKey: "passwordManager"
+            },
+            {
+              labelKey: "sidebar.item.passwordVault",
+              path: "/password-vault",
+              icon: "key",
+              requiresPasswordManager: true,
+              featureKey: "passwordManager"
+            }
+          ]
+        }
       ]
     },
     {
       titleKey: "sidebar.section.profile",
-      items: [
-        { labelKey: "sidebar.item.account", path: "/user", icon: "account_circle" },
-        { labelKey: "sidebar.item.settings", path: "/settings", icon: "settings" },
-        { labelKey: "sidebar.item.contactPublic", path: "/contact", icon: "alternate_email" },
-        { labelKey: "sidebar.item.about", path: "/about", icon: "info" },
-        { labelKey: "sidebar.item.cv", path: "/cv", icon: "person", featureKey: "cv" },
-        { labelKey: "sidebar.item.cvPublic", path: "/public/cv", icon: "public", featureKey: "cv" }
+      groups: [
+        {
+          id: "profile-account",
+          labelKey: "sidebar.group.profileAccount",
+          icon: "account_circle",
+          expandedByDefault: false,
+          items: [
+            { labelKey: "sidebar.item.account", path: "/user", icon: "account_circle" },
+            { labelKey: "sidebar.item.settings", path: "/settings", icon: "settings" }
+          ]
+        },
+        {
+          id: "profile-public",
+          labelKey: "sidebar.group.profilePublic",
+          icon: "public",
+          expandedByDefault: false,
+          items: [
+            { labelKey: "sidebar.item.contactPublic", path: "/contact", icon: "alternate_email" },
+            { labelKey: "sidebar.item.about", path: "/about", icon: "info" },
+            { labelKey: "sidebar.item.cv", path: "/cv", icon: "person", featureKey: "cv" },
+            { labelKey: "sidebar.item.cvPublic", path: "/public/cv", icon: "public", featureKey: "cv" }
+          ]
+        }
       ]
     },
     {
@@ -117,17 +182,25 @@ export class SidebarComponent {
     },
     {
       titleKey: "sidebar.section.admin",
-      items: [
-        { labelKey: "sidebar.item.admin", path: "/admin", icon: "security", adminOnly: true },
-        { labelKey: "sidebar.item.cvImport", path: "/admin/cv-import", icon: "upload_file", adminOnly: true },
+      groups: [
         {
-          labelKey: "sidebar.item.storageRedundancy",
-          path: "/admin/storage-redundancy",
-          icon: "hard_drive_2",
-          adminOnly: true
-        },
-        { labelKey: "sidebar.item.makeLogs", path: "/admin/make-logs", icon: "list_alt", adminOnly: true },
-        { labelKey: "sidebar.item.errorLogs", path: "/admin/error-logs", icon: "error", adminOnly: true }
+          id: "admin-main",
+          labelKey: "sidebar.group.adminTools",
+          icon: "admin_panel_settings",
+          expandedByDefault: false,
+          items: [
+            { labelKey: "sidebar.item.admin", path: "/admin", icon: "security", adminOnly: true },
+            { labelKey: "sidebar.item.cvImport", path: "/admin/cv-import", icon: "upload_file", adminOnly: true },
+            {
+              labelKey: "sidebar.item.storageRedundancy",
+              path: "/admin/storage-redundancy",
+              icon: "hard_drive_2",
+              adminOnly: true
+            },
+            { labelKey: "sidebar.item.makeLogs", path: "/admin/make-logs", icon: "list_alt", adminOnly: true },
+            { labelKey: "sidebar.item.errorLogs", path: "/admin/error-logs", icon: "error", adminOnly: true }
+          ]
+        }
       ]
     }
   ];
@@ -142,6 +215,7 @@ export class SidebarComponent {
     if (!this.cfg.ftpEnabled) {
       this.storageRoots = this.storageRoots.filter((item) => item.storageType !== "ftp");
     }
+    this.initGroupState();
   }
 
   closeSidebar() {
@@ -165,10 +239,25 @@ export class SidebarComponent {
     if (section.type === "storage") {
       return this.shouldShowStorageSection();
     }
+    if (section.groups?.length) {
+      return section.groups.some((group) => this.shouldShowGroup(group));
+    }
     if (!section.items?.length) {
       return true;
     }
     return section.items.some((item) => this.shouldShow(item));
+  }
+
+  shouldShowGroup(group: NavGroup): boolean {
+    return group.items.some((item) => this.shouldShow(item));
+  }
+
+  isGroupExpanded(group: NavGroup): boolean {
+    return this.groupExpanded[group.id] ?? Boolean(group.expandedByDefault);
+  }
+
+  toggleGroup(group: NavGroup) {
+    this.groupExpanded[group.id] = !this.isGroupExpanded(group);
   }
 
   toggleStorageRoot(root: StorageNode) {
@@ -271,5 +360,15 @@ export class SidebarComponent {
       expanded: false,
       children: []
     };
+  }
+
+  private initGroupState() {
+    const initial: Record<string, boolean> = {};
+    for (const section of this.sections) {
+      for (const group of section.groups || []) {
+        initial[group.id] = Boolean(group.expandedByDefault);
+      }
+    }
+    this.groupExpanded = initial;
   }
 }

@@ -14,6 +14,43 @@
     </a>
     <div class="section" *ngFor="let section of sections" [class.hidden]="!shouldShowSection(section)">
       <div class="section-title">{{ i18n.t(section.titleKey) }}</div>
+
+      <div class="section-groups" *ngIf="section.groups?.length">
+        <div class="nav-group" *ngFor="let group of section.groups" [class.hidden]="!shouldShowGroup(group)">
+          <button
+            class="group-toggle"
+            type="button"
+            (click)="toggleGroup(group)"
+            [attr.aria-expanded]="isGroupExpanded(group)"
+          >
+            <span class="group-left">
+              <span class="material-symbols-rounded icon" *ngIf="group.icon; else groupDot">{{ group.icon }}</span>
+              <ng-template #groupDot><span class="icon">•</span></ng-template>
+              <span class="label">{{ i18n.t(group.labelKey) }}</span>
+            </span>
+            <span class="material-symbols-rounded chevron">
+              {{ isGroupExpanded(group) ? "expand_more" : "chevron_right" }}
+            </span>
+          </button>
+
+          <div class="group-items" *ngIf="isGroupExpanded(group)">
+            <a
+              *ngFor="let item of group.items"
+              [routerLink]="item.path"
+              [queryParams]="item.queryParams || null"
+              routerLinkActive="active"
+              class="nav-item group-item"
+              [class.hidden]="!shouldShow(item)"
+              (click)="closeSidebar()"
+            >
+              <span class="material-symbols-rounded icon" *ngIf="item.icon; else groupItemDot">{{ item.icon }}</span>
+              <ng-template #groupItemDot><span class="icon">•</span></ng-template>
+              <span class="label">{{ i18n.t(item.labelKey) }}</span>
+            </a>
+          </div>
+        </div>
+      </div>
+
       <div class="section-items" *ngIf="section.items?.length">
         <a
           *ngFor="let item of section.items"
@@ -21,7 +58,7 @@
           [queryParams]="item.queryParams || null"
           routerLinkActive="active"
           class="nav-item"
-          [class.hidden]="item.adminOnly && !shouldShow(item)"
+          [class.hidden]="!shouldShow(item)"
           (click)="closeSidebar()"
         >
           <span class="material-symbols-rounded icon" *ngIf="item.icon; else dot">{{ item.icon }}</span>
