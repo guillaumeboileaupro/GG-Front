@@ -7,6 +7,7 @@ import { I18nService } from "../utils/i18n.service";
 import { ApiService, StorageVolumeDto, StorageEntryDto } from "../api/api.service";
 import { AppConfigService } from "../config/app-config.service";
 import { UserFeatureKey } from "../auth/auth.service";
+import { environment } from "../../../environments/environment";
 
 type NavItem = {
   labelKey: string;
@@ -48,6 +49,8 @@ type StorageNode = {
 })
 export class SidebarComponent {
   sidebarOpen = this.layout.sidebarOpen;
+  readonly appVersion = environment.appVersion;
+  readonly appCommit = environment.appCommit;
   isAdmin = computed(() => this.auth.hasAdminRole());
   isMobile = typeof window !== "undefined" && window.matchMedia("(max-width: 900px)").matches;
 
