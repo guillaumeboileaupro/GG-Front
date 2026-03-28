@@ -1507,6 +1507,9 @@ export class PasswordVaultComponent implements OnInit, OnDestroy {
     if (!message) {
       return this.i18n.t(fallbackKey);
     }
+    if (message.toLowerCase() === "ok") {
+      return this.i18n.t(fallbackKey);
+    }
     return message;
   }
 

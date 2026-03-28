@@ -4,5 +4,5 @@
     "ftpEnabled": true,
     "loginOtpEnabled": false,
     "passwordManagerEnabled": true,
-    "passwordManagerUrl": ""
+    "passwordManagerUrl": "http://localhost:18222"
 }
