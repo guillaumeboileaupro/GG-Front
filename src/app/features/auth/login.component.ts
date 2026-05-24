@@ -148,15 +148,34 @@ export class LoginComponent implements OnDestroy {
       email: v.email,
       password: v.password,
       displayName: v.displayName,
-      //firstName: v.firstName || undefined,
-      //lastName: v.lastName || undefined,
-      //phone: v.phone || undefined
+      firstName: v.firstName || undefined,
+      lastName: v.lastName || undefined,
+      phone: v.phone || undefined
     }).subscribe({
       next: () => {
         this.registerLoading = false;
         this.router.navigateByUrl("/login");
       },
       error: (err) => {
+        const backendMessage = String(err?.error?.message || "").toLowerCase();
+        if (backendMessage.includes("pending admin approval")) {
+          this.registerLoading = false;
+          this.registerError = this.i18n.t("auth.error.pendingApproval");
+          return;
+        }
+        if (err?.status === 409) {
+          this.auth.login({ email: v.email, password: v.password }).subscribe({
+            next: () => {
+              this.registerLoading = false;
+              this.router.navigateByUrl("/dashboard");
+            },
+            error: (loginErr) => {
+              this.registerLoading = false;
+              this.registerError = loginErr?.error?.message ?? this.i18n.t("auth.error.emailInUse");
+            }
+          });
+          return;
+        }
         this.registerLoading = false;
         this.registerError = err?.error?.message ?? this.i18n.t("auth.error.registerFailed");
       }
