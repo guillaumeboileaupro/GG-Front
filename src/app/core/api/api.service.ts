@@ -950,6 +950,12 @@ export class ApiService {
   }
 
   // Auth
+  initCsrf() {
+    return this.http
+      .get<{ status: string; timestamp: string }>(this.url("/health"), { withCredentials: true })
+      .pipe(catchError(this.handleError));
+  }
+
   login(payload: LoginRequestDto): Observable<AuthSessionDto> {
     return this.http
       .post<AuthSessionDto>(this.url(endpoints.auth.login), payload, { withCredentials: true })

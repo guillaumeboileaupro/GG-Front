@@ -1,5 +1,5 @@
 import { Injectable, computed, signal } from "@angular/core";
-import { catchError, finalize, firstValueFrom, map, of, switchMap, tap } from "rxjs";
+import { catchError, filter, finalize, firstValueFrom, map, of, switchMap, take, tap, timeout, timer } from "rxjs";
 import { ApiService } from "../api/api.service";
 import { TokenStorageService } from "./token-storage.service";
 import { AuthSessionDto, AuthTokenDto, LoginRequestDto, RegisterRequestDto, UserDto } from "personal-cloud-shared";
@@ -72,7 +72,8 @@ export class AuthService {
   }
 
   login(payload: LoginRequestDto) {
-    return this.api.login(payload).pipe(
+    return this.ensureCsrfReady().pipe(
+      switchMap(() => this.api.login(payload)),
       tap((session: AuthSessionDto) => this.persistSession(session)),
       tap((session: AuthSessionDto) => this.userSignal.set(session.user)),
       tap((session: AuthSessionDto) => {
@@ -84,7 +85,8 @@ export class AuthService {
   }
 
   register(payload: RegisterRequestDto) {
-    return this.api.register(payload).pipe(
+    return this.ensureCsrfReady().pipe(
+      switchMap(() => this.api.register(payload)),
       tap((session: AuthSessionDto) => this.persistSession(session)),
       tap((session: AuthSessionDto) => this.userSignal.set(session.user)),
       tap((session: AuthSessionDto) => {
@@ -100,14 +102,18 @@ export class AuthService {
       this.clearLocalSession();
       return;
     }
-    this.api.logout().pipe(
+    this.ensureCsrfReady().pipe(
+      switchMap(() => this.api.logout()),
       catchError(() => of(null)),
       finalize(() => this.clearLocalSession())
     ).subscribe();
   }
 
   refreshToken() {
-    return this.api.refresh().pipe(tap((tokens) => this.persistTokens(tokens)));
+    return this.ensureCsrfReady().pipe(
+      switchMap(() => this.api.refresh()),
+      tap((tokens) => this.persistTokens(tokens))
+    );
   }
 
   fetchMe() {
@@ -173,6 +179,38 @@ export class AuthService {
   private clearCsrfCookie() {
     if (typeof document === "undefined") return;
     document.cookie = "pc_csrf=; Path=/; Max-Age=0; SameSite=Lax";
+  }
+
+  private ensureCsrfReady() {
+    return this.api.initCsrf().pipe(switchMap(() => this.waitForCsrfCookie()));
+  }
+
+  private waitForCsrfCookie() {
+    return timer(0, 25).pipe(
+      map(() => this.readCookie("pc_csrf")),
+      filter((token): token is string => !!token),
+      take(1),
+      timeout({ first: 1000 }),
+      catchError(() => of(null))
+    );
+  }
+
+  private readCookie(name: string): string | null {
+    if (typeof document === "undefined" || !document.cookie) {
+      return null;
+    }
+    const entries = document.cookie.split(";");
+    for (const rawEntry of entries) {
+      const [rawName, ...rawValueParts] = rawEntry.trim().split("=");
+      if (rawName !== name) continue;
+      const rawValue = rawValueParts.join("=");
+      try {
+        return decodeURIComponent(rawValue);
+      } catch {
+        return rawValue || null;
+      }
+    }
+    return null;
   }
 
   private clearLocalSession() {
