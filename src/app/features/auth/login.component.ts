@@ -164,9 +164,13 @@ export class LoginComponent implements OnDestroy {
   }
 
   private resolveLoginError(err: JsonValue): string {
-    const rawMessage = (err as { message?: string } | null)?.message || "";
+    const typedError = err as { message?: string; error?: { message?: string } } | null;
+    const rawMessage = typedError?.error?.message || typedError?.message || "";
     const message = rawMessage.toLowerCase();
 
+    if (message.includes("csrf token invalid")) {
+      return this.i18n.t("auth.error.invalidCredentials");
+    }
     if (message.includes("mfa code required")) {
       return this.i18n.t("auth.error.mfaRequired");
     }
