@@ -8,8 +8,8 @@
     "lint": "npm run typecheck",
     "typecheck": "tsc -p tsconfig.app.json --noEmit",
     "format": "node -e \"console.log('Formatting is managed outside this package scripts.')\"",
-    "test": "ng test",
-    "test:cov": "ng test --watch=false --code-coverage",
+    "test": "node scripts/run-angular-tests.mjs",
+    "test:cov": "node scripts/run-angular-tests.mjs --watch=false --code-coverage",
     "test:e2e": "playwright test",
     "test:e2e:install": "playwright install --with-deps"
   },

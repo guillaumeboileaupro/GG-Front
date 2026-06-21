@@ -1,13 +1,15 @@
 /// <reference types="jasmine" />
-import { TestBed } from "@angular/core/testing";
+import { fakeAsync, TestBed, tick } from "@angular/core/testing";
 import { of } from "rxjs";
 import { AuthService } from "./auth.service";
 import { ApiService } from "../api/api.service";
 import { TokenStorageService } from "./token-storage.service";
 
 class MockApiService {
+  initCsrf = jasmine.createSpy().and.returnValue(of({ ok: true }));
   login = jasmine.createSpy().and.returnValue(of({ token: { accessToken: "a", refreshToken: "r" }, user: { id: "1" } }));
   register = jasmine.createSpy().and.returnValue(of({ token: { accessToken: "a", refreshToken: "r" }, user: { id: "1" } }));
+  logout = jasmine.createSpy().and.returnValue(of(null));
   refresh = jasmine.createSpy().and.returnValue(of({ accessToken: "a", refreshToken: "r", tokenType: "Bearer", expiresInSeconds: 3600 }));
   me = jasmine.createSpy().and.returnValue(of({ user: { id: "1", role: "user" } }));
   requestPasswordReset = jasmine.createSpy().and.returnValue(of({ ok: true }));
@@ -23,6 +25,7 @@ class MockTokenStorageService {
 
 describe("AuthService", () => {
   beforeEach(() => {
+    document.cookie = "pc_csrf=test-token; Path=/; SameSite=Lax";
     TestBed.configureTestingModule({
       providers: [
         AuthService,
@@ -32,26 +35,140 @@ describe("AuthService", () => {
     });
   });
 
-  it("login persists tokens and fetches me", () => {
+  afterEach(() => {
+    document.cookie = "pc_csrf=; Path=/; Max-Age=0; SameSite=Lax";
+  });
+
+  it("login persists tokens and fetches me", fakeAsync(() => {
     const service = TestBed.inject(AuthService);
     const api = TestBed.inject(ApiService) as unknown as MockApiService;
     const tokens = TestBed.inject(TokenStorageService) as unknown as MockTokenStorageService;
 
     service.login({ email: "user@example.com", password: "secret" }).subscribe();
+    tick();
 
+    expect(api.initCsrf).toHaveBeenCalled();
     expect(api.login).toHaveBeenCalled();
     expect(tokens.setTokens).toHaveBeenCalled();
     expect(api.me).toHaveBeenCalled();
-  });
+  }));
 
-  it("refresh token persists tokens", () => {
+  it("refresh token persists tokens", fakeAsync(() => {
     const service = TestBed.inject(AuthService);
     const api = TestBed.inject(ApiService) as unknown as MockApiService;
     const tokens = TestBed.inject(TokenStorageService) as unknown as MockTokenStorageService;
 
     service.refreshToken().subscribe();
+    tick();
 
+    expect(api.initCsrf).toHaveBeenCalled();
     expect(api.refresh).toHaveBeenCalled();
     expect(tokens.setTokens).toHaveBeenCalled();
+  }));
+
+  it("register persists tokens and refreshes current user", fakeAsync(() => {
+    const service = TestBed.inject(AuthService);
+    const api = TestBed.inject(ApiService) as unknown as MockApiService;
+    const tokens = TestBed.inject(TokenStorageService) as unknown as MockTokenStorageService;
+
+    service
+      .register({ email: "user@example.com", password: "secret", displayName: "User Example" })
+      .subscribe();
+    tick();
+
+    expect(api.initCsrf).toHaveBeenCalled();
+    expect(api.register).toHaveBeenCalled();
+    expect(tokens.setTokens).toHaveBeenCalled();
+    expect(api.me).toHaveBeenCalled();
+  }));
+
+  it("logout without remote call clears local session immediately", () => {
+    const service = TestBed.inject(AuthService);
+    const api = TestBed.inject(ApiService) as unknown as MockApiService;
+    const tokens = TestBed.inject(TokenStorageService) as unknown as MockTokenStorageService;
+
+    service.logout(false);
+
+    expect(api.initCsrf).not.toHaveBeenCalled();
+    expect(api.logout).not.toHaveBeenCalled();
+    expect(tokens.clear).toHaveBeenCalled();
+    expect(service.isAuthenticated()).toBeFalse();
+  });
+
+  it("logout with remote call clears local session after api call", fakeAsync(() => {
+    const service = TestBed.inject(AuthService);
+    const api = TestBed.inject(ApiService) as unknown as MockApiService;
+    const tokens = TestBed.inject(TokenStorageService) as unknown as MockTokenStorageService;
+
+    service.logout();
+    tick();
+
+    expect(api.initCsrf).toHaveBeenCalled();
+    expect(api.logout).toHaveBeenCalled();
+    expect(tokens.clear).toHaveBeenCalled();
+    expect(service.isAuthenticated()).toBeFalse();
+  }));
+
+  it("initFromStorage restores session from existing access token", async () => {
+    const service = TestBed.inject(AuthService);
+    const api = TestBed.inject(ApiService) as unknown as MockApiService;
+
+    await service.initFromStorage();
+
+    expect(api.me).toHaveBeenCalledTimes(1);
+  });
+
+  it("hasAdminRole returns true for admin role and roles array", fakeAsync(() => {
+    const service = TestBed.inject(AuthService);
+    const api = TestBed.inject(ApiService) as unknown as MockApiService;
+
+    api.me.and.returnValue(of({ user: { id: "1", role: "member", roles: ["viewer", "Admin"] } }));
+
+    service.fetchMe().subscribe();
+    tick();
+
+    expect(service.hasAdminRole()).toBeTrue();
+  }));
+
+  it("hasFeature returns explicit flag when present", fakeAsync(() => {
+    const service = TestBed.inject(AuthService);
+    const api = TestBed.inject(ApiService) as unknown as MockApiService;
+
+    api.me.and.returnValue(of({ user: { id: "1", role: "user", featureFlags: { notes: false, drive: true } } }));
+
+    service.fetchMe().subscribe();
+    tick();
+
+    expect(service.hasFeature("notes")).toBeFalse();
+    expect(service.hasFeature("drive")).toBeTrue();
+  }));
+
+  it("hasFeature falls back to default flags when none are provided", fakeAsync(() => {
+    const service = TestBed.inject(AuthService);
+    const api = TestBed.inject(ApiService) as unknown as MockApiService;
+
+    api.me.and.returnValue(of({ user: { id: "1", role: "user" } }));
+
+    service.fetchMe().subscribe();
+    tick();
+
+    expect(service.hasFeature("calendar")).toBeTrue();
+  }));
+
+  it("delegates password reset requests to api service", () => {
+    const service = TestBed.inject(AuthService);
+    const api = TestBed.inject(ApiService) as unknown as MockApiService;
+
+    service.requestPasswordReset("user@example.com").subscribe();
+    service.resetPasswordWithToken("token-1", "new-secret").subscribe();
+    service.resetPasswordWithCode("user@example.com", "123456", "new-secret").subscribe();
+
+    expect(api.requestPasswordReset).toHaveBeenCalledWith("user@example.com");
+    expect(api.confirmPasswordReset).toHaveBeenCalledWith({ token: "token-1", newPassword: "new-secret" });
+    expect(api.confirmPasswordReset).toHaveBeenCalledWith({
+      email: "user@example.com",
+      code: "123456",
+      newPassword: "new-secret"
+    });
   });
 });
