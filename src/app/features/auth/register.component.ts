@@ -41,6 +41,7 @@ export class RegisterComponent {
     }
 
     const v = this.form.getRawValue();
+    const displayName = v.displayName.trim() || [v.firstName, v.lastName].filter(Boolean).join(" ").trim() || v.email;
     if (v.password !== v.confirmPassword) {
       this.error = this.i18n.t("auth.error.passwordMismatch");
       return;
@@ -52,7 +53,10 @@ export class RegisterComponent {
       .register({
         email: v.email,
         password: v.password,
-        displayName: v.displayName || [v.firstName, v.lastName].filter(Boolean).join(" ").trim() || undefined
+        displayName,
+        firstName: v.firstName || undefined,
+        lastName: v.lastName || undefined,
+        phone: v.phone || undefined
       })
       .subscribe({
         next: () => {
