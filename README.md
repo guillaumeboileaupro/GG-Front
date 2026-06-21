@@ -39,3 +39,10 @@ npm run build
 npx http-server -p 8080 -c-1 dist/personal-cloud-front
 ```
 Ouvrez `http://localhost:8080` puis installez l’application depuis le navigateur.
+
+## Tests
+```bash
+npm run test -- --watch=false --browsers=ChromeHeadless
+npm run test:cov -- --browsers=ChromeHeadless
+```
+Le script détecte automatiquement `chromium` ou `google-chrome` si `CHROME_BIN` n'est pas déjà défini.
