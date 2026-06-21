@@ -8,7 +8,10 @@ declare module "personal-cloud-shared" {
   export interface RegisterRequestDto {
     email: string;
     password: string;
-    displayName?: string;
+    displayName: string;
+    firstName?: string;
+    lastName?: string;
+    phone?: string;
   }
 
   export interface RefreshRequestDto {
