@@ -4,7 +4,7 @@ export const environment = {
   apiUrl: "",
   apiBaseUrl: "/api",
   // vX.Y.Z.U -> X=root, Y=api, Z=infra, U=shared
-  appVersion: "v98.44.28.17",
+  appVersion: "v99.44.28.17",
   // Front commit number + short sha
-  appCommit: "c71-3dd8c03"
+  appCommit: "c73-8e02726"
 };
