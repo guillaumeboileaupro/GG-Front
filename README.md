@@ -42,7 +42,8 @@ Ouvrez `http://localhost:8080` puis installez l’application depuis le navigate
 
 ## Tests
 ```bash
-npm run test -- --watch=false --browsers=ChromeHeadless
-npm run test:cov -- --browsers=ChromeHeadless
+npm run test -- --watch=false --browsers=ChromeHeadlessNoSandbox
+npm run test:cov -- --watch=false --browsers=ChromeHeadlessNoSandbox
 ```
 Le script détecte automatiquement `chromium` ou `google-chrome` si `CHROME_BIN` n'est pas déjà défini.
+Le launcher Karma `ChromeHeadlessNoSandbox` est configuré pour rester exécutable dans les environnements sandboxés et CI locaux.
