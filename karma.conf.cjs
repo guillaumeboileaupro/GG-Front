@@ -20,6 +20,10 @@ module.exports = function (config) {
     client: {
       clearContext: false
     },
+    browserDisconnectTimeout: 120000,
+    browserDisconnectTolerance: 2,
+    browserNoActivityTimeout: 120000,
+    captureTimeout: 120000,
     restartOnFileChange: true
   });
 };
