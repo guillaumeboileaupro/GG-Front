@@ -1,0 +1,143 @@
+/// <reference types="jasmine" />
+import { TestBed } from "@angular/core/testing";
+import { SettingsService } from "./settings.service";
+import { ThemeService } from "../../../core/theme/theme.service";
+import { I18nService } from "../../../core/utils/i18n.service";
+
+describe("SettingsService", () => {
+  let theme: jasmine.SpyObj<ThemeService>;
+  let i18n: jasmine.SpyObj<I18nService>;
+
+  beforeEach(() => {
+    localStorage.clear();
+    document.documentElement.className = "";
+    document.documentElement.lang = "";
+    delete document.documentElement.dataset["timezone"];
+    delete document.documentElement.dataset["dateFormat"];
+
+    theme = jasmine.createSpyObj<ThemeService>("ThemeService", ["getTheme", "setTheme"]);
+    i18n = jasmine.createSpyObj<I18nService>("I18nService", ["setLocale"]);
+    theme.getTheme.and.returnValue("light");
+
+    TestBed.configureTestingModule({
+      providers: [
+        SettingsService,
+        { provide: ThemeService, useValue: theme },
+        { provide: I18nService, useValue: i18n }
+      ]
+    });
+  });
+
+  afterEach(() => {
+    localStorage.clear();
+    document.documentElement.className = "";
+    document.documentElement.lang = "";
+    delete document.documentElement.dataset["timezone"];
+    delete document.documentElement.dataset["dateFormat"];
+  });
+
+  it("loads persisted settings and applies theme plus advanced preferences", () => {
+    localStorage.setItem(
+      "pc_settings",
+      JSON.stringify({
+        reducedMotion: true,
+        denseMode: true,
+        advanced: {
+          language: "en",
+          timezone: "UTC",
+          dateFormat: "yyyy-mm-dd"
+        }
+      })
+    );
+
+    const service = TestBed.inject(SettingsService);
+
+    expect(service.snapshot.theme).toBe("light");
+    expect(service.snapshot.reducedMotion).toBeTrue();
+    expect(service.snapshot.denseMode).toBeTrue();
+    expect(service.snapshot.advanced.language).toBe("en");
+    expect(theme.setTheme).toHaveBeenCalledWith("light");
+    expect(i18n.setLocale).toHaveBeenCalledWith("en");
+    expect(document.documentElement.classList.contains("pref-reduced-motion")).toBeTrue();
+    expect(document.documentElement.classList.contains("pref-dense")).toBeTrue();
+    expect(document.documentElement.lang).toBe("en");
+    expect(document.documentElement.dataset["timezone"]).toBe("UTC");
+    expect(document.documentElement.dataset["dateFormat"]).toBe("yyyy-mm-dd");
+  });
+
+  it("updates the state, persists it, and reapplies UI preferences", () => {
+    const service = TestBed.inject(SettingsService);
+
+    service.setTheme("system");
+    service.setReducedMotion(true);
+    service.setDenseMode(true);
+    service.setLanguage("en");
+    service.setTimezone("Europe/Paris");
+    service.setDateFormat("mm/dd/yyyy");
+
+    const stored = JSON.parse(localStorage.getItem("pc_settings") || "{}");
+    expect(service.snapshot.theme).toBe("system");
+    expect(service.snapshot.reducedMotion).toBeTrue();
+    expect(service.snapshot.denseMode).toBeTrue();
+    expect(service.snapshot.advanced).toEqual({
+      language: "en",
+      timezone: "Europe/Paris",
+      dateFormat: "mm/dd/yyyy"
+    });
+    expect(stored.advanced).toEqual(service.snapshot.advanced);
+    expect(theme.setTheme).toHaveBeenCalledWith("system");
+    expect(i18n.setLocale).toHaveBeenCalledWith("en");
+    expect(localStorage.getItem("pc_reduced_motion")).toBe("1");
+    expect(localStorage.getItem("pc_dense")).toBe("1");
+  });
+
+  it("resetUi restores defaults while preserving the current theme", () => {
+    const service = TestBed.inject(SettingsService);
+    service.update({
+      theme: "dark",
+      reducedMotion: true,
+      denseMode: true,
+      notifications: { email: false, system: false, calendar: false, shares: false },
+      privacy: { isPrivate: false, allowLinkShare: false, allowIndexing: true },
+      advanced: { language: "en", timezone: "UTC", dateFormat: "yyyy-mm-dd" }
+    });
+
+    service.resetUi();
+
+    expect(service.snapshot.theme).toBe("dark");
+    expect(service.snapshot.reducedMotion).toBeFalse();
+    expect(service.snapshot.denseMode).toBeFalse();
+    expect(service.snapshot.notifications.email).toBeTrue();
+    expect(service.snapshot.privacy.isPrivate).toBeTrue();
+    expect(service.snapshot.advanced).toEqual({
+      language: "fr",
+      timezone: "local",
+      dateFormat: "dd/mm/yyyy"
+    });
+    expect(i18n.setLocale).toHaveBeenCalledWith("fr");
+  });
+
+  it("exports the current settings as json", async () => {
+    const service = TestBed.inject(SettingsService);
+    service.setTheme("dark");
+    service.setLanguage("en");
+
+    const blob = service.exportSettings();
+    const payload = JSON.parse(await blob.text());
+
+    expect(blob.type).toBe("application/json");
+    expect(payload.settings.theme).toBe("dark");
+    expect(payload.settings.advanced.language).toBe("en");
+    expect(typeof payload.exportedAt).toBe("string");
+  });
+
+  it("falls back to theme defaults when persisted settings are invalid", () => {
+    localStorage.setItem("pc_settings", "{invalid");
+
+    const service = TestBed.inject(SettingsService);
+
+    expect(service.snapshot.theme).toBe("light");
+    expect(service.snapshot.advanced.language).toBe("fr");
+    expect(theme.setTheme).toHaveBeenCalledWith("light");
+  });
+});
