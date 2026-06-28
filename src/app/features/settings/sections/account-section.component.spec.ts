@@ -40,7 +40,11 @@ describe("AccountSectionComponent", () => {
     profile.requestAccountDeletion.and.returnValue(
       of({ ok: true }) as unknown as ReturnType<UserProfileService["requestAccountDeletion"]>
     );
-    spyOn(navigator.clipboard, "writeText");
+    const writeTextSpy = jasmine.createSpy("writeText").and.returnValue(Promise.resolve());
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText: writeTextSpy }
+    });
 
     const component = createComponent();
     component.logout();
@@ -48,7 +52,7 @@ describe("AccountSectionComponent", () => {
     expect(component.message).toBe("settings.account.message.loggedOut");
 
     component.copyId();
-    expect(navigator.clipboard.writeText).toHaveBeenCalledWith("u1");
+    expect(writeTextSpy).toHaveBeenCalledWith("u1");
     expect(component.message).toBe("settings.account.message.idCopied");
     jasmine.clock().tick(2000);
     expect(component.message).toBe("");
