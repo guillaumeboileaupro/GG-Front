@@ -1,5 +1,5 @@
 /// <reference types="jasmine" />
-import { of } from "rxjs";
+import { of, throwError } from "rxjs";
 import { AlbumsComponent } from "./albums.component";
 
 const DEMO_PHOTOS = [
@@ -162,5 +162,253 @@ describe("AlbumsComponent swipe builder", () => {
     expect(api.addImagesToAlbum.calls.argsFor(2)).toEqual(["a1", [DEMO_PHOTOS[4].id]]);
     expect(api.addImagesToAlbum.calls.argsFor(3)).toEqual(["a1", [DEMO_PHOTOS[6].id]]);
     expect(api.addImagesToAlbum.calls.argsFor(4)).toEqual(["a1", [DEMO_PHOTOS[8].id]]);
+  });
+});
+
+describe("AlbumsComponent album management", () => {
+  let component: AlbumsComponent;
+  let api: MockApiService;
+
+  const album = { id: "a1", name: "Album 1", description: "Desc", photoCount: 1 };
+  const image = { imageId: "photo-1", name: "Photo 1" };
+
+  beforeEach(() => {
+    jasmine.clock().install();
+    api = new MockApiService();
+    spyOn(URL, "createObjectURL").and.returnValue("blob:test");
+    spyOn(URL, "revokeObjectURL");
+    component = new AlbumsComponent(api as never, new MockI18nService() as never);
+  });
+
+  afterEach(() => {
+    jasmine.clock().uninstall();
+  });
+
+  it("loads albums and maps list failures", () => {
+    api.listAlbums.and.returnValue(of([album]));
+
+    component.loadAlbums();
+    expect(component.albums).toEqual([album] as never);
+    expect(component.listLoading).toBeFalse();
+
+    api.listAlbums.and.returnValue(throwError(() => new Error("boom")));
+    component.loadAlbums();
+    expect(component.listError).toBe("album.error.load");
+  });
+
+  it("opens album details and returns to the list", () => {
+    component.albums = [{ ...album, name: "Old name" }] as never;
+    api.getAlbum.and.returnValue(of({ album: { ...album, name: "Updated" }, images: [image] }));
+
+    component.openAlbum(album as never);
+    expect(component.view).toBe("detail");
+    expect(component.activeAlbum?.name).toBe("Updated");
+    expect(component.albumImages).toEqual([image] as never);
+    expect(component.albums[0].name).toBe("Updated");
+
+    component.backToList();
+    expect(component.view).toBe("list");
+    expect(component.activeAlbum).toBeNull();
+    expect(component.albumImages).toEqual([]);
+    expect(component.sharePanelOpen).toBeFalse();
+  });
+
+  it("creates and updates albums from the panel", () => {
+    api.createAlbum.and.returnValue(of({ id: "a2", name: "New", description: "", photoCount: 0 }));
+    component.openCreatePanel();
+    component.formName = "  New  ";
+    component.formDescription = "  ";
+
+    component.savePanel();
+    expect(api.createAlbum).toHaveBeenCalledWith({ name: "New", description: "" });
+    expect(component.albums[0].name).toBe("New");
+    expect(component.createPanelOpen).toBeFalse();
+
+    component.activeAlbum = album as never;
+    component.albums = [album] as never;
+    api.updateAlbum.and.returnValue(of({ ...album, name: "Renamed" }));
+    component.openEditPanel();
+    component.formName = " Renamed ";
+
+    component.savePanel();
+    expect(api.updateAlbum).toHaveBeenCalledWith("a1", { name: "Renamed", description: "Desc" });
+    expect((component.activeAlbum as { name: string } | null)?.name).toBe("Renamed");
+    expect(component.albums[0].name).toBe("Renamed");
+    expect(component.editPanelOpen).toBeFalse();
+  });
+
+  it("validates panel names and maps create or update failures", () => {
+    component.openCreatePanel();
+    component.formName = " ";
+    component.savePanel();
+    expect(component.panelError).toBe("album.error.nameRequired");
+
+    api.createAlbum.and.returnValue(throwError(() => new Error("boom")));
+    component.formName = "New";
+    component.savePanel();
+    expect(component.panelError).toBe("album.error.createFailed");
+
+    component.activeAlbum = album as never;
+    component.openEditPanel();
+    api.updateAlbum.and.returnValue(throwError(() => new Error("boom")));
+    component.savePanel();
+    expect(component.panelError).toBe("album.error.updateFailed");
+  });
+
+  it("loads available photos and adds selected photos", () => {
+    api.getTimeline.and.returnValue(of({ items: [{ id: "photo-1", filename: "p1.jpg" }] }));
+    component.openAddPhotos();
+    expect(component.availablePhotos.length).toBe(1);
+    expect(component.availableLoading).toBeFalse();
+
+    component.activeAlbum = album as never;
+    api.addImagesToAlbum.and.returnValue(of({ album: { ...album, photoCount: 2 }, images: [image] }));
+    component.togglePhotoSelection("photo-1");
+    component.addSelectedPhotos();
+
+    expect(api.addImagesToAlbum).toHaveBeenCalledWith("a1", ["photo-1"]);
+    expect(component.addPhotosOpen).toBeFalse();
+    expect(component.albumImages).toEqual([image] as never);
+  });
+
+  it("maps available photo and add failures", () => {
+    api.getTimeline.and.returnValue(throwError(() => new Error("boom")));
+    component.loadAvailablePhotos();
+    expect(component.availableError).toBe("album.error.photosLoad");
+
+    component.activeAlbum = album as never;
+    component.selectedPhotoIds.add("photo-1");
+    api.addImagesToAlbum.and.returnValue(throwError(() => new Error("boom")));
+    component.addSelectedPhotos();
+    expect(component.availableError).toBe("album.error.addFailed");
+  });
+
+  it("removes images and maps removal failures", () => {
+    component.activeAlbum = album as never;
+    component.albums = [album] as never;
+    api.removeImageFromAlbum.and.returnValue(of({ album: { ...album, photoCount: 0 }, images: [] }));
+
+    component.removeImage("photo-1");
+    expect(api.removeImageFromAlbum).toHaveBeenCalledWith("a1", "photo-1");
+    expect(component.albumImages).toEqual([]);
+    expect(component.albums[0].photoCount).toBe(0);
+
+    api.removeImageFromAlbum.and.returnValue(throwError(() => new Error("boom")));
+    component.removeImage("photo-1");
+    expect(component.panelError).toBe("album.error.removeFailed");
+  });
+
+  it("handles viewer navigation, media urls and cleanup", () => {
+    component.albumImages = [
+      { imageId: "photo-1", name: "Photo 1" },
+      { imageId: "photo-2", name: "Photo 2" }
+    ] as never;
+    api.getPhotoFile.and.returnValue(of(new Blob(["file"])));
+    api.getPhotoThumbnail.and.returnValue(of(new Blob(["thumb"])));
+
+    component.openViewer(0);
+    expect(component.viewerOpen).toBeTrue();
+    expect(api.getPhotoFile).toHaveBeenCalledWith("photo-1");
+    expect(component.viewerImageUrl()).toBe("blob:test");
+
+    component.nextViewer();
+    expect(component.viewerIndex).toBe(1);
+    component.prevViewer();
+    expect(component.viewerIndex).toBe(0);
+
+    expect(component.thumbUrlForId("photo-1")).toBe("");
+    expect(component.thumbUrlForId("photo-1")).toBe("blob:test");
+    component.closeViewer();
+    expect(component.viewerOpen).toBeFalse();
+
+    component.ngOnDestroy();
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:test");
+  });
+
+  it("marks media load failures and formats photo labels", () => {
+    api.getPhotoThumbnail.and.returnValue(throwError(() => new Error("boom")));
+    api.getPhotoFile.and.returnValue(throwError(() => new Error("boom")));
+
+    expect(component.thumbUrlForId("missing-thumb")).toBe("");
+    expect(component.fileUrlForId("missing-file")).toBe("");
+    expect(component.photoLabel({ id: "p1", filename: "named.jpg" } as never, 0)).toBe("named.jpg");
+    expect(component.photoLabel({ id: "p2", originalName: "original.jpg" } as never, 1)).toBe("original.jpg");
+    expect(component.photoLabel({ id: "p3", title: "Title" } as never, 2)).toBe("Title");
+    expect(component.photoLabel({ id: "p4" } as never, 3)).toBe("album.photoLabel");
+  });
+
+  it("opens and closes album sharing", () => {
+    component.activeAlbum = album as never;
+
+    component.openShare();
+    expect(component.shareTargetType).toBe("album");
+    expect(component.shareTargetId).toBe("a1");
+    expect(component.shareTargetName).toBe("Album 1");
+    expect(component.sharePanelOpen).toBeTrue();
+
+    component.closeSharePanel();
+    expect(component.shareTargetType).toBeNull();
+    expect(component.shareTargetId).toBeNull();
+    expect(component.shareTargetName).toBeNull();
+  });
+
+  it("generates AI candidates from search results and fallback demo photos", () => {
+    component.activeAlbum = album as never;
+    component.albumImages = [{ imageId: "photo-1" }] as never;
+    component.aiKeywords = " Nature, city; nature ";
+    api.searchPhotosByKeywords.and.returnValue(
+      of({
+        items: [
+          { score: 0.9, matches: ["nature"], photo: { id: "photo-1", filename: "existing.jpg" } },
+          { score: 0.8, matches: ["city"], photo: { id: "photo-2", filename: "city.jpg" } }
+        ]
+      })
+    );
+
+    component.generateAiCandidates();
+    expect(api.searchPhotosByKeywords).toHaveBeenCalledWith(["nature", "city"], 160);
+    expect(component.aiCandidates.length).toBe(1);
+    expect(component.aiCandidates[0].photo.id).toBe("photo-2");
+    expect(component.aiLoading).toBeFalse();
+
+    api.searchPhotosByKeywords.and.returnValue(throwError(() => new Error("boom")));
+    component.generateAiCandidates();
+    expect(component.aiCandidates.length).toBeGreaterThan(0);
+    expect(component.aiNotice).toBe("album.ai.fallbackDemo");
+    expect(component.aiError).toBe("");
+  });
+
+  it("validates AI keywords and handles demo candidate keeps", () => {
+    component.activeAlbum = album as never;
+    component.aiKeywords = "x";
+    component.generateAiCandidates();
+    expect(component.aiError).toBe("album.ai.error.keywordsRequired");
+
+    component.aiCandidates = [
+      { score: 0.9, matches: ["demo"], photo: { id: "demo-1", filename: "demo.jpg" } as never }
+    ] as never;
+    component.swipeRight();
+    expect(api.addImagesToAlbum).not.toHaveBeenCalled();
+    jasmine.clock().tick(130);
+    expect(component.aiLikeCount).toBe(1);
+    expect(component.aiIndex).toBe(1);
+  });
+
+  it("maps AI add failures and exposes drag style/overlay values", () => {
+    component.activeAlbum = album as never;
+    component.aiCandidates = [
+      { score: 0.9, matches: ["real"], photo: { id: "photo-real", filename: "real.jpg" } as never }
+    ] as never;
+    api.addImagesToAlbum.and.returnValue(throwError(() => new Error("boom")));
+
+    component.swipeRight();
+    expect(component.aiError).toBe("album.ai.error.addFailed");
+    expect(component.aiDecisionLoading).toBeFalse();
+
+    component.aiDragX = 60;
+    expect(component.aiAddOverlayOpacity).toBe(0.5);
+    component.aiDragX = -60;
+    expect(component.aiSkipOverlayOpacity).toBe(0.5);
+    expect(component.aiCardStyle().transform).toContain("translate(-60px");
   });
 });
