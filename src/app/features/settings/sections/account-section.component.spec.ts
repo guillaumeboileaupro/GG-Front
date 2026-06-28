@@ -1,0 +1,63 @@
+/// <reference types="jasmine" />
+import { of } from "rxjs";
+import { AccountSectionComponent } from "./account-section.component";
+import { AuthService } from "../../../core/auth/auth.service";
+import { UserProfileService } from "../services/user-profile.service";
+import { I18nService } from "../../../core/utils/i18n.service";
+
+describe("AccountSectionComponent", () => {
+  let auth: jasmine.SpyObj<AuthService>;
+  let profile: jasmine.SpyObj<UserProfileService>;
+  let i18n: jasmine.SpyObj<I18nService>;
+
+  const createComponent = () => new AccountSectionComponent(auth, profile, i18n);
+
+  beforeEach(() => {
+    jasmine.clock().install();
+    auth = jasmine.createSpyObj<AuthService>("AuthService", ["logout", "user"]);
+    profile = jasmine.createSpyObj<UserProfileService>("UserProfileService", ["requestAccountDeletion"]);
+    i18n = jasmine.createSpyObj<I18nService>("I18nService", ["t"]);
+    i18n.t.and.callFake((key: string) => key);
+  });
+
+  afterEach(() => {
+    jasmine.clock().uninstall();
+  });
+
+  it("derives role and admin flags from the auth snapshot", () => {
+    auth.user.and.returnValue({ id: "u1", email: "a@test", role: "ADMIN", roles: ["member"] } as never);
+
+    const component = createComponent();
+
+    expect(component.email).toBe("a@test");
+    expect(component.userId).toBe("u1");
+    expect(component.isAdmin).toBeTrue();
+    expect(component.roleLabel).toBe("roles.admin");
+  });
+
+  it("logs out, copies the id, and manages delete confirmation state", () => {
+    auth.user.and.returnValue({ id: "u1", role: "user" } as never);
+    profile.requestAccountDeletion.and.returnValue(
+      of({ ok: true }) as unknown as ReturnType<UserProfileService["requestAccountDeletion"]>
+    );
+    spyOn(navigator.clipboard, "writeText");
+
+    const component = createComponent();
+    component.logout();
+    expect(auth.logout).toHaveBeenCalled();
+    expect(component.message).toBe("settings.account.message.loggedOut");
+
+    component.copyId();
+    expect(navigator.clipboard.writeText).toHaveBeenCalledWith("u1");
+    expect(component.message).toBe("settings.account.message.idCopied");
+    jasmine.clock().tick(2000);
+    expect(component.message).toBe("");
+
+    component.openDelete();
+    expect(component.deleteOpen).toBeTrue();
+    component.confirmDelete();
+    expect(profile.requestAccountDeletion).toHaveBeenCalled();
+    expect(component.deleteOpen).toBeFalse();
+    expect(component.message).toBe("settings.account.message.deleteRequested");
+  });
+});
