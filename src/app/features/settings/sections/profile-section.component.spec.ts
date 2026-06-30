@@ -56,6 +56,16 @@ describe("ProfileSectionComponent", () => {
       avatarUrl: ""
     });
     expect(component.initials).toBe("R");
+
+    profileState$.next({
+      displayName: "",
+      firstName: "",
+      lastName: "",
+      username: "",
+      bio: "",
+      avatarUrl: ""
+    });
+    expect(component.initials).toBe("?");
   });
 
   it("saves profile updates and exposes generic error on failure", () => {
@@ -89,6 +99,8 @@ describe("ProfileSectionComponent", () => {
     expect(profile.updateProfile).toHaveBeenCalledWith({ avatarUrl: "" });
     expect(component.avatarUrl).toBe("");
     expect(component.status).toBe("settings.profile.avatarRemoved");
+    jasmine.clock().tick(2000);
+    expect(component.status).toBe("");
 
     profile.updateProfile.and.returnValue(throwError(() => new Error("boom")) as never);
     component.removeAvatar();
@@ -125,6 +137,8 @@ describe("ProfileSectionComponent", () => {
     expect(profile.updateProfile).toHaveBeenCalledWith({ avatarUrl: "data:image/png;base64,ok" });
     expect(component.status).toBe("settings.profile.avatarSaved");
     expect(component.avatarSaving).toBeFalse();
+    jasmine.clock().tick(2000);
+    expect(component.status).toBe("");
 
     profile.updateProfile.and.returnValue(throwError(() => new Error("boom")) as never);
     await component.onAvatarChange({ target: { files: [file], value: "x" } } as never);
@@ -144,6 +158,10 @@ describe("ProfileSectionComponent", () => {
     expect(component.error).toBe("settings.profile.avatarTooLarge");
 
     prepareSpy.and.rejectWith(new Error("other"));
+    await component.onAvatarChange({ target: { files: [file], value: "x" } } as never);
+    expect(component.error).toBe("settings.profile.avatarFailed");
+
+    prepareSpy.and.rejectWith("not-an-error");
     await component.onAvatarChange({ target: { files: [file], value: "x" } } as never);
     expect(component.error).toBe("settings.profile.avatarFailed");
   });
@@ -250,5 +268,35 @@ describe("ProfileSectionComponent", () => {
     expect(canvas.height).toBe(320);
     expect(fillRect).toHaveBeenCalledWith(0, 0, 640, 320);
     expect(drawImage).toHaveBeenCalled();
+  });
+
+  it("compresses avatar images with zero dimensions using safe fallbacks", async () => {
+    const component = createComponent() as unknown as {
+      maxAvatarDataUrlLength: number;
+      loadImage: (dataUrl: string) => Promise<HTMLImageElement>;
+      compressDataUrl: (dataUrl: string) => Promise<string>;
+    };
+    const fillRect = jasmine.createSpy("fillRect");
+    const drawImage = jasmine.createSpy("drawImage");
+    const canvas = {
+      width: 0,
+      height: 0,
+      getContext: () => ({
+        fillStyle: "",
+        fillRect,
+        drawImage
+      }),
+      toDataURL: jasmine.createSpy("toDataURL").and.returnValue("tiny")
+    };
+    component.maxAvatarDataUrlLength = 100;
+    spyOn(component, "loadImage").and.resolveTo({ width: 0, height: 0 } as HTMLImageElement);
+    spyOn(document, "createElement").and.returnValue(canvas as unknown as HTMLCanvasElement);
+
+    const result = await component.compressDataUrl("data:image/png;base64,original");
+
+    expect(result).toBe("tiny");
+    expect(canvas.width).toBe(1);
+    expect(canvas.height).toBe(1);
+    expect(fillRect).toHaveBeenCalledWith(0, 0, 1, 1);
   });
 });
