@@ -801,4 +801,244 @@ describe("PhotosComponent", () => {
     internals.handleFileLoaded("regular-file", new Blob([]));
     expect(internals.fileFailed.has("regular-file")).toBeTrue();
   });
+
+  it("covers date, selection, storage and volume branch fallbacks", () => {
+    const today = new Date();
+    const yesterday = new Date(today);
+    yesterday.setDate(today.getDate() - 1);
+    const noDate = makePhoto({ id: "no-date", takenAt: undefined, createdAt: undefined });
+    const ftp = makePhoto({ id: "ftp", storageType: "ftp", diskId: "ftp-1", diskLabel: "FTP" });
+    const local = makePhoto({ id: "local", storageType: "local", diskId: "local-1", diskLabel: "Local" });
+    createComponent();
+
+    component.photos = [ftp, local];
+    component.filtered = [ftp, local];
+    component.buildDiskGroups();
+    component.toggleDiskGroup({ key: "ftp-1:ftp", label: "FTP", items: [] });
+    component.toggleDiskGroup({ key: "ftp-1:ftp", label: "FTP", items: [] });
+    component.toggleSelectionMode();
+    component.toggleSelect("ftp");
+    component.toggleSelect("ftp");
+    component.toggleSelectionMode();
+    component.onViewModeChange({ target: { value: "ignored" } } as unknown as Event);
+    component.onVolumeChange({ target: { value: "" } } as unknown as Event);
+
+    expect(component.photoDate(noDate)).toBeNull();
+    expect(component.dateLabel(today)).toBe("photos.date.today");
+    expect(component.dateLabel(yesterday)).toBe("photos.date.yesterday");
+    expect(component.format(today)).toContain(String(today.getFullYear()));
+    expect(component.diskGroups.map((group) => group.label)).toEqual(["FTP", "Local"]);
+    expect(component.isDiskExpanded({ key: "ftp-1:ftp", label: "FTP", items: [] })).toBeFalse();
+    expect(component.storageTypeLabel("ftp")).toBe("photos.storage.ftp");
+    expect(component.storageTypeLabel("local")).toBe("photos.storage.local");
+    expect(component.selectedVolumeId).toBeNull();
+    expect(localStorage.getItem("photosVolume")).toBeNull();
+  });
+
+  it("covers volume restore fallbacks, scan guard and empty upload guard", () => {
+    localStorage.setItem("photosVolume", "volume-2");
+    api.listDriveVolumes.and.returnValue(
+      of({
+        items: [
+          { id: "volume-1", label: "One", isDefault: false, storageType: "nas" },
+          { id: "volume-2", label: "Two", isDefault: false, storageType: "local" }
+        ]
+      })
+    );
+    createComponent();
+    const internals = component as unknown as {
+      loadVolumes: () => void;
+      restoreVolumeSelection: () => void;
+      uploadFiles: (files: File[]) => void;
+    };
+
+    internals.loadVolumes();
+    component.scanLoading = true;
+    component.runScan();
+    internals.uploadFiles([]);
+    component.volumes = [];
+    component.selectedVolumeId = "kept";
+    internals.restoreVolumeSelection();
+
+    expect(component.selectedVolumeId).toBe("kept");
+    expect(api.scanPhotos).not.toHaveBeenCalled();
+    expect(api.uploadPhotos).not.toHaveBeenCalled();
+
+    component.scanLoading = false;
+    component.volumes = [{ id: "volume-3", label: "Three", isDefault: false, storageType: "ftp" }];
+    internals.restoreVolumeSelection();
+    expect(component.selectedVolumeId).toBe("kept");
+  });
+
+  it("covers viewer guard branches and map tab initialization", () => {
+    jasmine.clock().install();
+    try {
+      const photo = makePhoto({ id: "photo-1", width: 300, height: 100 });
+      createComponent();
+      spyOn(component, "initMap").and.stub();
+
+      component.onDocumentMouseMove(new MouseEvent("mousemove", { clientX: 2, clientY: 3 }));
+      component.onKeyDown(new KeyboardEvent("keydown", { key: "ArrowLeft" }));
+      component.prevPhoto();
+      component.nextPhoto();
+      component.openViewerAt(-1);
+      component.openViewerFromMap(photo);
+      component.openViewerById("missing");
+      component.setTab("map");
+      component.ngAfterViewInit();
+      jasmine.clock().tick(0);
+
+      expect(component.activePhoto).toBeNull();
+      expect(component.viewerOpen).toBeFalse();
+      expect(component.initMap).toHaveBeenCalledTimes(2);
+
+      component.filtered = [photo];
+      component.openViewerAt(0);
+      component.onKeyDown(new KeyboardEvent("keydown", { key: "ArrowLeft" }));
+      expect(component.viewerIndex).toBe(0);
+      component.onKeyDown(new KeyboardEvent("keydown", { key: "ArrowRight" }));
+      expect(component.viewerIndex).toBe(0);
+      component.startPan(new MouseEvent("mousedown", { clientX: 1, clientY: 1 }));
+      expect(component.viewerDragging).toBeFalse();
+      component.onViewerDoubleClick();
+      expect(component.viewerZoom).toBe(2);
+      component.onViewerDoubleClick();
+      expect(component.viewerZoom).toBe(1);
+      component.rotateLeft();
+      component.resetRotation();
+      expect(component.viewerRotation).toBe(0);
+      expect(component.isViewerLandscape()).toBeTrue();
+      component.onViewerImageLoad({ target: null } as unknown as Event);
+      component.closeViewer();
+      component.onViewerImageError();
+    } finally {
+      jasmine.clock().uninstall();
+    }
+  });
+
+  it("covers share and move empty/fallback branches", () => {
+    const filenameOnly = makePhoto({ id: "filename-only", originalName: "", filename: "fallback.jpg" });
+    const idOnly = makePhoto({ id: "id-only", originalName: "", filename: "" });
+    createComponent();
+    component.photos = [filenameOnly, idOnly];
+    spyOn(component, "loadPhotos").and.stub();
+
+    component.openShare([]);
+    expect(component.sharePanelOpen).toBeFalse();
+
+    component.openShare(["filename-only"]);
+    expect(component.shareTargetName).toBe("fallback.jpg");
+    component.openShare(["id-only"]);
+    expect(component.shareTargetName).toBe("id-only");
+    component.openShare(["missing"]);
+    expect(component.shareTargetName).toBe("");
+
+    component.pendingMoveIds = ["missing"];
+    component.moveToFolder("folder-1");
+
+    expect(api.moveFile).not.toHaveBeenCalled();
+    expect(component.moveDialogOpen).toBeFalse();
+  });
+
+  it("covers map and viewer fit guard branches", () => {
+    const map = {
+      fitBounds: jasmine.createSpy("fitBounds"),
+      invalidateSize: jasmine.createSpy("invalidateSize"),
+      remove: jasmine.createSpy("remove")
+    };
+    spyOn(L, "map").and.returnValue(map as unknown as L.Map);
+    spyOn(L, "tileLayer").and.returnValue({ addTo: jasmine.createSpy("addTo") } as unknown as L.TileLayer);
+    spyOn(L, "marker").and.returnValue({ on: jasmine.createSpy("on"), addTo: jasmine.createSpy("addTo") } as unknown as L.Marker);
+    createComponent();
+    const internals = component as unknown as {
+      recomputeViewerFitScale: () => void;
+      viewerRenderSize: { width: number; height: number } | null;
+    };
+
+    component.refreshMap();
+    component.initMap();
+    component.mapEl = { nativeElement: document.createElement("div") };
+    component.initMap();
+    component.initMap();
+    component.refreshMap();
+    expect(map.fitBounds).not.toHaveBeenCalled();
+
+    const emptyCanvas = document.createElement("div");
+    spyOn(emptyCanvas, "getBoundingClientRect").and.returnValue({ width: 0, height: 0 } as DOMRect);
+    component.viewerCanvas = { nativeElement: emptyCanvas };
+    component.filtered = [makePhoto({ id: "bad-dims", width: 0, height: 0 })];
+    component.openViewerAt(0);
+    internals.recomputeViewerFitScale();
+    expect(internals.viewerRenderSize).toBeNull();
+
+    const paddedCanvas = document.createElement("div");
+    spyOn(paddedCanvas, "getBoundingClientRect").and.returnValue({ width: 100, height: 100 } as DOMRect);
+    component.viewerCanvas = { nativeElement: paddedCanvas };
+    spyOn(window, "getComputedStyle").and.returnValue({
+      paddingLeft: "200px",
+      paddingRight: "200px",
+      paddingTop: "200px",
+      paddingBottom: "200px"
+    } as CSSStyleDeclaration);
+    component.filtered = [makePhoto({ id: "fit", width: 100, height: 200 })];
+    component.openViewerAt(0);
+    component.rotateRight();
+    internals.recomputeViewerFitScale();
+    expect(internals.viewerRenderSize).toBeNull();
+  });
+
+  it("covers media cache replacement and retry guard branches", async () => {
+    jasmine.clock().install();
+    try {
+      const photo = makePhoto({ id: "retry-guard" });
+      createComponent();
+      const internals = component as unknown as {
+        thumbUrls: Map<string, string>;
+        fileUrls: Map<string, string>;
+        thumbLoading: Set<string>;
+        fileLoading: Set<string>;
+        thumbRetryTimers: Map<string, number>;
+        fileRetryTimers: Map<string, number>;
+        handleThumbLoaded: (photoId: string, blob: Blob) => void;
+        handleFileLoaded: (photoId: string, blob: Blob) => void;
+        scheduleThumbRetry: (id: string) => void;
+        scheduleFileRetry: (id: string) => void;
+        clearThumbRetryTimer: (id: string) => void;
+        clearFileRetryTimer: (id: string) => void;
+      };
+
+      internals.thumbUrls.set("replace", "blob:old-thumb");
+      internals.fileUrls.set("replace", "blob:old-file");
+      internals.handleThumbLoaded("replace", new Blob(["thumb"], { type: "image/jpeg" }));
+      internals.handleFileLoaded("replace", new Blob(["file"], { type: "image/jpeg" }));
+      await Promise.resolve();
+      await Promise.resolve();
+
+      internals.scheduleThumbRetry("missing");
+      internals.scheduleThumbRetry("missing");
+      internals.scheduleFileRetry("missing");
+      internals.scheduleFileRetry("missing");
+      expect(internals.thumbRetryTimers.size).toBe(1);
+      expect(internals.fileRetryTimers.size).toBe(1);
+      jasmine.clock().tick(7000);
+      expect(internals.thumbRetryTimers.size).toBe(0);
+      expect(internals.fileRetryTimers.size).toBe(0);
+
+      component.photos = [photo];
+      internals.thumbUrls.set("retry-guard", "blob:thumb");
+      internals.fileLoading.add("retry-guard");
+      internals.scheduleThumbRetry("retry-guard");
+      internals.scheduleFileRetry("retry-guard");
+      jasmine.clock().tick(7000);
+
+      expect(api.getPhotoThumbnail).not.toHaveBeenCalledWith("retry-guard");
+      expect(api.getPhotoFile).not.toHaveBeenCalledWith("retry-guard");
+      expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:old-thumb");
+      expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:old-file");
+      internals.clearThumbRetryTimer("absent");
+      internals.clearFileRetryTimer("absent");
+    } finally {
+      jasmine.clock().uninstall();
+    }
+  });
 });
