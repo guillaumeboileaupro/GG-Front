@@ -59,8 +59,14 @@ describe("AdvancedSectionComponent", () => {
   it("reports when no preference changed and saves one-by-one setters", () => {
     const component = createComponent();
 
+    component.saveLanguage();
+    component.saveTimezone();
+    component.saveDateFormat();
     component.saveAllPreferences();
     expect(component.status).toBe("settings.advanced.status.noChanges");
+    expect(settings.setLanguage).not.toHaveBeenCalled();
+    expect(settings.setTimezone).not.toHaveBeenCalled();
+    expect(settings.setDateFormat).not.toHaveBeenCalled();
 
     component.language = "en";
     component.saveLanguage();
@@ -95,8 +101,14 @@ describe("AdvancedSectionComponent", () => {
     expect(component.mobileNavId).toBe("storage");
     expect(scrollIntoView).toHaveBeenCalled();
 
+    component.onMobileNavChange("missing");
+    expect(component.activeNavId).toBe("storage");
+
     component.onMobileNavChange("developer");
     expect(component.activeNavId).toBe("developer");
+    (document.getElementById as jasmine.Spy).and.returnValue(null);
+    component.selectNav("security");
+    expect(component.activeNavId).toBe("security");
 
     component.resetUi();
     expect(settings.resetUi).toHaveBeenCalled();
@@ -106,12 +118,22 @@ describe("AdvancedSectionComponent", () => {
 
     component.openReset();
     expect(component.resetOpen).toBeTrue();
+    component.closeReset();
+    expect(component.resetOpen).toBeFalse();
+    component.openReset();
     component.confirmReset();
     expect(settings.resetApp).toHaveBeenCalled();
     expect(component.resetOpen).toBeFalse();
 
     component.copyDoctor();
     expect(writeTextSpy).toHaveBeenCalledWith("make doctor");
+
+    component.reportSections = [{ title: "old", body: "stale" }];
+    component.toggleReport();
+    expect(component.reportOpen).toBeTrue();
+    expect(component.reportSections).toEqual([]);
+    component.toggleReport();
+    expect(component.reportOpen).toBeFalse();
 
     component.reportRaw = "line";
     component.toggleReport();
@@ -139,6 +161,14 @@ describe("AdvancedSectionComponent", () => {
       { title: "settings.advanced.actionsRecommended", body: "- restart" },
       { title: "Storage", body: "full" }
     ]);
+
+    component.reportRaw = "plain\nbody";
+    component.parseReport();
+    expect(component.reportSections).toEqual([{ title: "settings.advanced.report", body: "plain\nbody" }]);
+
+    component.reportRaw = "";
+    component.parseReport();
+    expect(component.reportSections).toEqual([]);
   });
 
   it("runs doctor and handles success plus failure variants", () => {
@@ -166,6 +196,20 @@ describe("AdvancedSectionComponent", () => {
     component.runDoctor();
     expect(component.doctorError).toBe("settings.advanced.error.diagnosticFailed");
     expect(component.reportSections[0].title).toBe("Raw");
+
+    http.get.and.returnValue(throwError(() => ({ status: 500, error: "== Text ==\nfail" })) as never);
+    component.runDoctor();
+    expect(component.doctorError).toBe("settings.advanced.error.diagnosticFailed");
+    expect(component.reportSections[0].title).toBe("Text");
+
+    http.get.and.returnValue(throwError(() => ({ status: 500, error: { output: "   " } })) as never);
+    component.runDoctor();
+    expect(component.doctorError).toBe("settings.advanced.error.diagnosticFailed");
+
+    http.get.and.returnValue(of({ ok: false, exitCode: 1, durationMs: 10, output: "" }) as never);
+    component.runDoctor();
+    expect(component.reportRaw).toBe("");
+    expect(component.reportSections).toEqual([]);
   });
 
   it("checks api health and exposes failure state", () => {
