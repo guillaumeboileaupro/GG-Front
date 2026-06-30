@@ -1041,4 +1041,89 @@ describe("PhotosComponent", () => {
       jasmine.clock().uninstall();
     }
   });
+
+  it("covers remaining storage, grouping and volume fallback branches", () => {
+    const sameDiskA = makePhoto({ id: "same-a", diskId: "disk-1", diskLabel: "NAS", storageType: "nas", width: 0, height: 0 });
+    const sameDiskB = makePhoto({ id: "same-b", diskId: "disk-1", diskLabel: "NAS", storageType: "nas" });
+    api.listDriveVolumes.and.returnValue(throwError(() => new Error("volumes")));
+    createComponent();
+    const internals = component as unknown as { loadVolumes: () => void };
+
+    component.photos = [sameDiskA, sameDiskB];
+    component.filtered = [sameDiskA, sameDiskB];
+    component.buildGroups();
+    component.buildDiskGroups();
+    internals.loadVolumes();
+
+    expect(component.groups[0].items).toEqual([sameDiskA, sameDiskB]);
+    expect(component.diskGroups.length).toBe(1);
+    expect(component.diskGroups[0].items).toEqual([sameDiskA, sameDiskB]);
+    expect(component.tileAspectRatio(sameDiskA)).toBe("1 / 1");
+    expect(component.storageBadge(makePhoto({ storageType: undefined }))).toBe("photos.badge.drive");
+    expect(component.storageTypeLabel("other" as never)).toBe("photos.storage.unknown");
+    expect(component.volumes).toEqual([]);
+    expect(component.selectedVolumeId).toBeNull();
+  });
+
+  it("covers remaining viewer event and style branches", () => {
+    const photo = makePhoto({ id: "clickable", width: 0, height: 0 });
+    createComponent();
+    const internals = component as unknown as {
+      scheduleViewerFitRecompute: () => void;
+      recomputeViewerFitScale: () => void;
+      viewerRenderSize: { width: number; height: number } | null;
+    };
+    spyOn(internals, "scheduleViewerFitRecompute").and.stub();
+    component.filtered = [photo];
+
+    component.onTileClick(photo, new MouseEvent("click"));
+    component.viewerDragging = true;
+    component.onDocumentMouseUp();
+    component.viewerOpen = true;
+    component.onWindowResize();
+    component.viewerZoom = 2;
+    component.zoomOut();
+    component.viewerDragging = true;
+    component.setZoom(1);
+    component.viewerCanvas = {
+      nativeElement: {
+        getBoundingClientRect: () => ({ width: 300, height: 200 })
+      } as HTMLDivElement
+    };
+    internals.recomputeViewerFitScale();
+
+    expect(component.viewerOpen).toBeTrue();
+    expect(component.viewerDragging).toBeFalse();
+    expect(internals.scheduleViewerFitRecompute).toHaveBeenCalled();
+    expect(component.viewerZoom).toBe(1);
+    expect(component.viewerImageStyle()).toEqual(component.viewerTransform());
+    expect(internals.viewerRenderSize).toBeNull();
+  });
+
+  it("handles raw viewer fallback failures and failed legacy metadata retry", () => {
+    const rawPhoto = makePhoto({ id: "raw-broken", filename: "raw-broken.dng", originalName: "raw-broken.dng", mimeType: "image/x-adobe-dng" });
+    const editPhoto = makePhoto({ id: "legacy-fail" });
+    raw.renderPreview.and.returnValue(throwError(() => new Error("raw failed")));
+    api.getPhotoThumbnail.and.returnValue(throwError(() => new Error("thumb failed")));
+    api.updatePhoto.and.returnValues(
+      throwError(() => new Error("manualKeywords rejected")),
+      throwError(() => new Error("legacy rejected"))
+    );
+    createComponent();
+    const internals = component as unknown as { fileFailed: Set<string> };
+    component.photos = [rawPhoto, editPhoto];
+    component.filtered = [rawPhoto];
+
+    component.openViewerAt(0);
+    component.onViewerImageError();
+    component.editManualKeywords = "tag";
+    component.savePhotoEdits(editPhoto);
+
+    expect(raw.renderPreview).toHaveBeenCalledWith("raw-broken");
+    expect(api.getPhotoThumbnail).toHaveBeenCalledWith("raw-broken");
+    expect(internals.fileFailed.has("raw-broken")).toBeTrue();
+    expect(api.updatePhoto).toHaveBeenCalledTimes(2);
+    expect(component.editSaving).toBeFalse();
+    expect(component.editStatus).toBe("legacy rejected");
+  });
 });
