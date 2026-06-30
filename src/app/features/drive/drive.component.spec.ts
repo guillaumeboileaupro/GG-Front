@@ -376,4 +376,187 @@ describe("DriveComponent", () => {
     expect(revokeObjectURLSpy).toHaveBeenCalledWith("blob:pdf");
     expect(revokeObjectURLSpy).toHaveBeenCalledWith("blob:media");
   });
+
+  it("covers cancelled and failed folder, delete, rename, move, and restore actions", async () => {
+    const component = createComponent();
+    const file = createFile({ id: "file-1", name: "report.txt", parentId: "folder-1", volumeId: "vol-1" });
+    spyOn(component, "loadFiles");
+
+    dialog.prompt.and.resolveTo(null);
+    await component.createFolder();
+    expect(api.createFolder).not.toHaveBeenCalled();
+
+    dialog.prompt.and.resolveTo("Docs");
+    api.createFolder.and.returnValue(throwError(() => new Error("boom")) as unknown as ReturnType<ApiService["createFolder"]>);
+    await component.createFolder();
+    expect(snack.show).toHaveBeenCalledWith("drive.error.createFolderFailed", "error");
+
+    dialog.confirm.and.resolveTo(false);
+    await component.deleteFile(file);
+    expect(api.deleteFile).not.toHaveBeenCalled();
+
+    dialog.confirm.and.resolveTo(true);
+    api.deleteFile.and.returnValue(throwError(() => new Error("boom")) as unknown as ReturnType<ApiService["deleteFile"]>);
+    await component.deleteFile(file);
+    expect(snack.show).toHaveBeenCalledWith("drive.error.deleteFailed", "error");
+
+    api.restoreFile.and.returnValue(throwError(() => new Error("boom")) as unknown as ReturnType<ApiService["restoreFile"]>);
+    component.restoreFile(file);
+    expect(snack.show).toHaveBeenCalledWith("drive.error.restoreFailed", "error");
+
+    dialog.prompt.and.resolveTo("report.txt");
+    component.renameFile(file);
+    await Promise.resolve();
+    expect(api.updateFile).not.toHaveBeenCalled();
+
+    dialog.prompt.and.resolveTo("renamed.txt");
+    api.updateFile.and.returnValue(throwError(() => new Error("boom")) as unknown as ReturnType<ApiService["updateFile"]>);
+    component.renameFile(file);
+    await Promise.resolve();
+    expect(snack.show).toHaveBeenCalledWith("drive.error.renameFailed", "error");
+
+    api.moveFile.and.returnValue(throwError(() => new Error("boom")) as unknown as ReturnType<ApiService["moveFile"]>);
+    (component as unknown as { moveFileToFolder: (item: DriveFileDto, folderId: string | null) => void }).moveFileToFolder(
+      file,
+      "folder-1"
+    );
+    expect(api.moveFile).not.toHaveBeenCalled();
+    (component as unknown as { moveFileToFolder: (item: DriveFileDto, folderId: string | null) => void }).moveFileToFolder(
+      file,
+      "folder-2"
+    );
+    expect(snack.show).toHaveBeenCalledWith("drive.error.moveFailed", "error");
+
+    api.moveFileToVolume.and.returnValue(
+      throwError(() => new Error("boom")) as unknown as ReturnType<ApiService["moveFileToVolume"]>
+    );
+    (component as unknown as { moveFileToVolume: (item: DriveFileDto, volume: StorageVolumeUsageDto) => void }).moveFileToVolume(
+      file,
+      createVolume({ id: "vol-1" })
+    );
+    expect(api.moveFileToVolume).not.toHaveBeenCalled();
+    (component as unknown as { moveFileToVolume: (item: DriveFileDto, volume: StorageVolumeUsageDto) => void }).moveFileToVolume(
+      file,
+      createVolume({ id: "vol-2" })
+    );
+    expect(snack.show).toHaveBeenCalledWith("drive.error.moveFailed", "error");
+  });
+
+  it("covers picker, selection toggle, folder sharing, and default labels", () => {
+    const component = createComponent();
+    const file = createFile({ id: "file-1", name: undefined, type: undefined });
+    const folder = createFile({ id: "folder-1", name: "Folder", isFolder: true });
+    const fileClick = jasmine.createSpy("fileClick");
+    const folderClick = jasmine.createSpy("folderClick");
+    component.fileInput = { nativeElement: { click: fileClick } as unknown as HTMLInputElement };
+    component.folderInput = { nativeElement: { click: folderClick } as unknown as HTMLInputElement };
+
+    component.openFilePicker();
+    component.openFolderPicker();
+    component.files = [file];
+    component.onToggleSelection(file);
+    component.onToggleSelection(file);
+    component.shareFile(folder);
+    component.selectedFolderId = "folder-1";
+    component.currentFolderLabel = "";
+    (component as unknown as { updateCrumbs: () => void }).updateCrumbs();
+
+    expect(fileClick).toHaveBeenCalled();
+    expect(folderClick).toHaveBeenCalled();
+    expect(component.hasSelection()).toBeFalse();
+    expect(component.primarySelectedFile()).toBeNull();
+    expect(component.shareTargetType).toBe("folder");
+    expect(component.displayName()).toBe("");
+    expect(component.fileTypeLabel(file)).toBe("drive.file.file");
+    expect(component.crumbs[1].label).toBe("drive.folder.default");
+  });
+
+  it("covers guarded drag and drop branches and external file uploads", () => {
+    const component = createComponent();
+    const folder = createFile({ id: "folder-1", isFolder: true });
+    const file = createFile({ id: "file-1", isFolder: false, parentId: "old-parent" });
+    const upload = new File(["x"], "drop.txt", { type: "text/plain" });
+    const emptyEvent = {
+      preventDefault: jasmine.createSpy("preventDefault"),
+      dataTransfer: null
+    } as never;
+    const externalEvent = {
+      preventDefault: jasmine.createSpy("preventDefault"),
+      dataTransfer: { files: [upload], types: ["Files"] }
+    } as never;
+    spyOn(component as never, "uploadToTarget");
+    api.moveFile.and.returnValue(of({} as never) as unknown as ReturnType<ApiService["moveFile"]>);
+
+    component.onFileDragStart(folder);
+    expect(component.draggingFile).toBeNull();
+    component.onFileDragStart(file);
+    expect(component.draggingFile).toBe(file);
+    component.draggingFile = null;
+
+    component.onFolderDragOver(emptyEvent, folder);
+    component.onFolderDrop(emptyEvent, folder);
+    component.onRootDragOver(emptyEvent);
+    component.onRootDrop(emptyEvent);
+    component.onVolumeDragOver(emptyEvent, createVolume());
+    component.onVolumeDrop(emptyEvent, createVolume());
+    expect((emptyEvent as { preventDefault: jasmine.Spy }).preventDefault).not.toHaveBeenCalled();
+
+    component.onFolderDragOver(externalEvent, folder);
+    component.onFolderDragLeave(folder);
+    component.onFolderDrop(externalEvent, folder);
+    component.onRootDragOver(externalEvent);
+    component.onRootDrop(externalEvent);
+    component.onVolumeDragOver(externalEvent, createVolume({ id: "vol-2" }));
+    component.onVolumeDragLeave(createVolume({ id: "vol-2" }));
+    component.onVolumeDrop(externalEvent, createVolume({ id: "vol-2" }));
+
+    expect((externalEvent as { preventDefault: jasmine.Spy }).preventDefault).toHaveBeenCalled();
+    expect((component as unknown as { uploadToTarget: jasmine.Spy }).uploadToTarget).toHaveBeenCalledWith(
+      [upload],
+      "folder-1",
+      null
+    );
+    expect((component as unknown as { uploadToTarget: jasmine.Spy }).uploadToTarget).toHaveBeenCalledWith(
+      [upload],
+      null,
+      null
+    );
+    expect((component as unknown as { uploadToTarget: jasmine.Spy }).uploadToTarget).toHaveBeenCalledWith(
+      [upload],
+      null,
+      "vol-2"
+    );
+  });
+
+  it("covers volume defaults, stored selection, empty Google items, and nullable formatting", () => {
+    localStorage.setItem("driveVolume", "vol-2");
+    api.listDriveVolumes.and.returnValue(
+      of({ items: [createVolume({ id: "vol-1", isDefault: false }), createVolume({ id: "vol-2", isDefault: false })] }) as unknown as ReturnType<
+        ApiService["listDriveVolumes"]
+      >
+    );
+    api.listDriveVolumesUsage.and.returnValue(
+      of({ items: [] }) as unknown as ReturnType<ApiService["listDriveVolumesUsage"]>
+    );
+    api.listGoogleDriveFiles.and.returnValue(of(null) as unknown as ReturnType<ApiService["listGoogleDriveFiles"]>);
+
+    const component = createComponent();
+    (component as unknown as { loadVolumes: () => void }).loadVolumes();
+    (component as unknown as { loadVolumesUsage: () => void }).loadVolumesUsage();
+    component.loadGoogleDriveFiles("folder-1");
+    component.onVolumeChange({ target: { value: "vol-1" } } as never);
+
+    expect(component.selectedVolumeId).toBe("vol-1");
+    expect(localStorage.getItem("driveVolume")).toBe("vol-1");
+    expect(component.volumesUsage).toEqual([]);
+    expect(component.googleDriveFiles).toEqual([]);
+    expect(component.googleDriveConnected).toBeTrue();
+    expect(component.volumePercent(createVolume({ percent: undefined }))).toBe(0);
+    expect(component.formatGb(null)).toBe("—");
+    expect(component.usageLine(createVolume({ usedGb: null }))).toBe("dashboard.volumes.noData");
+    expect(component.freeLine(createVolume({ availableGb: null }))).toBe("—");
+    expect(component.isPdf(createFile({ name: undefined, type: undefined }))).toBeFalse();
+    expect(component.isImage(createFile({ name: undefined, type: undefined }))).toBeFalse();
+    expect(component.isVideo(createFile({ name: undefined, type: undefined }))).toBeFalse();
+  });
 });
