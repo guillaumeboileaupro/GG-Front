@@ -39,25 +39,35 @@ describe("PrivacySectionComponent", () => {
       privacy: { isPrivate: true, allowLinkShare: true, allowIndexing: true }
     });
     expect(component.status).toBe("settings.status.updated");
+    jasmine.clock().tick(2000);
+    expect(component.status).toBe("");
 
     component.manageSessions();
     expect(component.status).toBe("settings.privacy.sessionsSoon");
+    jasmine.clock().tick(2000);
+    expect(component.status).toBe("");
   });
 
   it("exports profile data through a downloadable blob", () => {
+    jasmine.clock().mockDate(new Date(2026, 0, 2, 3, 4, 5));
     const component = new PrivacySectionComponent(settings, profile, i18n);
     const objectUrlSpy = spyOn(URL, "createObjectURL").and.returnValue("blob:test");
     const revokeSpy = spyOn(URL, "revokeObjectURL");
     const click = jasmine.createSpy("click");
-    const createElementSpy = spyOn(document, "createElement").and.returnValue({ click } as never);
+    const link = { href: "", download: "", click };
+    const createElementSpy = spyOn(document, "createElement").and.returnValue(link as never);
 
     component.downloadData();
 
     expect(profile.exportProfile).toHaveBeenCalled();
     expect(objectUrlSpy).toHaveBeenCalled();
     expect(createElementSpy).toHaveBeenCalledWith("a");
+    expect(link.href).toBe("blob:test");
+    expect(link.download).toBe("mes-donnees-2026-01-02_03-04-05.json");
     expect(click).toHaveBeenCalled();
     expect(revokeSpy).toHaveBeenCalledWith("blob:test");
     expect(component.status).toBe("settings.privacy.exported");
+    jasmine.clock().tick(2000);
+    expect(component.status).toBe("");
   });
 });

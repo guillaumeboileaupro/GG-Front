@@ -35,6 +35,34 @@ describe("AccountSectionComponent", () => {
     expect(component.roleLabel).toBe("roles.admin");
   });
 
+  it("uses safe fallbacks for missing and non-admin snapshots", () => {
+    auth.user.and.returnValue(null as never);
+    const writeTextSpy = jasmine.createSpy("writeText").and.returnValue(Promise.resolve());
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText: writeTextSpy }
+    });
+
+    const component = createComponent();
+    expect(component.email).toBe("");
+    expect(component.userId).toBe("");
+    expect(component.createdAt).toBe("");
+    expect(component.roleLabel).toBe("-");
+    expect(component.isAdmin).toBeFalse();
+
+    component.copyId();
+    expect(writeTextSpy).not.toHaveBeenCalled();
+    expect(component.message).toBe("");
+
+    auth.user.and.returnValue({ id: "u2", createdAt: "2026-01-01", role: "user", roles: [] } as never);
+    expect(component.createdAt).toBe("2026-01-01");
+    expect(component.roleLabel).toBe("roles.user");
+    expect(component.isAdmin).toBeFalse();
+
+    auth.user.and.returnValue({ id: "u3", role: "guest" } as never);
+    expect(component.roleLabel).toBe("roles.user");
+  });
+
   it("logs out, copies the id, and manages delete confirmation state", () => {
     auth.user.and.returnValue({ id: "u1", role: "user" } as never);
     profile.requestAccountDeletion.and.returnValue(
@@ -59,6 +87,9 @@ describe("AccountSectionComponent", () => {
 
     component.openDelete();
     expect(component.deleteOpen).toBeTrue();
+    component.closeDelete();
+    expect(component.deleteOpen).toBeFalse();
+    component.openDelete();
     component.confirmDelete();
     expect(profile.requestAccountDeletion).toHaveBeenCalled();
     expect(component.deleteOpen).toBeFalse();
