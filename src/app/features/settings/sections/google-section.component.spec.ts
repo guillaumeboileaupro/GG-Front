@@ -67,6 +67,13 @@ describe("GoogleSectionComponent", () => {
     const component = createComponent();
     let callbackValue = false;
 
+    api.getGoogleAuthStatus.and.returnValue(of({ connected: true, email: "user@test" }) as never);
+    component.checkGoogleStatus((connected) => {
+      callbackValue = connected;
+    });
+    expect(callbackValue).toBeTrue();
+    expect(component.googleScopes).toEqual([]);
+
     api.getGoogleAuthStatus.and.returnValue(of({ connected: false, email: "", scopes: [] }) as never);
     component.checkGoogleStatus((connected) => {
       callbackValue = connected;
@@ -103,12 +110,22 @@ describe("GoogleSectionComponent", () => {
     expect(localStorage.getItem("pc_google_prefs")).toContain("\"drive\":false");
     expect(component.checkGoogleStatus).toHaveBeenCalled();
     expect(component.message).toBe("settings.google.saved");
+    jasmine.clock().tick(2000);
+    expect(component.message).toBe("");
+
+    api.disconnectGoogleAuth.and.returnValue(throwError(() => new Error("boom")) as never);
+    component.googleLoading = true;
+    component.disconnectGoogle();
+    expect(component.googleLoading).toBeFalse();
   });
 
   it("reacts to oauth message events and maps error reasons", () => {
     const component = createComponent();
     spyOn(component, "checkGoogleStatus");
     const listener = (component as unknown as { oauthListener: (event: MessageEvent) => void }).oauthListener;
+
+    listener(new MessageEvent("message", { data: { type: "other", status: "error" } }));
+    expect(component.checkGoogleStatus).not.toHaveBeenCalled();
 
     listener(new MessageEvent("message", { data: { type: "google-oauth", status: "ok" } }));
     expect(component.error).toBe("");
