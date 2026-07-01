@@ -63,6 +63,18 @@ describe("AccountSectionComponent", () => {
     expect(component.roleLabel).toBe("roles.user");
   });
 
+  it("handles missing role and roles fields independently", () => {
+    auth.user.and.returnValue({ id: "u-admin", roles: ["ADMIN"] } as never);
+    const component = createComponent();
+
+    expect(component.roleLabel).toBe("roles.admin");
+    expect(component.isAdmin).toBeTrue();
+
+    auth.user.and.returnValue({ id: "u-empty" } as never);
+    expect(component.roleLabel).toBe("roles.user");
+    expect(component.isAdmin).toBeFalse();
+  });
+
   it("logs out, copies the id, and manages delete confirmation state", () => {
     auth.user.and.returnValue({ id: "u1", role: "user" } as never);
     profile.requestAccountDeletion.and.returnValue(
