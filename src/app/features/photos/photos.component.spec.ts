@@ -1184,4 +1184,166 @@ describe("PhotosComponent", () => {
       jasmine.clock().uninstall();
     }
   });
+
+  it("covers remaining list, viewer, map and move fallback branches", () => {
+    const photoById = makePhoto({ id: "query-by-id", fileId: undefined, locationLat: 12.34, locationLng: 56.78 });
+    const marker = {
+      on: jasmine.createSpy("on"),
+      addTo: jasmine.createSpy("addTo").and.returnValue(undefined),
+      remove: jasmine.createSpy("remove")
+    };
+    const map = {
+      fitBounds: jasmine.createSpy("fitBounds"),
+      invalidateSize: jasmine.createSpy("invalidateSize"),
+      remove: jasmine.createSpy("remove")
+    };
+    spyOn(L, "map").and.returnValue(map as unknown as L.Map);
+    spyOn(L, "tileLayer").and.returnValue({ addTo: jasmine.createSpy("addTo") } as unknown as L.TileLayer);
+    spyOn(L, "marker").and.returnValue(marker as unknown as L.Marker);
+    spyOn(L, "latLngBounds").and.returnValue({ pad: () => "padded" } as unknown as L.LatLngBounds);
+    api.getTimeline.and.returnValue(of({} as unknown as { items: PhotoDto[] }));
+    api.listDriveVolumes.and.returnValue(of({} as unknown as { items: StorageVolumeDto[] }));
+    api.listFolders.and.returnValue(of({} as unknown as { items: DriveFileDto[] }));
+    createComponent();
+    const internals = component as unknown as {
+      loadVolumes: () => void;
+      getViewerOrientation: () => "portrait" | "landscape" | "square";
+      extractFilesFromDataTransfer: (dt: DataTransfer | null) => Promise<File[]>;
+      walkEntry: (entry: FileSystemEntry | null, files: File[]) => Promise<void>;
+    };
+
+    component.loadPhotos();
+    internals.loadVolumes();
+    expect(component.photos).toEqual([]);
+    expect(component.volumes).toEqual([]);
+    expect(component.selectedVolumeId).toBeNull();
+
+    component.ngOnInit();
+    component.photos = [photoById];
+    component.filtered = [photoById];
+    queryParams$.next({ fileId: "query-by-id" });
+    expect(component.viewerOpen).toBeTrue();
+    expect(component.editLat).toBe("12.34");
+    expect(component.editLng).toBe("56.78");
+
+    component.openViewerFromMap(photoById);
+    component.openViewerById("query-by-id");
+    expect(component.viewerIndex).toBe(0);
+
+    component.mapEl = { nativeElement: document.createElement("div") };
+    component.initMap();
+    const clickHandler = marker.on.calls.mostRecent().args[1] as () => void;
+    clickHandler();
+    expect(component.mapDrawerOpen).toBeTrue();
+
+    component.openMoveDialog(["query-by-id"]);
+    expect(component.moveFolders).toEqual([]);
+
+    component.filtered = [];
+    expect(internals.getViewerOrientation()).toBe("landscape");
+    component.filtered = [makePhoto({ id: "no-dimensions", width: 0, height: 0 })];
+    component.viewerIndex = 0;
+    expect(internals.getViewerOrientation()).toBe("landscape");
+
+    component.toggleScan({ target: null } as unknown as Event);
+    expect(component.scanEnabled).toBeFalse();
+
+    return internals.extractFilesFromDataTransfer({} as DataTransfer).then(async (files) => {
+      expect(files).toEqual([]);
+      const walked: File[] = [];
+      await internals.walkEntry(null, walked);
+      expect(walked).toEqual([]);
+    });
+  });
+
+  it("covers remaining decode, media failure and destroy cleanup branches", async () => {
+    const originalCreateImageBitmap = globalThis.createImageBitmap;
+    const originalImage = window.Image;
+    const originalClearTimeout = window.clearTimeout;
+    try {
+      createComponent();
+      const internals = component as unknown as {
+        canDecodeImageBlob: jasmine.Spy;
+        prepareViewerBlob: jasmine.Spy;
+        inferViewerMimeType: (photoId: string, blobType: string) => string | null;
+        handleFileLoaded: (photoId: string, blob: Blob) => void;
+        thumbRetryTimers: Map<string, number>;
+        fileRetryTimers: Map<string, number>;
+        thumbUrls: Map<string, string>;
+        fileUrls: Map<string, string>;
+        thumbLoading: Set<string>;
+        ensureThumbnail: (photo: PhotoDto) => void;
+      };
+      internals.canDecodeImageBlob.and.callThrough();
+      component.photos = [makePhoto({ id: "tif", filename: "scan.tif", originalName: "scan.tif", mimeType: "" })];
+      expect(internals.inferViewerMimeType("tif", "")).toBe("image/tiff");
+
+      const bitmap = { width: 2, height: 3, close: jasmine.createSpy("close") };
+      globalThis.createImageBitmap = jasmine.createSpy("createImageBitmap").and.resolveTo(bitmap as unknown as ImageBitmap);
+      expect(await internals.canDecodeImageBlob(new Blob(["ok"], { type: "image/jpeg" }))).toBeTrue();
+      expect(bitmap.close).toHaveBeenCalled();
+
+      globalThis.createImageBitmap = jasmine.createSpy("createImageBitmap").and.rejectWith(new Error("decode failed"));
+      class FakeImage {
+        naturalWidth = 4;
+        naturalHeight = 5;
+        onload: (() => void) | null = null;
+        onerror: (() => void) | null = null;
+        set src(_value: string) {
+          this.onload?.();
+        }
+      }
+      window.Image = FakeImage as unknown as new () => HTMLImageElement;
+      expect(await internals.canDecodeImageBlob(new Blob(["fallback"], { type: "image/jpeg" }))).toBeTrue();
+
+      class FailingImage {
+        naturalWidth = 0;
+        naturalHeight = 0;
+        onload: (() => void) | null = null;
+        onerror: (() => void) | null = null;
+        set src(_value: string) {
+          this.onerror?.();
+        }
+      }
+      window.Image = FailingImage as unknown as new () => HTMLImageElement;
+      expect(await internals.canDecodeImageBlob(new Blob(["fallback"], { type: "image/jpeg" }))).toBeFalse();
+
+      spyOn(component as unknown as { prepareViewerBlob: (photoId: string, blob: Blob) => Promise<Blob | null> }, "prepareViewerBlob")
+        .and.returnValue(Promise.reject(new Error("prepare failed")));
+      internals.handleFileLoaded("prepare-error", new Blob(["file"], { type: "image/jpeg" }));
+      await Promise.resolve();
+      await Promise.resolve();
+      expect((component as unknown as { fileFailed: Set<string> }).fileFailed.has("prepare-error")).toBeTrue();
+
+      component.photos = [makePhoto({ id: "thumb-error" })];
+      internals.thumbLoading.add("thumb-error");
+      internals.ensureThumbnail(component.photos[0]);
+      expect(api.getPhotoThumbnail).not.toHaveBeenCalledWith("thumb-error");
+      internals.thumbLoading.delete("thumb-error");
+      api.getPhotoThumbnail.and.returnValue(throwError(() => new Error("thumb failed")));
+      internals.ensureThumbnail(component.photos[0]);
+      expect((component as unknown as { thumbFailed: Set<string> }).thumbFailed.has("thumb-error")).toBeTrue();
+
+      internals.thumbRetryTimers.forEach((timer) => originalClearTimeout(timer));
+      internals.fileRetryTimers.forEach((timer) => originalClearTimeout(timer));
+      internals.thumbRetryTimers.clear();
+      internals.fileRetryTimers.clear();
+      const cleared: number[] = [];
+      window.clearTimeout = ((timer?: number) => {
+        if (typeof timer === "number") cleared.push(timer);
+      }) as typeof window.clearTimeout;
+      internals.thumbUrls.set("destroy-thumb", "blob:destroy-thumb");
+      internals.fileUrls.set("destroy-file", "blob:destroy-file");
+      internals.thumbRetryTimers.set("thumb-timer", 123);
+      internals.fileRetryTimers.set("file-timer", 456);
+      component.ngOnDestroy();
+      expect(cleared).toEqual([123, 456]);
+      expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:destroy-thumb");
+      expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:destroy-file");
+    } finally {
+      globalThis.createImageBitmap = originalCreateImageBitmap;
+      window.Image = originalImage;
+      window.clearTimeout = originalClearTimeout;
+    }
+  });
 });
