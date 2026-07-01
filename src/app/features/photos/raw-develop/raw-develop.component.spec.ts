@@ -255,6 +255,20 @@ describe("RawDevelopComponent", () => {
     expect(component.exporting).toBeFalse();
   });
 
+  it("exports PNG files when the rendered blob is png", () => {
+    const component = createComponent();
+    component.photo = photo();
+    component.settings = settings();
+    const anchor = { href: "", download: "", click: jasmine.createSpy("click") };
+    spyOn(document, "createElement").and.returnValue(anchor as unknown as HTMLAnchorElement);
+    raw.exportJpeg.and.returnValue(of(new Blob(["png"], { type: "image/png" })) as never);
+
+    component.exportJpeg();
+
+    expect(anchor.download).toBe("raw-photo-1.png");
+    expect(anchor.click).toHaveBeenCalled();
+  });
+
   it("applies, saves and deletes presets", () => {
     const component = createComponent();
     component.photo = photo();
@@ -284,6 +298,18 @@ describe("RawDevelopComponent", () => {
     component.deletePreset();
     expect(component.presets.map((preset) => preset.id)).toEqual(["preset-1"]);
     expect(snack.show).toHaveBeenCalledWith("raw.status.presetDeleted", "success");
+  });
+
+  it("clears selected preset after deleting the last preset", () => {
+    const component = createComponent();
+    component.selectedPresetId = "preset-1";
+    component.presets = [{ id: "preset-1", name: "Warm", settings: settings() }];
+    raw.deletePreset.and.returnValue(of(undefined) as never);
+
+    component.deletePreset();
+
+    expect(component.presets).toEqual([]);
+    expect(component.selectedPresetId).toBe("");
   });
 
   it("handles preset application failures and no-op guards", () => {
@@ -410,6 +436,58 @@ describe("RawDevelopComponent", () => {
 
     component.onPreviewSourceLoad({ target: { naturalWidth: 0, naturalHeight: 2 } } as never);
     component.onPreviewPointerDown({ clientX: Number.NaN, clientY: 1, pointerId: 1 } as PointerEvent);
+  });
+
+  it("handles thumbnail fallback success and ignores repeated preview source errors", () => {
+    const component = createComponent();
+    component.photo = photo();
+    component.fileUrl = "blob:old-file";
+    api.getPhotoThumbnail.and.returnValue(of(imageBlob()) as never);
+
+    component.onPreviewSourceError();
+    (component as unknown as { previewSourceFallbackTried: boolean }).previewSourceFallbackTried = true;
+    component.onPreviewSourceError();
+
+    expect(api.getPhotoThumbnail).toHaveBeenCalledTimes(1);
+    expect(revokeObjectUrlSpy).toHaveBeenCalledWith("blob:old-file");
+    expect(component.fileUrl).toBe("blob:file");
+    expect(component.error).toBe("");
+  });
+
+  it("replaces preview urls and renders local masks without adjustments or overlay", () => {
+    const component = createComponent();
+    component.photo = photo();
+    component.settings = settings();
+    component.previewUrl = "blob:old-preview";
+    component.showLocalMask = false;
+    component.localExposure = 0;
+    component.localSaturation = 0;
+    component.localWarmth = 0;
+    const { context } = attachCanvas(component, 2, 2);
+    (component as unknown as { sourceImage: HTMLImageElement }).sourceImage = {
+      naturalWidth: 2,
+      naturalHeight: 2
+    } as HTMLImageElement;
+    const privateComponent = component as unknown as {
+      brushMask: Float32Array;
+      gradientMask: Float32Array;
+      gradientStart: { x: number; y: number } | null;
+      gradientEnd: { x: number; y: number } | null;
+      renderPreviewCanvas: () => void;
+    };
+    privateComponent.brushMask = new Float32Array([1, 0, 0, 0]);
+    privateComponent.gradientMask = new Float32Array([0, 0, 0, 0]);
+    privateComponent.gradientStart = { x: 0, y: 0 };
+    privateComponent.gradientEnd = { x: 1, y: 1 };
+
+    component.onSettingChange();
+    jasmine.clock().tick(250);
+    privateComponent.renderPreviewCanvas();
+
+    expect(revokeObjectUrlSpy).toHaveBeenCalledWith("blob:old-preview");
+    expect(component.previewUrl).toBe("blob:file");
+    expect(context.putImageData).toHaveBeenCalled();
+    expect(context.lineTo).toHaveBeenCalledWith(1, 1);
   });
 
   it("covers private numeric helpers and fallback render branches", () => {
