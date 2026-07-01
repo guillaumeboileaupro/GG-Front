@@ -346,4 +346,220 @@ describe("ApiService", () => {
       expect(req.request.params.get("lon")).toBe("2.3");
     })).toBeResolved();
   });
+
+  it("covers monitoring, weather, vault and calendar endpoint contracts", async () => {
+    await expectAsync(expectHttp(service.getMonitoringSummary(), "GET", "/api/monitoring/summary", {} as any)).toBeResolved();
+    await expectAsync(expectHttp(service.getMonitoringDisks(), "GET", "/api/monitoring/disks", {} as any)).toBeResolved();
+    await expectAsync(expectHttp(service.getMonitoringNetwork(), "GET", "/api/monitoring/network", {} as any)).toBeResolved();
+    await expectAsync(expectHttp(service.getMonitoringHealth(), "GET", "/api/monitoring/health", {} as any)).toBeResolved();
+    await expectAsync(expectHttp(service.getMonitoringProcesses(), "GET", "/api/monitoring/processes", {} as any)).toBeResolved();
+    await expectAsync(expectHttp(service.getMonitoringFilesystems(), "GET", "/api/monitoring/filesystems", {} as any)).toBeResolved();
+    await expectAsync(expectHttp(service.updateMonitoringPort("api", { enabled: true } as any), "PATCH", "/api/monitoring/ports/api", {} as any)).toBeResolved();
+    await expectAsync(expectHttp(service.getWeather({ q: "Paris", city: "Paris", country: "FR" }), "GET", "/api/weather", {} as any, (req) => {
+      expect(req.request.params.get("q")).toBe("Paris");
+      expect(req.request.params.get("city")).toBe("Paris");
+      expect(req.request.params.get("country")).toBe("FR");
+    })).toBeResolved();
+
+    await expectAsync(expectHttp(service.listVaultEntries(), "GET", "/vault/entries", [])).toBeResolved();
+    await expectAsync(expectHttp(service.createVaultEntry({ name: "entry" } as any), "POST", "/vault/entries", { id: "v1" } as any)).toBeResolved();
+    await expectAsync(expectHttp(service.updateVaultEntry("v1", { name: "updated" } as any), "PATCH", "/vault/entries/v1", { id: "v1" } as any)).toBeResolved();
+    await expectAsync(expectHttp(service.deleteVaultEntry("v1"), "DELETE", "/vault/entries/v1", { ok: true })).toBeResolved();
+    await expectAsync(expectHttp(service.getVaultEntrySecret("v1"), "GET", "/vault/entries/v1/secret", {} as any)).toBeResolved();
+    await expectAsync(expectHttp(service.getVaultPasswordChecks(), "GET", "/vault/entries/checks", {} as any)).toBeResolved();
+    await expectAsync(expectHttp(service.getVaultwardenSyncStatus(), "GET", "/vault/sync/status", {} as any)).toBeResolved();
+    await expectAsync(expectHttp(service.provisionVaultwardenUser(), "POST", "/vault/sync/provision", {} as any)).toBeResolved();
+    await expectAsync(expectHttp(service.prepareVaultwardenSync(), "POST", "/vault/sync/prepare", {} as any, (req) => {
+      expect(req.request.body).toEqual({});
+    })).toBeResolved();
+    await expectAsync(expectHttp(service.runVaultwardenSync({ dryRun: true } as any), "POST", "/vault/sync/run", {} as any, (req) => {
+      expect(req.request.body).toEqual({ dryRun: true });
+    })).toBeResolved();
+
+    await expectAsync(expectHttp(service.getPublicContactInfo(), "GET", "/public/contact", {} as any)).toBeResolved();
+    await expectAsync(expectHttp(service.submitPublicContact({ name: "Ada", email: "a@b.test", message: "Hi" } as any), "POST", "/public/contact", { ok: true, stored: true, delivered: true })).toBeResolved();
+    await expectAsync(expectHttp(service.listEvents(), "GET", "/calendar/events", [])).toBeResolved();
+    await expectAsync(expectHttp(service.createEvent({ title: "Meet" } as any), "POST", "/calendar/events", {} as any)).toBeResolved();
+    await expectAsync(expectHttp(service.updateEvent("e1", { title: "Updated" } as any), "PATCH", "/calendar/events/e1", {} as any)).toBeResolved();
+    await expectAsync(expectHttp(service.deleteEvent("e1"), "DELETE", "/calendar/events/e1", null)).toBeResolved();
+
+    await expectAsync(expectHttp(service.listGoogleCalendars(), "GET", "/google/calendar/list", { connected: true, items: [] })).toBeResolved();
+    await expectAsync(expectHttp(service.listGoogleDriveFiles(), "GET", "/google/drive/files", [], (req) => {
+      expect(req.request.params.get("folderId")).toBe("root");
+    })).toBeResolved();
+    await expectAsync(expectHttp(service.listGoogleDriveFiles("folder1"), "GET", "/google/drive/files", [], (req) => {
+      expect(req.request.params.get("folderId")).toBe("folder1");
+    })).toBeResolved();
+    await expectAsync(expectHttp(service.listGooglePeopleContacts(25), "GET", "/google/people/contacts", [], (req) => {
+      expect(req.request.params.get("max")).toBe("25");
+    })).toBeResolved();
+    await expectAsync(expectHttp(service.listGoogleCalendarEvents({ calendarId: "primary", maxResults: 5, timeMin: "", timeMax: "tomorrow" }), "GET", "/google/calendar/events", { connected: true, items: [] }, (req) => {
+      expect(req.request.params.get("calendarId")).toBe("primary");
+      expect(req.request.params.get("maxResults")).toBe("5");
+      expect(req.request.params.get("timeMin")).toBeNull();
+      expect(req.request.params.get("timeMax")).toBe("tomorrow");
+    })).toBeResolved();
+    await expectAsync(expectHttp(service.createGoogleCalendarEvent({ summary: "Call", start: "10:00", end: "11:00" }), "POST", "/google/calendar/events", {} as any)).toBeResolved();
+  });
+
+  it("covers mail, cv and admin endpoint contracts", async () => {
+    expect(service.mailGoogleAuthUrl()).toBe("/mail/google");
+    service.setMailCsrfToken("csrf-token");
+    await expectAsync(expectHttp(service.issueMailCsrfToken(), "GET", "/mail/csrf", { token: "csrf" })).toBeResolved();
+    await expectAsync(expectHttp(service.listMailAccounts(), "GET", "/mail/accounts", [])).toBeResolved();
+    await expectAsync(expectHttp(service.createImapAccount({ email: "a@b.test" } as any), "POST", "/mail/accounts/imap", {} as any)).toBeResolved();
+    await expectAsync(expectHttp(service.testImapSmtpAccount({ imap: {} as any, smtp: {} as any }), "POST", "/mail/accounts/imap-smtp/test", { ok: true })).toBeResolved();
+    await expectAsync(expectHttp(service.createImapSmtpAccount({ email: "a@b.test", imap: {} as any, smtp: {} as any }), "POST", "/mail/accounts/imap-smtp", {} as any)).toBeResolved();
+    await expectAsync(expectHttp(service.setDefaultMailAccount("acc1"), "PATCH", "/mail/accounts/acc1/default", {} as any)).toBeResolved();
+    await expectAsync(expectHttp(service.deleteMailAccount("acc1"), "DELETE", "/mail/accounts/acc1", { ok: true })).toBeResolved();
+    await expectAsync(expectHttp(service.listMailLabels("acc1"), "GET", "/mail/unified/labels", [], (req) => {
+      expect(req.request.params.get("accountId")).toBe("acc1");
+    })).toBeResolved();
+    await expectAsync(expectHttp(service.createMailLabel({ name: "Work" }, "acc1"), "POST", "/mail/unified/labels", {} as any, (req) => {
+      expect(req.request.headers.get("x-csrf-token")).toBe("csrf-token");
+      expect(req.request.params.get("accountId")).toBe("acc1");
+    })).toBeResolved();
+    await expectAsync(expectHttp(service.listMailMessages({ accountId: "acc1", label: "INBOX", pageToken: "", q: "from:ada" }), "GET", "/mail/unified/messages", {} as any, (req) => {
+      expect(req.request.params.get("accountId")).toBe("acc1");
+      expect(req.request.params.get("label")).toBe("INBOX");
+      expect(req.request.params.get("pageToken")).toBeNull();
+      expect(req.request.params.get("q")).toBe("from:ada");
+    })).toBeResolved();
+    await expectAsync(expectHttp(service.getMailThread("t1", "acc1"), "GET", "/mail/unified/thread/t1", {} as any, (req) => {
+      expect(req.request.params.get("accountId")).toBe("acc1");
+    })).toBeResolved();
+    await expectAsync(expectHttp(service.downloadMailAttachmentUnified("m1", "a1", "acc1"), "GET", "/mail/unified/attachments/m1/a1", new Blob(["x"]), (req) => {
+      expect(req.request.responseType).toBe("blob");
+      expect(req.request.params.get("accountId")).toBe("acc1");
+    })).toBeResolved();
+    await expectAsync(expectHttp(service.sendMail({ subject: "Hi" }, "acc1"), "POST", "/mail/unified/send", {}, (req) => {
+      expect(req.request.headers.get("x-csrf-token")).toBe("csrf-token");
+      expect(req.request.params.get("accountId")).toBe("acc1");
+    })).toBeResolved();
+    await expectAsync(expectHttp(service.replyMail({ id: "m1" }, "acc1"), "POST", "/mail/unified/reply", {})).toBeResolved();
+    await expectAsync(expectHttp(service.forwardMail({ id: "m1" }, "acc1"), "POST", "/mail/unified/forward", {})).toBeResolved();
+    await expectAsync(expectHttp(service.modifyMail({ id: "m1" }, "acc1"), "POST", "/mail/unified/modify", {})).toBeResolved();
+    await expectAsync(expectHttp(service.listMailDrafts("acc1"), "GET", "/mail/unified/drafts", [], (req) => {
+      expect(req.request.params.get("accountId")).toBe("acc1");
+    })).toBeResolved();
+    await expectAsync(expectHttp(service.getMailDraft("d1", "acc1"), "GET", "/mail/unified/drafts/d1", {} as any)).toBeResolved();
+    await expectAsync(expectHttp(service.createMailDraft({ subject: "Draft" }, "acc1"), "POST", "/mail/unified/drafts", {})).toBeResolved();
+    await expectAsync(expectHttp(service.updateMailDraft("d1", { subject: "Updated" }, "acc1"), "PUT", "/mail/unified/drafts/d1", {})).toBeResolved();
+    await expectAsync(expectHttp(service.sendMailDraft("d1", "acc1"), "POST", "/mail/unified/drafts/d1/send", {})).toBeResolved();
+    await expectAsync(expectHttp(service.deleteMailDraft("d1", "acc1"), "DELETE", "/mail/unified/drafts/d1", {})).toBeResolved();
+
+    await expectAsync(expectHttp(service.listGmailLabels(), "GET", "/mail/gmail/labels", [])).toBeResolved();
+    await expectAsync(expectHttp(service.createGmailLabel({ name: "Work" }), "POST", "/mail/gmail/labels", {} as any)).toBeResolved();
+    await expectAsync(expectHttp(service.listGmailMessages({ label: "INBOX", pageToken: "", q: "x" }), "GET", "/mail/gmail/messages", {} as any, (req) => {
+      expect(req.request.params.get("label")).toBe("INBOX");
+      expect(req.request.params.get("pageToken")).toBeNull();
+      expect(req.request.params.get("q")).toBe("x");
+    })).toBeResolved();
+    await expectAsync(expectHttp(service.listGoogleGmailMessages({ label: "INBOX", max: 10 }), "GET", "/google/gmail/messages", {} as any, (req) => {
+      expect(req.request.params.get("max")).toBe("10");
+    })).toBeResolved();
+    await expectAsync(expectHttp(service.getGoogleGmailMessage("m1"), "GET", "/google/gmail/message/m1", {} as any)).toBeResolved();
+    await expectAsync(expectHttp(service.sendGoogleGmail({ subject: "Hi" }), "POST", "/google/gmail/send", {})).toBeResolved();
+    await expectAsync(expectHttp(service.getGmailThread("t1"), "GET", "/mail/gmail/thread/t1", {} as any)).toBeResolved();
+    await expectAsync(expectHttp(service.sendGmail({ subject: "Hi" }), "POST", "/mail/gmail/send", {})).toBeResolved();
+    await expectAsync(expectHttp(service.replyGmail({ id: "m1" }), "POST", "/mail/gmail/reply", {})).toBeResolved();
+    await expectAsync(expectHttp(service.forwardGmail({ id: "m1" }), "POST", "/mail/gmail/forward", {})).toBeResolved();
+    await expectAsync(expectHttp(service.modifyGmail({ id: "m1" }), "POST", "/mail/gmail/modify", {})).toBeResolved();
+    await expectAsync(expectHttp(service.listDrafts(), "GET", "/mail/gmail/drafts", [])).toBeResolved();
+    await expectAsync(expectHttp(service.getDraft("d1"), "GET", "/mail/gmail/drafts/d1", {} as any)).toBeResolved();
+    await expectAsync(expectHttp(service.createDraft({ subject: "Draft" }), "POST", "/mail/gmail/drafts", {})).toBeResolved();
+    await expectAsync(expectHttp(service.updateDraft("d1", { subject: "Updated" }), "PUT", "/mail/gmail/drafts/d1", {})).toBeResolved();
+    await expectAsync(expectHttp(service.sendDraft("d1"), "POST", "/mail/gmail/drafts/d1/send", {})).toBeResolved();
+    await expectAsync(expectHttp(service.deleteDraft("d1"), "DELETE", "/mail/gmail/drafts/d1", {})).toBeResolved();
+
+    const uploadPromise = firstValueFrom(service.uploadMailAttachment(new File(["x"], "a.txt")));
+    const uploadReq = http.expectOne("/mail/upload");
+    expect(uploadReq.request.method).toBe("POST");
+    expect(uploadReq.request.body.get("file")).toEqual(jasmine.any(File));
+    uploadReq.flush({ id: "up1" } as any);
+    await expectAsync(uploadPromise).toBeResolved();
+    await expectAsync(expectHttp(service.downloadMailAttachment("m1", "a1"), "GET", "/mail/gmail/attachments/m1/a1", new Blob(["x"]), (req) => {
+      expect(req.request.responseType).toBe("blob");
+    })).toBeResolved();
+
+    const cvListPromise = firstValueFrom(service.listCv());
+    http.expectOne("/cv/me").flush({ id: "cv1" } as any);
+    await expectAsync(cvListPromise).toBeResolvedTo([{ id: "cv1" } as any]);
+    await expectAsync(expectHttp(service.getCv("ignored"), "GET", "/cv/me", { id: "cv1" } as any)).toBeResolved();
+    await expectAsync(expectHttp(service.createCv({ title: "CV" } as any), "PATCH", "/cv/me", { id: "cv1" } as any)).toBeResolved();
+    await expectAsync(expectHttp(service.updateCv("ignored", { title: "CV" } as any), "PATCH", "/cv/me", { id: "cv1" } as any)).toBeResolved();
+    await expectAsync(expectHttp(service.getCvMe(), "GET", "/cv/me", { id: "cv1" } as any)).toBeResolved();
+    await expectAsync(expectHttp(service.updateCvMe({ title: "CV" } as any), "PATCH", "/cv/me", { id: "cv1" } as any)).toBeResolved();
+    await expectAsync(expectHttp(service.importCvOrcid({ orcidId: "0000" }), "POST", "/cv/import/orcid", { id: "cv1" } as any)).toBeResolved();
+    await expectAsync(expectHttp(service.importCvLinkedin({ url: "x" }), "POST", "/cv/import/linkedin", { id: "cv1" } as any)).toBeResolved();
+    await expectAsync(expectHttp(service.startCvLinkedinOAuth(), "GET", "/cv/linkedin/start", { url: "https://linkedin.test" })).toBeResolved();
+    await expectAsync(expectHttp(service.importCvResearchGate({ url: "x" }), "POST", "/cv/import/researchgate", { id: "cv1" } as any)).toBeResolved();
+    await expectAsync(expectHttp(service.refreshCv(), "POST", "/cv/refresh", { id: "cv1" } as any)).toBeResolved();
+    await expectAsync(expectHttp(service.getCvHelperProfile(), "GET", "/cv/helper/profile", {} as any)).toBeResolved();
+    await expectAsync(expectHttp(service.validateCvHelperProfile({} as any), "POST", "/cv/helper/profile/validate", {} as any)).toBeResolved();
+    await expectAsync(expectHttp(service.saveCvHelperProfile({} as any), "PUT", "/cv/helper/profile", {} as any)).toBeResolved();
+    const cvZipPromise = firstValueFrom(service.parseCvHelperLinkedinZip(new File(["zip"], "linkedin.zip")));
+    const cvZipReq = http.expectOne("/cv/helper/parse-linkedin-zip");
+    expect(cvZipReq.request.body.get("file")).toEqual(jasmine.any(File));
+    cvZipReq.flush({} as any);
+    await expectAsync(cvZipPromise).toBeResolved();
+    await expectAsync(expectHttp(service.getPublicCv("slug"), "GET", "/cv/slug", { id: "cv1" } as any)).toBeResolved();
+    await expectAsync(expectHttp(service.getLatestPublicCv(), "GET", "/cv/latest", { id: "cv1" } as any)).toBeResolved();
+    await expectAsync(expectHttp(service.getLegacyPublicCv("cv1"), "GET", "/cv/cv1", { id: "cv1" } as any)).toBeResolved();
+    await expectAsync(expectHttp(service.updateUserMe({ displayName: "Ada" }), "PATCH", "/users/me", { id: "me" } as any)).toBeResolved();
+    await expectAsync(expectHttp(service.getPublicOrcidWorks("0000"), "GET", "/public/orcid/works", {} as any, (req) => {
+      expect(req.request.params.get("orcid")).toBe("0000");
+    })).toBeResolved();
+    await expectAsync(expectHttp(service.getPublicOrcidProfile(), "GET", "/public/orcid/profile", {} as any, (req) => {
+      expect(req.request.params.keys()).toEqual([]);
+    })).toBeResolved();
+    await expectAsync(expectHttp(service.getCvGithubData(), "GET", "/cv/github", {} as any)).toBeResolved();
+    await expectAsync(expectHttp(service.getCvHalData(), "GET", "/cv/hal", {} as any)).toBeResolved();
+    await expectAsync(expectHttp(service.getCvThesisData(), "GET", "/cv/thesis", {} as any)).toBeResolved();
+    await expectAsync(expectHttp(service.getPublicCvProfileJson(), "GET", "/cv/profile-json", {} as any)).toBeResolved();
+
+    await expectAsync(expectHttp(service.getAdminStats(), "GET", "/admin/stats", {} as any)).toBeResolved();
+    await expectAsync(expectHttp(service.getAdminStorageRedundancyStatus(), "GET", "/admin/storage-redundancy/status", {} as any)).toBeResolved();
+    await expectAsync(expectHttp(service.listAdminStorageRedundancyRuns(Number.NaN), "GET", "/admin/storage-redundancy/runs", [], (req) => {
+      expect(req.request.params.get("limit")).toBe("50");
+    })).toBeResolved();
+    await expectAsync(expectHttp(service.runAdminStorageRedundancySync(), "POST", "/admin/storage-redundancy/sync", {} as any)).toBeResolved();
+    await expectAsync(expectHttp(service.runAdminStorageRedundancyVerify(), "POST", "/admin/storage-redundancy/verify", {} as any)).toBeResolved();
+    await expectAsync(expectHttp(service.runAdminStorageRedundancyRepair({ target: "disk1", source: "disk2" }), "POST", "/admin/storage-redundancy/repair", {} as any)).toBeResolved();
+    await expectAsync(expectHttp(service.downloadAdminMakeLogsExport({ from: " 2024-01-01 ", to: " 2024-01-02 ", status: "failure", target: " build ", q: " err " } as any), "GET", "/admin/make-logs/export", new Blob(["x"]), (req) => {
+      expect(req.request.params.get("from")).toBe("2024-01-01");
+      expect(req.request.params.get("to")).toBe("2024-01-02");
+      expect(req.request.params.get("status")).toBe("failure");
+      expect(req.request.params.get("target")).toBe("build");
+      expect(req.request.params.get("q")).toBe("err");
+      expect(req.request.responseType).toBe("blob");
+    })).toBeResolved();
+    await expectAsync(expectHttp(service.listAdminErrorLogs({ limit: 10, source: "api", statusCode: 500, q: " fail ", from: " a ", to: " b " } as any), "GET", "/admin/error-logs", { items: [] } as any, (req) => {
+      expect(req.request.params.get("limit")).toBe("10");
+      expect(req.request.params.get("source")).toBe("api");
+      expect(req.request.params.get("statusCode")).toBe("500");
+      expect(req.request.params.get("q")).toBe("fail");
+      expect(req.request.params.get("from")).toBe("a");
+      expect(req.request.params.get("to")).toBe("b");
+    })).toBeResolved();
+    await expectAsync(expectHttp(service.downloadAdminErrorLogsExport({ source: "api", statusCode: 404, q: " miss ", from: " a ", to: " b " } as any), "GET", "/admin/error-logs/export", new Blob(["x"]), (req) => {
+      expect(req.request.responseType).toBe("blob");
+      expect(req.request.params.get("statusCode")).toBe("404");
+    })).toBeResolved();
+    await expectAsync(expectHttp(service.listUsers(), "GET", "/admin/users", [])).toBeResolved();
+    await expectAsync(expectHttp(service.createUser({ name: "Ada", email: "a@b.test", role: "user", password: "secret" }), "POST", "/admin/users", {} as any)).toBeResolved();
+    await expectAsync(expectHttp(service.updateUser("u1", { name: "Grace" }), "PATCH", "/admin/users/u1", {} as any)).toBeResolved();
+    await expectAsync(expectHttp(service.resetUserPassword("u1"), "POST", "/admin/users/u1/reset-password", { ok: true, tempPassword: "tmp" })).toBeResolved();
+    await expectAsync(expectHttp(service.toggleUserActive("u1"), "POST", "/admin/users/u1/toggle-active", {} as any)).toBeResolved();
+    await expectAsync(expectHttp(service.deleteUser("u1"), "DELETE", "/admin/users/u1", { ok: true })).toBeResolved();
+    await expectAsync(expectHttp(service.listGroups(), "GET", "/admin/groups", [])).toBeResolved();
+    await expectAsync(expectHttp(service.createGroup({ name: "Group" }), "POST", "/admin/groups", {} as any)).toBeResolved();
+    await expectAsync(expectHttp(service.updateGroup("g1", { name: "New" }), "PATCH", "/admin/groups/g1", {} as any)).toBeResolved();
+    await expectAsync(expectHttp(service.updateGroupMembers("g1", { add: ["u1"] }), "POST", "/admin/groups/g1/members", {} as any)).toBeResolved();
+    await expectAsync(expectHttp(service.deleteGroup("g1"), "DELETE", "/admin/groups/g1", { ok: true })).toBeResolved();
+    await expectAsync(expectHttp(service.listAcl(), "GET", "/admin/acl", [])).toBeResolved();
+    await expectAsync(expectHttp(service.createAcl({ targetType: "module", subjectType: "user", subjectId: "u1", permission: "read" }), "POST", "/admin/acl", {} as any)).toBeResolved();
+    await expectAsync(expectHttp(service.updateAcl("acl1", { permission: "deny" }), "PATCH", "/admin/acl/acl1", {} as any)).toBeResolved();
+    await expectAsync(expectHttp(service.deleteAcl("acl1"), "DELETE", "/admin/acl/acl1", { ok: true })).toBeResolved();
+  });
 });
