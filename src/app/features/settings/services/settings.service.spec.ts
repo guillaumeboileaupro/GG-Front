@@ -91,6 +91,19 @@ describe("SettingsService", () => {
     expect(localStorage.getItem("pc_dense")).toBe("1");
   });
 
+  it("loads defaults when no persisted settings exist and applies disabled UI flags", () => {
+    const service = TestBed.inject(SettingsService);
+
+    expect(service.snapshot.theme).toBe("light");
+    expect(service.snapshot.reducedMotion).toBeFalse();
+    expect(service.snapshot.denseMode).toBeFalse();
+    expect(localStorage.getItem("pc_reduced_motion")).toBe("0");
+    expect(localStorage.getItem("pc_dense")).toBe("0");
+    expect(document.documentElement.classList.contains("pref-reduced-motion")).toBeFalse();
+    expect(document.documentElement.classList.contains("pref-dense")).toBeFalse();
+    expect(i18n.setLocale).toHaveBeenCalledWith("fr");
+  });
+
   it("resetUi restores defaults while preserving the current theme", () => {
     const service = TestBed.inject(SettingsService);
     service.update({
@@ -139,5 +152,33 @@ describe("SettingsService", () => {
     expect(service.snapshot.theme).toBe("light");
     expect(service.snapshot.advanced.language).toBe("fr");
     expect(theme.setTheme).toHaveBeenCalledWith("light");
+  });
+
+  it("ignores storage and document failures while keeping service state usable", () => {
+    spyOn(localStorage, "getItem").and.throwError("storage unavailable");
+    spyOn(localStorage, "setItem").and.throwError("storage unavailable");
+    const root = document.documentElement;
+    const originalDataset = root.dataset;
+    Object.defineProperty(root, "dataset", {
+      configurable: true,
+      get: () => {
+        throw new Error("dataset unavailable");
+      }
+    });
+
+    try {
+      const service = TestBed.inject(SettingsService);
+
+      expect(service.snapshot.theme).toBe("light");
+      expect(() => service.setReducedMotion(true)).not.toThrow();
+      expect(() => service.setDenseMode(true)).not.toThrow();
+      expect(() => service.setLanguage("de")).not.toThrow();
+      expect(i18n.setLocale).not.toHaveBeenCalled();
+    } finally {
+      Object.defineProperty(root, "dataset", {
+        configurable: true,
+        value: originalDataset
+      });
+    }
   });
 });
