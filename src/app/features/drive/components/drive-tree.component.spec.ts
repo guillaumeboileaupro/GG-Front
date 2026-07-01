@@ -186,4 +186,121 @@ describe("DriveTreeComponent", () => {
     (component as unknown as { restoreVolumeSelection: () => void }).restoreVolumeSelection();
     expect(component.selectedVolumeId as string | null).toBe("vol-1");
   });
+
+  it("covers tree action guards and cancel flows", async () => {
+    const component = createComponent();
+    const event = jasmine.createSpyObj<MouseEvent>("MouseEvent", ["stopPropagation"]);
+    const parent = component.toNode({ id: "parent", name: "Parent", parentId: null } as never);
+    const child = component.toNode({ id: "child", name: "Child", parentId: "parent" } as never);
+    parent.children = [child];
+    component.nodes = [parent] as never;
+    spyOn(component, "loadChildren").and.stub();
+    spyOn(component, "loadRoot").and.stub();
+
+    component.select(child);
+    expect(component.activeId).toBe("child");
+    component.selectRoot();
+    expect(component.activeId).toBeNull();
+
+    component.toggle(parent, event);
+    expect(event.stopPropagation).toHaveBeenCalled();
+    expect(parent.expanded).toBeTrue();
+    expect(component.loadChildren).toHaveBeenCalledWith(parent);
+    component.toggle(parent, event);
+    expect(parent.expanded).toBeFalse();
+
+    component.menuOpenId = "open";
+    component.onEscape();
+    expect(component.menuOpenId).toBeNull();
+    component.menuOpenId = "open";
+    component.closeMenus();
+    expect(component.menuOpenId).toBeNull();
+
+    dialog.prompt.and.resolveTo("");
+    await component.createFolder("parent");
+    expect(api.createFolder).not.toHaveBeenCalled();
+
+    dialog.prompt.and.resolveTo("Root folder");
+    api.createFolder.and.returnValue(throwError(() => new Error("create failed")) as unknown as ReturnType<ApiService["createFolder"]>);
+    await component.createFolder(null);
+    expect(api.createFolder).toHaveBeenCalledWith({ name: "Root folder", parentId: undefined });
+    expect(snack.show).toHaveBeenCalledWith("drive.error.createFolderFailed", "error");
+
+    component.createFile("upload-parent");
+    expect(component.uploadTargetId).toBe("upload-parent");
+    component.onFilePicked({ target: {} } as never);
+    expect(api.uploadFile).not.toHaveBeenCalled();
+
+    const input = { files: [new File(["x"], "bad.txt", { type: "text/plain" })], value: "set" };
+    api.uploadFile.and.returnValue(throwError(() => new Error("upload failed")) as unknown as ReturnType<ApiService["uploadFile"]>);
+    component.onFilePicked({ target: input } as never);
+    expect(snack.show).toHaveBeenCalledWith("drive.error.uploadFailed", "error");
+    expect(input.value).toBe("");
+
+    dialog.prompt.and.resolveTo(child.name);
+    await component.renameFolder(child);
+    expect(api.updateFolder).not.toHaveBeenCalled();
+
+    dialog.confirm.and.resolveTo(false);
+    await component.deleteFolder(child);
+    expect(api.deleteFile).not.toHaveBeenCalled();
+
+    dialog.confirm.and.resolveTo(true);
+    api.deleteFile.and.returnValue(of(void 0) as unknown as ReturnType<ApiService["deleteFile"]>);
+    await component.deleteFolder(parent);
+    expect(component.loadRoot).toHaveBeenCalled();
+
+    component.refreshParent("missing");
+    expect(component.loadChildren).toHaveBeenCalledTimes(1);
+
+    expect(component.displayName()).toBe("");
+  });
+
+  it("covers empty folder and volume response fallbacks", () => {
+    const component = createComponent();
+    const node = component.toNode({ id: "folder", name: "Folder", parentId: null } as never);
+    const internals = component as unknown as {
+      loadVolumes: () => void;
+      restoreVolumeSelection: () => void;
+      findNode: (id: string, nodes: typeof component.nodes) => unknown;
+    };
+
+    api.listFolders.and.returnValue(of({} as unknown as { items: never[] }) as unknown as ReturnType<ApiService["listFolders"]>);
+    component.loadRoot();
+    expect(component.nodes).toEqual([]);
+    component.loadChildren(node);
+    expect(node.children).toEqual([]);
+    expect(node.loaded).toBeTrue();
+    expect(node.loading).toBeFalse();
+
+    component.nodes = [{ id: "top", name: "Top", children: [{ id: "deep", name: "Deep", children: [] }] }] as never;
+    expect(internals.findNode("deep", component.nodes)).toEqual(component.nodes[0].children?.[0]);
+    expect(internals.findNode("absent", component.nodes)).toBeNull();
+
+    api.listDriveVolumes.and.returnValue(of({ items: [{ id: "first", label: "First", isDefault: false }] }) as unknown as ReturnType<
+      ApiService["listDriveVolumes"]
+    >);
+    internals.loadVolumes();
+    expect(component.selectedVolumeId).toBe("first");
+
+    api.listDriveVolumes.and.returnValue(of({} as unknown as { items: never[] }) as unknown as ReturnType<ApiService["listDriveVolumes"]>);
+    internals.loadVolumes();
+    expect(component.volumes).toEqual([]);
+    expect(component.selectedVolumeId).toBeNull();
+
+    component.volumes = [];
+    component.selectedVolumeId = "kept";
+    internals.restoreVolumeSelection();
+    expect(component.selectedVolumeId).toBe("kept");
+
+    component.onVolumeChange({ target: null } as never);
+    expect(component.selectedVolumeId).toBeNull();
+    expect(localStorage.getItem("driveVolume")).toBeNull();
+
+    api.listDriveVolumes.and.returnValue(throwError(() => new Error("volumes failed")) as unknown as ReturnType<ApiService["listDriveVolumes"]>);
+    component.selectedVolumeId = "before-error";
+    internals.loadVolumes();
+    expect(component.volumes).toEqual([]);
+    expect(component.selectedVolumeId).toBeNull();
+  });
 });
