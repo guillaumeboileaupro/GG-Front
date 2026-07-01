@@ -1126,4 +1126,62 @@ describe("PhotosComponent", () => {
     expect(component.editSaving).toBeFalse();
     expect(component.editStatus).toBe("legacy rejected");
   });
+
+  it("covers remaining media success, scan reload and generic decode fallbacks", async () => {
+    jasmine.clock().install();
+    try {
+      const rawPhoto = makePhoto({ id: "raw-ok", filename: "raw-ok.dng", originalName: "raw-ok.dng", mimeType: "image/x-adobe-dng" });
+      const rawFallback = makePhoto({ id: "raw-fallback", filename: "raw-fallback.dng", originalName: "raw-fallback.dng", mimeType: "image/x-adobe-dng" });
+      const editPhoto = makePhoto({ id: "edit-generic", locationLat: 48.85, locationLng: 2.35 });
+      createComponent();
+      const internals = component as unknown as {
+        canDecodeImageBlob: jasmine.Spy;
+        fileUrls: Map<string, string>;
+        thumbRetryTimers: Map<string, number>;
+        clearThumbRetryTimer: (id: string) => void;
+        inferViewerMimeType: (photoId: string, blobType: string) => string | null;
+      };
+      internals.canDecodeImageBlob.and.resolveTo(true);
+      component.photos = [rawPhoto, rawFallback, editPhoto];
+      component.filtered = [rawPhoto, rawFallback, editPhoto];
+      spyOn(component, "loadPhotos").and.stub();
+
+      api.scanPhotos.and.returnValue(of({ scanned: 2, added: 1, skipped: 0, volumeCount: 1, durationMs: 1 }));
+      component.runScan();
+      expect(component.loadPhotos).toHaveBeenCalled();
+
+      raw.renderPreview.and.returnValue(of(new Blob(["raw"], { type: "image/jpeg" })));
+      component.openViewerAt(0);
+      component.onViewerImageError();
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(internals.fileUrls.has("raw-ok")).toBeTrue();
+
+      raw.renderPreview.and.returnValue(throwError(() => new Error("raw failed")));
+      api.getPhotoThumbnail.and.returnValue(of(new Blob(["thumb"], { type: "image/jpeg" })));
+      component.openViewerAt(1);
+      component.onViewerImageError();
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(internals.fileUrls.has("raw-fallback")).toBeTrue();
+
+      api.updatePhoto.and.returnValue(throwError(() => new Error("")));
+      component.editLat = "";
+      component.editLng = "";
+      component.savePhotoEdits(editPhoto);
+      expect(component.editStatus).toBe("photos.error.updateFailed");
+
+      expect(component.getGps(makePhoto({ exif: { gps: "bad" } }))).toBe("");
+      expect(internals.inferViewerMimeType("missing", "")).toBeNull();
+      expect(internals.inferViewerMimeType("missing", "text/plain")).toBeNull();
+      internals.canDecodeImageBlob.and.callThrough();
+      expect(await internals.canDecodeImageBlob(new Blob([]))).toBeFalse();
+
+      internals.thumbRetryTimers.set("scheduled", window.setTimeout(() => undefined, 7000));
+      internals.clearThumbRetryTimer("scheduled");
+      expect(internals.thumbRetryTimers.has("scheduled")).toBeFalse();
+    } finally {
+      jasmine.clock().uninstall();
+    }
+  });
 });
