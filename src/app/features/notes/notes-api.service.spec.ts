@@ -4,11 +4,13 @@ import { HttpTestingController, provideHttpClientTesting } from "@angular/common
 import { provideHttpClient } from "@angular/common/http";
 import { NotesApiService } from "./notes-api.service";
 import { AppConfigService } from "../../core/config/app-config.service";
+import { environment } from "../../../environments/environment";
 
 describe("NotesApiService", () => {
   let service: NotesApiService;
   let http: HttpTestingController;
   let cfg: { apiUrl: string };
+  const originalEnvironmentApiUrl = environment.apiUrl;
 
   beforeEach(() => {
     cfg = { apiUrl: "https://api.example.test" };
@@ -26,6 +28,7 @@ describe("NotesApiService", () => {
 
   afterEach(() => {
     http.verify();
+    environment.apiUrl = originalEnvironmentApiUrl;
   });
 
   it("lists notes with filtered query params", () => {
@@ -53,6 +56,36 @@ describe("NotesApiService", () => {
     expect(req.request.params.get("pageSize")).toBe("25");
     expect(req.request.params.get("sort")).toBe("createdAt");
     req.flush({ items: [], page: 2, pageSize: 25, total: 1 });
+  });
+
+  it("omits empty note query params and supports default list params", () => {
+    service.listNotes().subscribe();
+    const defaultReq = http.expectOne((request) => request.url === "/notes");
+    expect(defaultReq.request.params.keys()).toEqual([]);
+    defaultReq.flush({ items: [], page: 1, pageSize: 20, total: 0 });
+
+    service.listNotes({ folderId: null, tag: "", q: undefined }).subscribe();
+    const filteredReq = http.expectOne((request) => request.url === "/notes");
+    expect(filteredReq.request.params.keys()).toEqual([]);
+    filteredReq.flush({ items: [], page: 1, pageSize: 20, total: 0 });
+  });
+
+  it("uses configured and environment api urls outside the local proxy", () => {
+    spyOn(service as unknown as { forceProxyInLocal: () => boolean }, "forceProxyInLocal").and.returnValue(false);
+
+    service.getNote("n1").subscribe();
+    expect(http.expectOne("https://api.example.test/notes/n1").request.method).toBe("GET");
+
+    cfg.apiUrl = "";
+    environment.apiUrl = "https://env.example.test";
+    service.getNote("n2").subscribe();
+    expect(http.expectOne("https://env.example.test/notes/n2").request.method).toBe("GET");
+
+    environment.apiUrl = "";
+    service.getNote("n3").subscribe();
+    expect(http.expectOne("/notes/n3").request.method).toBe("GET");
+
+    http.match(() => true).forEach((request) => request.flush({ id: "ok" }));
   });
 
   it("uses proxy-relative urls on localhost and calls note endpoints", () => {
@@ -101,6 +134,10 @@ describe("NotesApiService", () => {
     service.listTags("trash").subscribe();
     const tags = http.expectOne((request) => request.url === "/notes/tags");
     expect(tags.request.params.get("state")).toBe("trash");
+
+    service.listTags().subscribe();
+    const tagsWithoutState = http.expectOne((request) => request.url === "/notes/tags");
+    expect(tagsWithoutState.request.params.has("state")).toBeFalse();
 
     service.listRevisions("n1").subscribe();
     expect(http.expectOne("/notes/n1/revisions").request.method).toBe("GET");
