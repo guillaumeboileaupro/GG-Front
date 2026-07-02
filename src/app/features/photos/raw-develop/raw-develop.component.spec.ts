@@ -490,6 +490,38 @@ describe("RawDevelopComponent", () => {
     expect(context.lineTo).toHaveBeenCalledWith(1, 1);
   });
 
+  it("renders masked local exposure, saturation, warmth and overlay adjustments", () => {
+    const component = createComponent();
+    component.photo = photo();
+    component.localExposure = 40;
+    component.localSaturation = 25;
+    component.localWarmth = 20;
+    component.showLocalMask = true;
+    const { context, pixels } = attachCanvas(component, 2, 2);
+    (component as unknown as { sourceImage: HTMLImageElement }).sourceImage = {
+      naturalWidth: 2,
+      naturalHeight: 2
+    } as HTMLImageElement;
+    const privateComponent = component as unknown as {
+      brushMask: Float32Array;
+      gradientMask: Float32Array;
+      gradientStart: { x: number; y: number } | null;
+      gradientEnd: { x: number; y: number } | null;
+      renderPreviewCanvas: () => void;
+    };
+    privateComponent.brushMask = new Float32Array([1, 0.5, 0, 0]);
+    privateComponent.gradientMask = new Float32Array([0, 0, 0, 0.75]);
+    privateComponent.gradientStart = null;
+    privateComponent.gradientEnd = null;
+
+    privateComponent.renderPreviewCanvas();
+
+    expect(context.putImageData).toHaveBeenCalled();
+    expect(pixels[0]).not.toBe(100);
+    expect(pixels[4]).not.toBe(100);
+    expect(pixels[12]).not.toBe(100);
+  });
+
   it("covers private numeric helpers and fallback render branches", () => {
     const component = createComponent();
     const privateComponent = component as unknown as {
@@ -552,6 +584,30 @@ describe("RawDevelopComponent", () => {
     component.onPreviewPointerMove({ clientX: 1, clientY: 1, pointerId: 2 } as PointerEvent);
 
     expect(window.requestAnimationFrame).toHaveBeenCalledTimes(1);
+  });
+
+  it("covers description and preview guard branches", () => {
+    const component = createComponent();
+
+    component.onFilenameExampleChange("capture");
+    expect(component.rawDetected).toBeFalse();
+    expect(component.rawDescription).toBe("");
+
+    component.onPreviewSourceLoad({ target: null } as never);
+    component.onPreviewSourceLoad({ target: { naturalWidth: Number.NaN, naturalHeight: 2 } } as never);
+    component.onPreviewPointerLeave();
+    component.onPreviewPointerUp({ pointerId: 1 } as PointerEvent);
+
+    const canvas = {
+      width: 1,
+      height: 1,
+      hasPointerCapture: jasmine.createSpy("hasPointerCapture").and.returnValue(false),
+      releasePointerCapture: jasmine.createSpy("releasePointerCapture")
+    } as unknown as HTMLCanvasElement;
+    component.previewCanvas = { nativeElement: canvas } as never;
+    component.onPreviewPointerUp({ pointerId: 1 } as PointerEvent);
+
+    expect(canvas.releasePointerCapture).not.toHaveBeenCalled();
   });
 
   it("revokes generated urls and pending timers on destroy", () => {
