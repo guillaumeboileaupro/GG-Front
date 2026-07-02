@@ -56,6 +56,9 @@ describe("ApiService", () => {
 
     spyOn<any>(service, "forceProxyInLocal").and.returnValue(false);
     expect((service as any).url("/auth/me")).toBe("https://api.example.test/auth/me");
+    cfg.apiUrl = "";
+    expect((service as any).url("/auth/me")).toBe("/auth/me");
+    cfg.apiUrl = "https://api.example.test";
     expect((service as any).monitoringUrl("/monitoring/summary")).toBe("https://api.example.test/monitoring/summary");
     expect((service as any).googleAuthUrl("/auth/google/start")).toBe("/api/auth/google/start");
 
@@ -285,6 +288,27 @@ describe("ApiService", () => {
     await expectAsync(expectHttp(service.deleteFile("file1"), "DELETE", "/drive/files/file1", null)).toBeResolved();
     await expectAsync(expectHttp(service.restoreFile("file1"), "POST", "/drive/files/file1/restore", null)).toBeResolved();
 
+    const driveFile = new File(["drive"], "drive.txt", { type: "text/plain" });
+    const driveUploadEvents: unknown[] = [];
+    service.uploadFile("folder1", driveFile, "volume1").subscribe((event) => driveUploadEvents.push(event));
+    const driveUploadReq = http.expectOne("/drive/files");
+    expect(driveUploadReq.request.method).toBe("POST");
+    expect(driveUploadReq.request.reportProgress).toBeTrue();
+    expect(driveUploadReq.request.body.get("volumeId")).toBe("volume1");
+    expect(driveUploadReq.request.body.get("folderId")).toBe("folder1");
+    expect(driveUploadReq.request.body.get("file")).toBe(driveFile);
+    driveUploadReq.flush({ id: "file2" } as any);
+    expect(driveUploadEvents.length).toBeGreaterThan(0);
+
+    const rootDriveUploadEvents: unknown[] = [];
+    service.uploadFile(null, driveFile).subscribe((event) => rootDriveUploadEvents.push(event));
+    const rootDriveUploadReq = http.expectOne("/drive/files");
+    expect(rootDriveUploadReq.request.body.get("volumeId")).toBeNull();
+    expect(rootDriveUploadReq.request.body.get("folderId")).toBeNull();
+    expect(rootDriveUploadReq.request.body.get("file")).toBe(driveFile);
+    rootDriveUploadReq.flush({ id: "file3" } as any);
+    expect(rootDriveUploadEvents.length).toBeGreaterThan(0);
+
     await expectAsync(expectHttp(service.getTimeline({ page: 2, pageSize: 20 }), "GET", "/photos/timeline", { items: [] }, (req) => {
       expect(req.request.params.get("page")).toBe("2");
       expect(req.request.params.get("pageSize")).toBe("20");
@@ -306,6 +330,31 @@ describe("ApiService", () => {
     await expectAsync(expectHttp(service.getPhotoFile("p1"), "GET", "/photos/p1/file", new Blob(["x"]), (req) => {
       expect(req.request.responseType).toBe("blob");
     })).toBeResolved();
+    await expectAsync(expectHttp(service.downloadPhoto("p1"), "GET", "/photos/p1/download", new Blob(["x"]), (req) => {
+      expect(req.request.responseType).toBe("blob");
+    })).toBeResolved();
+
+    const photoFiles = [
+      new File(["one"], "one.jpg", { type: "image/jpeg" }),
+      new File(["two"], "two.jpg", { type: "image/jpeg" })
+    ];
+    const photoUploadEvents: unknown[] = [];
+    service.uploadPhotos(photoFiles, "volume1").subscribe((event) => photoUploadEvents.push(event));
+    const photoUploadReq = http.expectOne("/photos/upload");
+    expect(photoUploadReq.request.method).toBe("POST");
+    expect(photoUploadReq.request.reportProgress).toBeTrue();
+    expect(photoUploadReq.request.body.get("volumeId")).toBe("volume1");
+    expect(photoUploadReq.request.body.getAll("files")).toEqual(photoFiles);
+    photoUploadReq.flush({ ok: true } as any);
+    expect(photoUploadEvents.length).toBeGreaterThan(0);
+
+    const photoUploadNoVolumeEvents: unknown[] = [];
+    service.uploadPhotos(photoFiles).subscribe((event) => photoUploadNoVolumeEvents.push(event));
+    const photoUploadNoVolumeReq = http.expectOne("/photos/upload");
+    expect(photoUploadNoVolumeReq.request.body.get("volumeId")).toBeNull();
+    expect(photoUploadNoVolumeReq.request.body.getAll("files")).toEqual(photoFiles);
+    photoUploadNoVolumeReq.flush({ ok: true } as any);
+    expect(photoUploadNoVolumeEvents.length).toBeGreaterThan(0);
 
     await expectAsync(expectHttp(service.getRawSettings("p1"), "GET", "/photos/p1/raw/settings", {} as any)).toBeResolved();
     await expectAsync(expectHttp(service.saveRawSettings("p1", {} as any), "PUT", "/photos/p1/raw/settings", {} as any)).toBeResolved();
