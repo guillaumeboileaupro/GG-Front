@@ -144,6 +144,34 @@ describe("SettingsService", () => {
     expect(typeof payload.exportedAt).toBe("string");
   });
 
+  it("resetApp removes application storage keys and can skip browser reload", () => {
+    const service = TestBed.inject(SettingsService);
+    localStorage.setItem("pc_settings", "settings");
+    localStorage.setItem("pc_reduced_motion", "1");
+    localStorage.setItem("gg_session", "session");
+    localStorage.setItem("calendar:view", "month");
+    localStorage.setItem("theme", "dark");
+    localStorage.setItem("driveView", "grid");
+    localStorage.setItem("external", "keep");
+
+    service.resetApp({ reload: false });
+
+    expect(localStorage.getItem("pc_settings")).toBeNull();
+    expect(localStorage.getItem("pc_reduced_motion")).toBeNull();
+    expect(localStorage.getItem("gg_session")).toBeNull();
+    expect(localStorage.getItem("calendar:view")).toBeNull();
+    expect(localStorage.getItem("theme")).toBeNull();
+    expect(localStorage.getItem("driveView")).toBeNull();
+    expect(localStorage.getItem("external")).toBe("keep");
+  });
+
+  it("resetApp ignores storage enumeration failures when reload is disabled", () => {
+    const service = TestBed.inject(SettingsService);
+    spyOn(Object, "keys").and.throwError("storage unavailable");
+
+    expect(() => service.resetApp({ reload: false })).not.toThrow();
+  });
+
   it("falls back to theme defaults when persisted settings are invalid", () => {
     localStorage.setItem("pc_settings", "{invalid");
 

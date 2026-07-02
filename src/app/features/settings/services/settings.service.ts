@@ -92,7 +92,7 @@ export class SettingsService {
     this.applyAdvanced(next.advanced);
   }
 
-  resetApp() {
+  resetApp(options: { reload?: boolean } = {}) {
     try {
       const keys = Object.keys(localStorage);
       for (const key of keys) {
@@ -110,7 +110,9 @@ export class SettingsService {
       // ignore
     }
     try {
-      window.location.reload();
+      if (options.reload !== false) {
+        window.location.reload();
+      }
     } catch {
       // ignore
     }
