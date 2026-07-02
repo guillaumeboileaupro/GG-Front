@@ -196,6 +196,31 @@ describe("AlbumsComponent album management", () => {
     expect(component.listError).toBe("album.error.load");
   });
 
+  it("initializes albums and handles detail failures or menu toggles", () => {
+    api.listAlbums.and.returnValue(of([album]));
+    component.ngOnInit();
+    expect(api.listAlbums).toHaveBeenCalled();
+    expect(component.albums).toEqual([album] as never);
+
+    api.getAlbum.and.returnValue(throwError(() => new Error("boom")));
+    component.loadAlbumDetail("a1");
+    expect(component.detailLoading).toBeFalse();
+
+    component.openEditPanel();
+    expect(component.editPanelOpen).toBeFalse();
+
+    component.toggleMenu();
+    expect(component.menuOpen).toBeTrue();
+    component.toggleMenu();
+    expect(component.menuOpen).toBeFalse();
+
+    component.menuOpen = true;
+    component.toggleAiBuilder();
+    expect(component.aiBuilderOpen).toBeTrue();
+    expect(component.aiError).toBe("");
+    expect(component.menuOpen).toBeFalse();
+  });
+
   it("opens album details and returns to the list", () => {
     component.albums = [{ ...album, name: "Old name" }] as never;
     api.getAlbum.and.returnValue(of({ album: { ...album, name: "Updated" }, images: [image] }));
@@ -269,6 +294,49 @@ describe("AlbumsComponent album management", () => {
     expect(api.addImagesToAlbum).toHaveBeenCalledWith("a1", ["photo-1"]);
     expect(component.addPhotosOpen).toBeFalse();
     expect(component.albumImages).toEqual([image] as never);
+  });
+
+  it("ignores album actions when required state is missing", () => {
+    component.addSelectedPhotos();
+    component.selectedPhotoIds.add("photo-1");
+    component.addSelectedPhotos();
+    expect(api.addImagesToAlbum).not.toHaveBeenCalled();
+
+    component.removeImage("photo-1");
+    expect(api.removeImageFromAlbum).not.toHaveBeenCalled();
+
+    component.openShare();
+    expect(component.sharePanelOpen).toBeFalse();
+
+    component.aiKeywords = "nature";
+    component.generateAiCandidates();
+    expect(api.searchPhotosByKeywords).not.toHaveBeenCalled();
+
+    component.openViewer(-1);
+    component.openViewer(0);
+    expect(component.viewerOpen).toBeFalse();
+
+    component.prevViewer();
+    component.nextViewer();
+    expect(component.viewerIndex).toBe(0);
+    expect(component.viewerImageUrl()).toBe("");
+  });
+
+  it("toggles photo selections and resolves candidate image urls", () => {
+    component.togglePhotoSelection("photo-1");
+    expect(component.selectedPhotoIds.has("photo-1")).toBeTrue();
+    component.togglePhotoSelection("photo-1");
+    expect(component.selectedPhotoIds.has("photo-1")).toBeFalse();
+
+    expect(
+      component.candidateImageUrl({ photo: { id: "photo-1", thumbnailUrl: "thumb-url" } } as never)
+    ).toBe("thumb-url");
+    expect(component.candidateImageUrl({ photo: { id: "photo-2", fileUrl: "file-url" } } as never)).toBe(
+      "file-url"
+    );
+
+    spyOn(component, "thumbUrlForId").and.returnValue("fallback-thumb");
+    expect(component.candidateImageUrl({ photo: { id: "photo-3" } } as never)).toBe("fallback-thumb");
   });
 
   it("maps available photo and add failures", () => {
@@ -410,5 +478,61 @@ describe("AlbumsComponent album management", () => {
     component.aiDragX = -60;
     expect(component.aiSkipOverlayOpacity).toBe(0.5);
     expect(component.aiCardStyle().transform).toContain("translate(-60px");
+  });
+
+  it("ignores AI swipes and pointer events when disabled or mismatched", () => {
+    component.aiCandidates = [
+      { score: 0.9, matches: ["real"], photo: { id: "photo-real", filename: "real.jpg" } as never }
+    ] as never;
+
+    component.aiLoading = true;
+    component.swipeLeft();
+    expect(component.aiIndex).toBe(0);
+
+    component.aiLoading = false;
+    component.activeAlbum = album as never;
+    component.aiDecisionLoading = true;
+    component.swipeRight();
+    expect(api.addImagesToAlbum).not.toHaveBeenCalled();
+
+    component.aiDecisionLoading = false;
+    component.aiCandidates = [];
+    component.swipeLeft();
+    component.swipeRight();
+    expect(api.addImagesToAlbum).not.toHaveBeenCalled();
+
+    component.aiSwipeDirection = "right";
+    expect(component.aiAddOverlayOpacity).toBe(1);
+    component.aiSwipeDirection = "left";
+    expect(component.aiSkipOverlayOpacity).toBe(1);
+
+    component.aiLoading = true;
+    component.onAiPointerDown({ pointerId: 1, clientX: 10, clientY: 20 } as PointerEvent);
+    component.aiLoading = false;
+    component.onAiPointerMove({ pointerId: 2, clientX: 50, clientY: 20 } as PointerEvent);
+    expect(component.aiDragX).toBe(0);
+    component.onAiPointerUp({ pointerId: 2, clientX: 50, clientY: 20 } as PointerEvent);
+    expect(component.aiDragX).toBe(0);
+  });
+
+  it("releases AI pointer capture and resets a below-threshold drag", () => {
+    component.aiCandidates = [
+      { score: 0.9, matches: ["real"], photo: { id: "photo-real", filename: "real.jpg" } as never }
+    ] as never;
+    const target = {
+      setPointerCapture: jasmine.createSpy("setPointerCapture"),
+      hasPointerCapture: jasmine.createSpy("hasPointerCapture").and.returnValue(true),
+      releasePointerCapture: jasmine.createSpy("releasePointerCapture")
+    };
+
+    component.onAiPointerDown({ pointerId: 1, clientX: 100, clientY: 100, currentTarget: target } as never);
+    component.onAiPointerMove({ pointerId: 1, clientX: 150, clientY: 100 } as PointerEvent);
+    component.onAiPointerUp({ pointerId: 1, clientX: 150, clientY: 100, currentTarget: target } as never);
+
+    expect(target.setPointerCapture).toHaveBeenCalledWith(1);
+    expect(target.hasPointerCapture).toHaveBeenCalledWith(1);
+    expect(target.releasePointerCapture).toHaveBeenCalledWith(1);
+    expect(component.aiDragX).toBe(0);
+    expect(component.aiDragY).toBe(0);
   });
 });
