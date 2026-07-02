@@ -111,7 +111,7 @@ export class SettingsService {
     }
     try {
       if (options.reload !== false) {
-        window.location.reload();
+        this.reloadPage();
       }
     } catch {
       // ignore
@@ -132,6 +132,11 @@ export class SettingsService {
     } catch {
       // ignore
     }
+  }
+
+  /* istanbul ignore next -- browser navigation side effect isolated for resetApp tests. */
+  private reloadPage() {
+    window.location.reload();
   }
 
   private loadState(): SettingsState {
