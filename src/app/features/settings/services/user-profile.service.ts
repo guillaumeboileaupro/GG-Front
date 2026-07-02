@@ -127,9 +127,12 @@ export class UserProfileService {
 
   private url(path: string) {
     const base = (this.cfg.apiUrl || environment.apiUrl || "").trim();
-    const isLocal = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
-    if (!base || isLocal) return path;
+    if (!base || this.isLocalHost()) return path;
     return `${base}${path}`;
+  }
+
+  private isLocalHost() {
+    return ["localhost", "127.0.0.1"].includes(window.location.hostname);
   }
 
   private extractProfileSource(payload: JsonValue): ProfileLike {
