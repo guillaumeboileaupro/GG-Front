@@ -514,6 +514,46 @@ describe("RawDevelopComponent", () => {
     expect(component.error).toBe("raw.error.previewUnavailable");
   });
 
+  it("handles invalid render blobs and thumbnail fallback blobs", () => {
+    const component = createComponent();
+    component.photo = photo();
+    component.settings = settings();
+    raw.renderPreview.and.returnValue(of(new Blob(["bad"], { type: "text/plain" })) as never);
+
+    component.onSettingChange();
+    jasmine.clock().tick(250);
+    expect(component.error).toBe("raw.error.previewUnavailable");
+
+    api.getPhotoThumbnail.and.returnValue(of(new Blob(["bad"], { type: "text/plain" })) as never);
+    component.onPreviewSourceError();
+    expect(component.error).toBe("raw.error.previewUnavailable");
+  });
+
+  it("ignores local render and pointer actions without a valid canvas point", () => {
+    const component = createComponent();
+    spyOn(window, "requestAnimationFrame").and.callFake((callback: FrameRequestCallback) => {
+      callback(0);
+      return 1;
+    });
+
+    expect(() => component.onLocalControlChange()).not.toThrow();
+    expect(() => component.onPreviewPointerDown({ clientX: 1, clientY: 1, pointerId: 1 } as PointerEvent)).not.toThrow();
+    expect(() => component.onPreviewPointerUp({ pointerId: 1 } as PointerEvent)).not.toThrow();
+
+    const canvas = {
+      width: 4,
+      height: 4,
+      getBoundingClientRect: () => ({ left: 0, top: 0, width: 0, height: 4 })
+    } as unknown as HTMLCanvasElement;
+    component.previewCanvas = { nativeElement: canvas } as never;
+    component.localTool = "brush";
+
+    component.onPreviewPointerDown({ clientX: 1, clientY: 1, pointerId: 2 } as PointerEvent);
+    component.onPreviewPointerMove({ clientX: 1, clientY: 1, pointerId: 2 } as PointerEvent);
+
+    expect(window.requestAnimationFrame).toHaveBeenCalledTimes(1);
+  });
+
   it("revokes generated urls and pending timers on destroy", () => {
     const component = createComponent();
     component.photo = photo();
