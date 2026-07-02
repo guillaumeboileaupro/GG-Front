@@ -147,6 +147,34 @@ describe("GlobalAudioPlayerService", () => {
     expect(state.muted).toBeFalse();
   });
 
+  it("toggles mute and clamps invalid volume values", async () => {
+    const service = TestBed.inject(GlobalAudioPlayerService);
+
+    service.toggleMute();
+    service.setVolume(Number.NaN);
+
+    const state = await firstValueFrom(service.state$.pipe(take(1)));
+
+    expect(fakeAudio.muted).toBeTrue();
+    expect(fakeAudio.volume).toBe(0);
+    expect(state.muted).toBeTrue();
+    expect(state.volume).toBe(0);
+  });
+
+  it("seeks from empty values and jumps when duration is unavailable", async () => {
+    const service = TestBed.inject(GlobalAudioPlayerService);
+
+    fakeAudio.currentTime = 5;
+    fakeAudio.duration = Number.NaN;
+    service.seek(0);
+    service.jump(10);
+
+    const state = await firstValueFrom(service.state$.pipe(take(1)));
+
+    expect(fakeAudio.currentTime).toBe(10);
+    expect(state.currentTime).toBe(10);
+  });
+
   it("clears the current track and resets state", async () => {
     const service = TestBed.inject(GlobalAudioPlayerService);
 
@@ -184,6 +212,23 @@ describe("GlobalAudioPlayerService", () => {
     expect(state.duration).toBe(120);
     expect(state.muted).toBeTrue();
     expect(state.volume).toBe(0.3);
+    expect(state.playing).toBeFalse();
+  });
+
+  it("falls back to zero for empty media event values and clears playing on error", async () => {
+    const service = TestBed.inject(GlobalAudioPlayerService);
+
+    fakeAudio.dispatch("play");
+    fakeAudio.currentTime = 0;
+    fakeAudio.dispatch("timeupdate");
+    fakeAudio.duration = 0;
+    fakeAudio.dispatch("loadedmetadata");
+    fakeAudio.dispatch("error");
+
+    const state = await firstValueFrom(service.state$.pipe(take(1)));
+
+    expect(state.currentTime).toBe(0);
+    expect(state.duration).toBe(0);
     expect(state.playing).toBeFalse();
   });
 });
