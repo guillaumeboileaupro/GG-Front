@@ -4,6 +4,16 @@ import { HttpClientTestingModule, HttpTestingController } from "@angular/common/
 import { AppConfigService } from "./app-config.service";
 
 describe("AppConfigService", () => {
+  type TestLocation = Pick<Location, "hostname" | "protocol">;
+  type AppConfigServiceInternals = {
+    cfg: {
+      apiUrl: string;
+      googleMapsApiKey?: string;
+      passwordManagerUrl?: string;
+    };
+    runtimeLocation: () => TestLocation | null;
+  };
+
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [HttpClientTestingModule],
@@ -63,6 +73,48 @@ describe("AppConfigService", () => {
 
   it("derives the localhost password manager url when none is configured", () => {
     const service = TestBed.inject(AppConfigService);
+
+    expect(service.passwordManagerUrl).toBe("http://localhost:8222");
+  });
+
+  it("keeps configured api url and default map key outside localhost", () => {
+    const service = TestBed.inject(AppConfigService);
+    const internals = service as unknown as AppConfigServiceInternals;
+
+    spyOn(internals, "runtimeLocation").and.returnValue({ hostname: "app.example.test", protocol: "https:" });
+    internals.cfg.apiUrl = "https://api.example.test";
+    internals.cfg.googleMapsApiKey = undefined;
+
+    expect(service.apiUrl).toBe("https://api.example.test");
+    expect(service.googleMapsApiKey).toBe("");
+  });
+
+  it("derives password manager urls from runtime hostnames", () => {
+    const service = TestBed.inject(AppConfigService);
+    const internals = service as unknown as AppConfigServiceInternals;
+    const runtimeLocation = spyOn(internals, "runtimeLocation");
+
+    internals.cfg.passwordManagerUrl = "";
+
+    runtimeLocation.and.returnValue({ hostname: "127.0.0.1", protocol: "http:" });
+    expect(service.passwordManagerUrl).toBe("http://127.0.0.1:8222");
+
+    runtimeLocation.and.returnValue({ hostname: "192.168.1.10", protocol: "http:" });
+    expect(service.passwordManagerUrl).toBe("http://192.168.1.10:8222");
+
+    runtimeLocation.and.returnValue({ hostname: "cloud.example.com", protocol: "https:" });
+    expect(service.passwordManagerUrl).toBe("https://vault.example.com");
+
+    runtimeLocation.and.returnValue({ hostname: "example.com", protocol: "http:" });
+    expect(service.passwordManagerUrl).toBe("http://vault.example.com");
+  });
+
+  it("falls back to localhost vault url when runtime location is unavailable", () => {
+    const service = TestBed.inject(AppConfigService);
+    const internals = service as unknown as AppConfigServiceInternals;
+
+    spyOn(internals, "runtimeLocation").and.returnValue(null);
+    internals.cfg.passwordManagerUrl = "";
 
     expect(service.passwordManagerUrl).toBe("http://localhost:8222");
   });

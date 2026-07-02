@@ -31,7 +31,7 @@ export class AppConfigService {
             })
         );
         // Force proxy in local dev to avoid CORS/401 due to mixed API origins.
-        if (typeof window !== "undefined" && window.location.hostname === "localhost") {
+        if (this.runtimeLocation()?.hostname === "localhost") {
             this.cfg.apiUrl = "";
         }
         if (typeof this.cfg.ftpEnabled !== "boolean") {
@@ -46,7 +46,7 @@ export class AppConfigService {
     }
 
     get apiUrl(): string {
-        if (typeof window !== "undefined" && window.location.hostname === "localhost") {
+        if (this.runtimeLocation()?.hostname === "localhost") {
             return "";
         }
         return this.cfg.apiUrl;
@@ -74,11 +74,12 @@ export class AppConfigService {
             return configured;
         }
 
-        if (typeof window === "undefined") {
+        const location = this.runtimeLocation();
+        if (!location) {
             return "http://localhost:8222";
         }
 
-        const { protocol, hostname } = window.location;
+        const { protocol, hostname } = location;
         const cleanProtocol = protocol === "https:" ? "https:" : "http:";
         const isIpHost = /^(\d{1,3}\.){3}\d{1,3}$/.test(hostname);
 
@@ -89,6 +90,10 @@ export class AppConfigService {
         const labels = hostname.split(".").filter(Boolean);
         const baseDomain = labels.length > 2 ? labels.slice(-2).join(".") : hostname;
         return `${cleanProtocol}//vault.${baseDomain}`;
+    }
+
+    private runtimeLocation(): Location | null {
+        return typeof window === "undefined" ? null : window.location;
     }
 
 }
