@@ -12,7 +12,7 @@ export function buildUserFullName(user?: UserNameLike | null, missingLabel = "")
   const last = (user.lastName || "").trim();
   if (first) {
     const full = [first, last].filter(Boolean).join(" ").trim();
-    return full || first;
+    return full;
   }
   const fallback = (user.displayName || user.username || user.email || "").trim();
   return fallback || missingLabel;
