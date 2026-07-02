@@ -124,6 +124,33 @@ describe("SharePanelComponent", () => {
     expect(writeText).toHaveBeenCalledWith(component.shareUrl);
   });
 
+  it("ignores no-op actions when target or share data is missing", () => {
+    const component = createComponent();
+    const writeText = jasmine.createSpy("writeText").and.resolveTo();
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText } as unknown as Clipboard
+    });
+
+    (component as unknown as { loadShare: () => void }).loadShare();
+    component.copyLink();
+    component.setExpirationMode("never");
+    component.setExpirationMode("custom");
+    component.onCustomDateChange("");
+    component.onCustomDateChange("2026-07-01");
+    (component as unknown as { updateExpiration: (value: string | null) => void }).updateExpiration(null);
+    component.revoke();
+    component.reactivate();
+
+    expect(component.shareUrl).toBe("");
+    expect(component.isExpired).toBeFalse();
+    expect(writeText).not.toHaveBeenCalled();
+    expect(api.ensureShare).not.toHaveBeenCalled();
+    expect(api.updateShare).not.toHaveBeenCalled();
+    expect(api.revokeShare).not.toHaveBeenCalled();
+    expect(api.reactivateShare).not.toHaveBeenCalled();
+  });
+
   it("updates expiration through presets and custom dates", () => {
     const component = createComponent();
     component.share = { id: "s1", token: "abc", expiresAt: null, revokedAt: null } as never;
