@@ -1,6 +1,6 @@
 /// <reference types="jasmine" />
 import { fakeAsync, TestBed, tick } from "@angular/core/testing";
-import { of } from "rxjs";
+import { of, throwError } from "rxjs";
 import { AuthService } from "./auth.service";
 import { ApiService } from "../api/api.service";
 import { TokenStorageService } from "./token-storage.service";
@@ -116,6 +116,73 @@ describe("AuthService", () => {
     await service.initFromStorage();
 
     expect(api.me).toHaveBeenCalledTimes(1);
+  });
+
+  it("exposes initial auth state and denies roles or features without a user", () => {
+    const service = TestBed.inject(AuthService);
+
+    expect(service.user()).toBeNull();
+    expect(service.getAccessToken()).toBe("token");
+    expect(service.isAuthenticated()).toBeTrue();
+    expect(service.hasAdminRole()).toBeFalse();
+    expect(service.hasFeature("drive")).toBeFalse();
+  });
+
+  it("initFromStorage returns immediately when a user is already loaded", async () => {
+    const service = TestBed.inject(AuthService);
+    const api = TestBed.inject(ApiService) as unknown as MockApiService;
+
+    service.fetchMe().subscribe();
+    expect(service.user()).toEqual(jasmine.objectContaining({ id: "1" }));
+    api.me.calls.reset();
+
+    await service.initFromStorage();
+
+    expect(api.me).not.toHaveBeenCalled();
+  });
+
+  it("initFromStorage shares an in-flight restore", async () => {
+    const service = TestBed.inject(AuthService);
+    const api = TestBed.inject(ApiService) as unknown as MockApiService;
+
+    const first = service.initFromStorage();
+    const second = service.initFromStorage();
+
+    await Promise.all([first, second]);
+
+    expect(api.me).toHaveBeenCalledTimes(1);
+  });
+
+  it("initFromStorage refreshes and fetches the user when the stored access token fails", async () => {
+    const service = TestBed.inject(AuthService);
+    const api = TestBed.inject(ApiService) as unknown as MockApiService;
+    const tokens = TestBed.inject(TokenStorageService) as unknown as MockTokenStorageService;
+
+    api.me.and.returnValues(
+      throwError(() => new Error("expired access token")),
+      of({ user: { id: "2", role: "user" } })
+    );
+
+    await service.initFromStorage();
+
+    expect(api.refresh).toHaveBeenCalled();
+    expect(tokens.setTokens).toHaveBeenCalledWith(jasmine.objectContaining({ accessToken: "a" }));
+    expect(service.user()).toEqual(jasmine.objectContaining({ id: "2" }));
+  });
+
+  it("initFromStorage clears the local session when token and refresh restore fail", async () => {
+    const service = TestBed.inject(AuthService);
+    const api = TestBed.inject(ApiService) as unknown as MockApiService;
+    const tokens = TestBed.inject(TokenStorageService) as unknown as MockTokenStorageService;
+
+    api.me.and.returnValue(throwError(() => new Error("expired access token")));
+    api.refresh.and.returnValue(throwError(() => new Error("refresh failed")));
+
+    await service.initFromStorage();
+
+    expect(tokens.clear).toHaveBeenCalled();
+    expect(service.isAuthenticated()).toBeFalse();
+    expect(service.user()).toBeNull();
   });
 
   it("hasAdminRole returns true for admin role and roles array", fakeAsync(() => {
