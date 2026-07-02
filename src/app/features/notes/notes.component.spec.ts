@@ -162,6 +162,59 @@ describe("NotesComponent", () => {
     expect(snack.show).toHaveBeenCalledWith("notes.status.created", "success");
   });
 
+  it("selects notes from existing data and handles editor/create failures", () => {
+    const component = createComponent();
+    component.notes = [note] as never;
+
+    component.selectNoteById("n1");
+    expect(component.selectedNote?.id).toBe("n1");
+    expect(api.getNote).not.toHaveBeenCalled();
+
+    api.getNote.and.returnValue(throwError(() => new Error("missing")) as never);
+    component.selectNoteById("missing");
+    expect(component.loadingEditor).toBeFalse();
+
+    api.createNote.and.returnValue(throwError(() => new Error("boom")) as never);
+    component.createNote();
+    expect(snack.show).toHaveBeenCalledWith("notes.error.createFailed", "error");
+  });
+
+  it("refreshes the selected note when a matching list item is reloaded", () => {
+    const component = createComponent();
+    component.selectedNote = { ...note, title: "Stale title" } as never;
+    api.listNotes.and.returnValue(
+      of({ items: [{ ...note, title: "Fresh title" }], page: 1, pageSize: 100, total: 1 }) as never
+    );
+
+    component.loadNotes();
+
+    expect((component.selectedNote as unknown as { title: string } | null)?.title).toBe("Fresh title");
+  });
+
+  it("loads a route note id during initialization", () => {
+    route.paramMap.next(convertToParamMap({ id: "n-route" }));
+    const component = createComponent();
+
+    component.ngOnInit();
+
+    expect(api.getNote).toHaveBeenCalledWith("n-route");
+    expect(component.selectedNote?.id).toBe("n1");
+
+    component.ngOnDestroy();
+  });
+
+  it("queues draft updates only when a note is selected", () => {
+    const component = createComponent();
+    spyOn(component, "queueSave");
+
+    component.updateNoteDraft();
+    expect(component.queueSave).not.toHaveBeenCalled();
+
+    component.selectedNote = { ...note } as never;
+    component.updateNoteDraft();
+    expect(component.queueSave).toHaveBeenCalledWith(component.selectedNote as never);
+  });
+
   it("persists drafts immediately or through the debounced queue", fakeAsync(() => {
     const component = createComponent();
     component.ngOnInit();
@@ -256,6 +309,45 @@ describe("NotesComponent", () => {
     expect(component.folders).toEqual([]);
     expect(component.folderFilter).toBeNull();
     expect(snack.show).toHaveBeenCalledWith("notes.status.folderDeleted", "success");
+  });
+
+  it("ignores empty tag/folder values and no-op actions without selected note", () => {
+    const component = createComponent();
+    spyOn(component, "queueSave");
+    spyOn(component, "loadNotes");
+    spyOn(component, "loadTags");
+
+    component.togglePinned();
+    component.toggleFavorite();
+    component.toggleArchive();
+    component.moveToTrash();
+    component.restoreNote();
+    component.hardDeleteNote();
+    component.addTag();
+    component.removeTag("work");
+    component.changeFolder("f1");
+    component.openShare();
+    component.toggleHistory();
+    component.createRevision();
+    component.restoreRevision("r1");
+
+    expect(component.queueSave).not.toHaveBeenCalled();
+    expect(api.softDelete).not.toHaveBeenCalled();
+    expect(api.restore).not.toHaveBeenCalled();
+    expect(api.hardDelete).not.toHaveBeenCalled();
+    expect(api.listRevisions).not.toHaveBeenCalled();
+    expect(api.createRevision).not.toHaveBeenCalled();
+    expect(api.restoreRevision).not.toHaveBeenCalled();
+    expect(component.sharePanelOpen).toBeFalse();
+
+    component.selectedNote = { ...note } as never;
+    component.newTagName = " ";
+    component.addTag();
+    expect(component.queueSave).not.toHaveBeenCalled();
+
+    component.newFolderName = " ";
+    component.createFolder();
+    expect(api.createFolder).not.toHaveBeenCalled();
   });
 
   it("maps note action and folder failures", () => {
