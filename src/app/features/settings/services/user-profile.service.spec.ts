@@ -1,7 +1,7 @@
 /// <reference types="jasmine" />
 import { TestBed } from "@angular/core/testing";
 import { HttpClientTestingModule, HttpTestingController } from "@angular/common/http/testing";
-import { of } from "rxjs";
+import { of, throwError } from "rxjs";
 import { UserProfileService } from "./user-profile.service";
 import { ApiService } from "../../../core/api/api.service";
 import { AppConfigService } from "../../../core/config/app-config.service";
@@ -75,6 +75,39 @@ describe("UserProfileService", () => {
     expect(service.snapshot.firstName).toBe("");
   });
 
+  it("falls back to the default profile when the me request fails", () => {
+    api.me.and.returnValue(throwError(() => new Error("unavailable")) as unknown as ReturnType<ApiService["me"]>);
+
+    const service = TestBed.inject(UserProfileService);
+
+    expect(service.snapshot).toEqual({
+      displayName: "",
+      firstName: "",
+      lastName: "",
+      username: "",
+      bio: "",
+      avatarUrl: ""
+    });
+  });
+
+  it("ignores localStorage write errors while updating the snapshot", () => {
+    api.me.and.returnValue(of(null) as unknown as ReturnType<ApiService["me"]>);
+    const service = TestBed.inject(UserProfileService);
+    spyOn(localStorage, "setItem").and.throwError("quota exceeded");
+
+    service.setProfile({
+      displayName: "Local",
+      firstName: "",
+      lastName: "",
+      username: "local-user",
+      bio: "",
+      avatarUrl: ""
+    });
+
+    expect(service.snapshot.displayName).toBe("Local");
+    expect(service.snapshot.username).toBe("local-user");
+  });
+
   it("persists optimistic profile updates and keeps server values on success", () => {
     api.me.and.returnValue(of(null) as unknown as ReturnType<ApiService["me"]>);
     const service = TestBed.inject(UserProfileService);
@@ -102,6 +135,59 @@ describe("UserProfileService", () => {
     expect(service.snapshot.bio).toBe("Saved");
     expect(service.snapshot.username).toBe("server-user");
     expect(result).toEqual(service.snapshot);
+  });
+
+  it("normalizes flattened empty profile values returned by the server", () => {
+    api.me.and.returnValue(of(null) as unknown as ReturnType<ApiService["me"]>);
+    const service = TestBed.inject(UserProfileService);
+    const http = TestBed.inject(HttpTestingController);
+
+    service.updateProfile({ displayName: "Draft", firstName: "Ada", lastName: "Lovelace" }).subscribe();
+
+    const req = http.expectOne("/users/me");
+    req.flush({
+      displayName: "",
+      firstName: "",
+      lastName: "",
+      username: "",
+      bio: "",
+      avatarUrl: ""
+    });
+
+    expect(service.snapshot).toEqual({
+      displayName: "",
+      firstName: "",
+      lastName: "",
+      username: "",
+      bio: "",
+      avatarUrl: ""
+    });
+  });
+
+  it("uses absolute API urls outside localhost", () => {
+    api.me.and.returnValue(of(null) as unknown as ReturnType<ApiService["me"]>);
+    const service = TestBed.inject(UserProfileService);
+    spyOn(service as unknown as { isLocalHost: () => boolean }, "isLocalHost").and.returnValue(false);
+    const http = TestBed.inject(HttpTestingController);
+
+    service.updateProfile({ displayName: "Remote" }).subscribe();
+
+    const req = http.expectOne("https://api.example.test/users/me");
+    expect(req.request.method).toBe("PATCH");
+    req.flush({ displayName: "Remote" });
+  });
+
+  it("falls back to relative urls when no api base is configured", () => {
+    (cfg as { apiUrl: string }).apiUrl = "";
+    api.me.and.returnValue(of(null) as unknown as ReturnType<ApiService["me"]>);
+    const service = TestBed.inject(UserProfileService);
+    const http = TestBed.inject(HttpTestingController);
+
+    service.updateProfile({ displayName: "Relative" }).subscribe();
+
+    const req = http.expectOne("/users/me");
+    expect(req.request.method).toBe("PATCH");
+    req.flush({ displayName: "Relative" });
   });
 
   it("rolls back optimistic profile updates on error", () => {
@@ -185,5 +271,15 @@ describe("UserProfileService", () => {
       bio: "",
       avatarUrl: ""
     });
+  });
+
+  it("covers defensive profile source fallbacks", () => {
+    api.me.and.returnValue(of(null) as unknown as ReturnType<ApiService["me"]>);
+    const service = TestBed.inject(UserProfileService) as unknown as {
+      extractProfileSource: (payload: unknown) => unknown;
+    };
+
+    expect(service.extractProfileSource(null)).toEqual({});
+    expect(service.extractProfileSource(0)).toEqual({});
   });
 });
