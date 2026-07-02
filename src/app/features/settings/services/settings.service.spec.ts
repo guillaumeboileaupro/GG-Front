@@ -172,6 +172,15 @@ describe("SettingsService", () => {
     expect(() => service.resetApp({ reload: false })).not.toThrow();
   });
 
+  it("resetApp reloads the page by default", () => {
+    const service = TestBed.inject(SettingsService);
+    const reloadPage = spyOn(service as unknown as { reloadPage: () => void }, "reloadPage");
+
+    service.resetApp();
+
+    expect(reloadPage).toHaveBeenCalled();
+  });
+
   it("falls back to theme defaults when persisted settings are invalid", () => {
     localStorage.setItem("pc_settings", "{invalid");
 
