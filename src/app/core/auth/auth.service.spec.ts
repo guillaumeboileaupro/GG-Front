@@ -1,6 +1,6 @@
 /// <reference types="jasmine" />
 import { fakeAsync, TestBed, tick } from "@angular/core/testing";
-import { of, throwError } from "rxjs";
+import { of, Subject, throwError } from "rxjs";
 import { AuthService } from "./auth.service";
 import { ApiService } from "../api/api.service";
 import { TokenStorageService } from "./token-storage.service";
@@ -53,6 +53,22 @@ describe("AuthService", () => {
     expect(api.me).toHaveBeenCalled();
   }));
 
+  it("login without token stores a local user without fetching me", fakeAsync(() => {
+    const service = TestBed.inject(AuthService);
+    const api = TestBed.inject(ApiService) as unknown as MockApiService;
+    const tokens = TestBed.inject(TokenStorageService) as unknown as MockTokenStorageService;
+
+    api.login.and.returnValue(of({ user: { id: "local-only" } }));
+
+    service.login({ email: "user@example.com", password: "secret" }).subscribe();
+    tick();
+
+    expect(tokens.setTokens).toHaveBeenCalledWith(undefined);
+    expect(service.isAuthenticated()).toBeFalse();
+    expect(service.user()).toEqual(jasmine.objectContaining({ id: "local-only" }));
+    expect(api.me).not.toHaveBeenCalled();
+  }));
+
   it("refresh token persists tokens", fakeAsync(() => {
     const service = TestBed.inject(AuthService);
     const api = TestBed.inject(ApiService) as unknown as MockApiService;
@@ -64,6 +80,18 @@ describe("AuthService", () => {
     expect(api.initCsrf).toHaveBeenCalled();
     expect(api.refresh).toHaveBeenCalled();
     expect(tokens.setTokens).toHaveBeenCalled();
+  }));
+
+  it("refresh token clears access state when the response has no access token", fakeAsync(() => {
+    const service = TestBed.inject(AuthService);
+    const api = TestBed.inject(ApiService) as unknown as MockApiService;
+
+    api.refresh.and.returnValue(of({ accessToken: "", refreshToken: "r", tokenType: "Bearer", expiresInSeconds: 3600 }));
+
+    service.refreshToken().subscribe();
+    tick();
+
+    expect(service.isAuthenticated()).toBeFalse();
   }));
 
   it("register persists tokens and refreshes current user", fakeAsync(() => {
@@ -109,6 +137,42 @@ describe("AuthService", () => {
     expect(service.isAuthenticated()).toBeFalse();
   }));
 
+  it("logout with remote call still clears local session when api logout fails", fakeAsync(() => {
+    const service = TestBed.inject(AuthService);
+    const api = TestBed.inject(ApiService) as unknown as MockApiService;
+    const tokens = TestBed.inject(TokenStorageService) as unknown as MockTokenStorageService;
+
+    api.logout.and.returnValue(throwError(() => new Error("logout failed")));
+
+    service.logout();
+    tick();
+
+    expect(api.logout).toHaveBeenCalled();
+    expect(tokens.clear).toHaveBeenCalled();
+    expect(service.isAuthenticated()).toBeFalse();
+  }));
+
+  it("returns null when a requested cookie is missing", () => {
+    const service = TestBed.inject(AuthService);
+    const readCookie = (service as unknown as { readCookie(name: string): string | null }).readCookie.bind(service);
+
+    document.cookie = "other_cookie=value; Path=/; SameSite=Lax";
+
+    expect(readCookie("missing_cookie")).toBeNull();
+  });
+
+  it("uses a raw csrf cookie value when decoding fails", fakeAsync(() => {
+    const service = TestBed.inject(AuthService);
+    const api = TestBed.inject(ApiService) as unknown as MockApiService;
+
+    document.cookie = "pc_csrf=%E0%A4%A; Path=/; SameSite=Lax";
+
+    service.login({ email: "user@example.com", password: "secret" }).subscribe();
+    tick();
+
+    expect(api.login).toHaveBeenCalled();
+  }));
+
   it("initFromStorage restores session from existing access token", async () => {
     const service = TestBed.inject(AuthService);
     const api = TestBed.inject(ApiService) as unknown as MockApiService;
@@ -144,9 +208,14 @@ describe("AuthService", () => {
   it("initFromStorage shares an in-flight restore", async () => {
     const service = TestBed.inject(AuthService);
     const api = TestBed.inject(ApiService) as unknown as MockApiService;
+    const me$ = new Subject<{ user: { id: string; role: string } }>();
 
+    api.me.and.returnValue(me$);
     const first = service.initFromStorage();
     const second = service.initFromStorage();
+
+    me$.next({ user: { id: "1", role: "user" } });
+    me$.complete();
 
     await Promise.all([first, second]);
 
@@ -190,6 +259,18 @@ describe("AuthService", () => {
     const api = TestBed.inject(ApiService) as unknown as MockApiService;
 
     api.me.and.returnValue(of({ user: { id: "1", role: "member", roles: ["viewer", "Admin"] } }));
+
+    service.fetchMe().subscribe();
+    tick();
+
+    expect(service.hasAdminRole()).toBeTrue();
+  }));
+
+  it("hasAdminRole falls back to the role field when roles are empty", fakeAsync(() => {
+    const service = TestBed.inject(AuthService);
+    const api = TestBed.inject(ApiService) as unknown as MockApiService;
+
+    api.me.and.returnValue(of({ user: { id: "1", role: "SuperAdmin", roles: undefined } }));
 
     service.fetchMe().subscribe();
     tick();
