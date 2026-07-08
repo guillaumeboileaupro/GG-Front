@@ -87,6 +87,25 @@ describe("GoogleCallbackComponent", () => {
     expect(router.navigateByUrl).toHaveBeenCalledWith("/app/cv?linkedin=error&reason=denied&description=nope");
   });
 
+  it("redirects successful cv callbacks with linkedin connected", () => {
+    TestBed.configureTestingModule({
+      imports: [GoogleCallbackComponent],
+      providers: [
+        {
+          provide: ActivatedRoute,
+          useValue: buildRoute({ source: "cv", status: "ok" })
+        },
+        { provide: Router, useClass: MockRouter }
+      ]
+    });
+
+    const fixture = TestBed.createComponent(GoogleCallbackComponent);
+    const router = TestBed.inject(Router) as unknown as MockRouter;
+    fixture.componentInstance.ngOnInit();
+
+    expect(router.navigateByUrl).toHaveBeenCalledWith("/app/cv?linkedin=connected");
+  });
+
   it("redirects generic callbacks to compte with google status", () => {
     TestBed.configureTestingModule({
       imports: [GoogleCallbackComponent],
@@ -104,5 +123,43 @@ describe("GoogleCallbackComponent", () => {
     fixture.componentInstance.ngOnInit();
 
     expect(router.navigateByUrl).toHaveBeenCalledWith("/compte?google=connected");
+  });
+
+  it("maps google=error to an error callback and keeps details", () => {
+    TestBed.configureTestingModule({
+      imports: [GoogleCallbackComponent],
+      providers: [
+        {
+          provide: ActivatedRoute,
+          useValue: buildRoute({ google: "error", reason: "denied", description: "expired" })
+        },
+        { provide: Router, useClass: MockRouter }
+      ]
+    });
+
+    const fixture = TestBed.createComponent(GoogleCallbackComponent);
+    const router = TestBed.inject(Router) as unknown as MockRouter;
+    fixture.componentInstance.ngOnInit();
+
+    expect(router.navigateByUrl).toHaveBeenCalledWith("/compte?google=error&reason=denied&description=expired");
+  });
+
+  it("falls back to an error callback when no status is provided", () => {
+    TestBed.configureTestingModule({
+      imports: [GoogleCallbackComponent],
+      providers: [
+        {
+          provide: ActivatedRoute,
+          useValue: buildRoute({})
+        },
+        { provide: Router, useClass: MockRouter }
+      ]
+    });
+
+    const fixture = TestBed.createComponent(GoogleCallbackComponent);
+    const router = TestBed.inject(Router) as unknown as MockRouter;
+    fixture.componentInstance.ngOnInit();
+
+    expect(router.navigateByUrl).toHaveBeenCalledWith("/compte?google=error");
   });
 });
