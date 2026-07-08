@@ -104,4 +104,19 @@ describe("ResetPasswordComponent", () => {
     expect(comp.success).toBeFalse();
     expect(comp.error).toBe("expired");
   });
+
+  it("falls back to the translated expired link message when the backend is silent", async () => {
+    await setup();
+    const fixture = TestBed.createComponent(ResetPasswordComponent);
+    const comp = fixture.componentInstance;
+    comp.token = "token-1";
+    const auth = TestBed.inject(AuthService) as unknown as MockAuthService;
+
+    auth.resetPasswordWithToken.and.returnValue(throwError(() => ({})));
+
+    comp.form.setValue({ newPassword: "secret-1", confirmPassword: "secret-1" });
+    comp.submit();
+
+    expect(comp.error).toBe("auth.reset.expiredLink");
+  });
 });

@@ -110,11 +110,20 @@ describe("RawDevelopService", () => {
         allowCompression: true
       })
     );
+
+    await expectAsync(firstValueFrom(service.exportJpeg("photo-1"))).toBeResolvedTo(exportBlob);
+    expect(api.exportRawJpeg).toHaveBeenCalledWith(
+      "photo-1",
+      jasmine.objectContaining({
+        settings: undefined
+      })
+    );
   });
 
   it("normalizes remote presets and degrades safely on preset failures", async () => {
     api.listRawPresets.and.returnValues(
       of([{ id: "preset-1", name: "Portrait", settings: partialSettings() }]) as never,
+      of(undefined as unknown as Array<{ id: string; name: string; settings: RawDevelopSettings }>) as never,
       throwError(() => new Error("offline")) as never
     );
 
@@ -126,6 +135,15 @@ describe("RawDevelopService", () => {
       })
     ]);
     await expectAsync(firstValueFrom(service.listPresets())).toBeResolvedTo([]);
+    await expectAsync(firstValueFrom(service.listPresets())).toBeResolvedTo([]);
+  });
+
+  it("normalizes presets and storage fallbacks safely", () => {
+    service.setPreset(partialSettings({ profile: undefined, exposure: 3 }));
+    expect(service.getPreset()).toEqual(jasmine.objectContaining({ profile: "standard" }));
+
+    localStorage.removeItem("gg_raw_preset");
+    expect(service.getPreset()).toBeNull();
   });
 
   it("creates, deletes and applies presets with safe fallbacks", async () => {

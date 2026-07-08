@@ -54,6 +54,20 @@ describe("ForgotPasswordComponent", () => {
     expect(comp.codeForm.getRawValue().email).toBe("user@example.com");
   });
 
+  it("keeps development reset helpers null when the backend omits them", () => {
+    const fixture = TestBed.createComponent(ForgotPasswordComponent);
+    const comp = fixture.componentInstance;
+    const auth = TestBed.inject(AuthService) as unknown as MockAuthService;
+
+    auth.requestPasswordReset.and.returnValue(of({ ok: true } as never));
+
+    comp.form.setValue({ email: "user@example.com" });
+    comp.requestReset();
+
+    expect(comp.devCode).toBeNull();
+    expect(comp.devResetUrl).toBeNull();
+  });
+
   it("surfaces backend reset request errors", () => {
     const fixture = TestBed.createComponent(ForgotPasswordComponent);
     const comp = fixture.componentInstance;
@@ -66,6 +80,27 @@ describe("ForgotPasswordComponent", () => {
 
     expect(comp.requestSuccess).toBeFalse();
     expect(comp.requestError).toBe("backend-error");
+  });
+
+  it("falls back to translated reset request and code errors", () => {
+    const fixture = TestBed.createComponent(ForgotPasswordComponent);
+    const comp = fixture.componentInstance;
+    const auth = TestBed.inject(AuthService) as unknown as MockAuthService;
+
+    auth.requestPasswordReset.and.returnValue(throwError(() => ({})));
+    comp.form.setValue({ email: "user@example.com" });
+    comp.requestReset();
+    expect(comp.requestError).toBe("auth.error.resetRequestFailed");
+
+    auth.resetPasswordWithCode.and.returnValue(throwError(() => ({})));
+    comp.codeForm.setValue({
+      email: "user@example.com",
+      code: "123456",
+      newPassword: "secret-1",
+      confirmPassword: "secret-1"
+    });
+    comp.resetWithCode();
+    expect(comp.resetError).toBe("auth.error.codeInvalid");
   });
 
   it("shows a validation error when code reset form is incomplete", () => {
