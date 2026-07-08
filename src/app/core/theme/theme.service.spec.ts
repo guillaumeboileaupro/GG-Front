@@ -122,4 +122,49 @@ describe("ThemeService", () => {
 
     expect(document.documentElement.dataset["theme"]).toBe("dark");
   });
+
+  it("falls back to a light resolved theme when no media query is available", () => {
+    const service = TestBed.inject(ThemeService) as unknown as {
+      mediaQuery: MediaQueryList | null;
+      applyTheme: (theme: "system") => void;
+    };
+    service.mediaQuery = null;
+
+    service.applyTheme("system");
+
+    expect(document.documentElement.dataset["theme"]).toBe("light");
+  });
+
+  it("uses legacy media query listeners when addEventListener is unavailable", () => {
+    const service = TestBed.inject(ThemeService);
+    const legacyMediaQuery = createMediaQueryList(false);
+    const addListener = legacyMediaQuery.addListener.bind(legacyMediaQuery);
+    const removeListener = legacyMediaQuery.removeListener.bind(legacyMediaQuery);
+    legacyMediaQuery.addEventListener = undefined as unknown as MediaQueryList["addEventListener"];
+    legacyMediaQuery.removeEventListener = undefined as unknown as MediaQueryList["removeEventListener"];
+    legacyMediaQuery.addListener = jasmine.createSpy("addListener").and.callFake(addListener);
+    legacyMediaQuery.removeListener = jasmine.createSpy("removeListener").and.callFake(removeListener);
+    (service as unknown as { mediaQuery: MediaQueryList | null }).mediaQuery = legacyMediaQuery;
+
+    service.setTheme("system");
+    expect(legacyMediaQuery.addListener).toHaveBeenCalled();
+    expect(document.documentElement.dataset["theme"]).toBe("light");
+
+    legacyMediaQuery.dispatchChange(true);
+    expect(document.documentElement.dataset["theme"]).toBe("dark");
+
+    service.setTheme("light");
+    expect(legacyMediaQuery.removeListener).toHaveBeenCalled();
+  });
+
+  it("ignores system listener events when a fixed theme is active", () => {
+    const service = TestBed.inject(ThemeService) as unknown as {
+      systemListener: (event: MediaQueryListEvent) => void;
+    };
+
+    TestBed.inject(ThemeService).setTheme("dark");
+    service.systemListener({ matches: false } as MediaQueryListEvent);
+
+    expect(document.documentElement.dataset["theme"]).toBe("dark");
+  });
 });
