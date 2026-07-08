@@ -80,6 +80,17 @@ describe("AdvancedSectionComponent", () => {
     expect(settings.setDateFormat).toHaveBeenCalledWith("mm/dd/yyyy");
   });
 
+  it("marks preferences dirty when timezone or date format changes independently", () => {
+    const component = createComponent();
+
+    component.timezone = "UTC";
+    expect(component.preferencesDirty).toBeTrue();
+
+    component.timezone = "local";
+    component.dateFormat = "yyyy-mm-dd";
+    expect(component.preferencesDirty).toBeTrue();
+  });
+
   it("resets ui and app state, navigation, report toggling, and doctor command copy", () => {
     const component = createComponent();
     settings.resetUi.and.callFake(() => {

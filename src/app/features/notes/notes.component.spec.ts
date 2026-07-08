@@ -120,6 +120,21 @@ describe("NotesComponent", () => {
     expect(snack.show).toHaveBeenCalledWith("notes.error.loadTagsFailed", "error");
   });
 
+  it("defaults empty note collections when backend payloads omit arrays", () => {
+    api.listNotes.and.returnValue(of({ items: undefined, page: 1, pageSize: 100, total: 0 }) as never);
+    api.listFolders.and.returnValue(of(undefined) as never);
+    api.listTags.and.returnValue(of(undefined) as never);
+    const component = createComponent();
+
+    component.loadNotes();
+    component.loadFolders();
+    component.loadTags();
+
+    expect(component.notes).toEqual([]);
+    expect(component.folders).toEqual([]);
+    expect(component.tags).toEqual([]);
+  });
+
   it("sets state and filters while keeping shared view state synchronized", () => {
     const component = createComponent();
     spyOn(component, "loadNotes");
@@ -253,6 +268,28 @@ describe("NotesComponent", () => {
     api.updateNote.and.returnValue(throwError(() => new Error("boom")) as never);
     component.persistNote(component.selectedNote as never);
     expect(snack.show).toHaveBeenCalledWith("notes.error.saveFailed", "error");
+  });
+
+  it("persists null folder ids and handles missing tag/content collections", () => {
+    const component = createComponent();
+    spyOn(component, "queueSave");
+    spyOn(component, "loadTags");
+    component.selectedNote = { ...note, folderId: undefined, tags: undefined } as never;
+
+    component.persistNote(component.selectedNote as never);
+    expect(api.updateNote).toHaveBeenCalledWith(
+      "n1",
+      jasmine.objectContaining({ folderId: null })
+    );
+
+    component.newTagName = " lonely ";
+    component.addTag();
+    expect((component.selectedNote as { tags: string[] }).tags).toEqual(["lonely"]);
+
+    component.removeTag("lonely");
+    expect((component.selectedNote as { tags: string[] }).tags).toEqual([]);
+
+    expect(component.noteExcerpt({ id: "x" } as never)).toBe("");
   });
 
   it("moves, restores and permanently deletes notes", () => {

@@ -196,6 +196,16 @@ describe("AlbumsComponent album management", () => {
     expect(component.listError).toBe("album.error.load");
   });
 
+  it("defaults list and detail arrays when backend payloads omit them", () => {
+    api.listAlbums.and.returnValue(of(undefined as never));
+    component.loadAlbums();
+    expect(component.albums).toEqual([]);
+
+    api.getAlbum.and.returnValue(of({ album, images: undefined } as never));
+    component.loadAlbumDetail("a1");
+    expect(component.albumImages).toEqual([]);
+  });
+
   it("initializes albums and handles detail failures or menu toggles", () => {
     api.listAlbums.and.returnValue(of([album]));
     component.ngOnInit();
@@ -262,6 +272,15 @@ describe("AlbumsComponent album management", () => {
     expect(component.editPanelOpen).toBeFalse();
   });
 
+  it("opens the edit panel with empty fallback values", () => {
+    component.activeAlbum = { id: "a1", photoCount: 0 } as never;
+
+    component.openEditPanel();
+
+    expect(component.formName).toBe("");
+    expect(component.formDescription).toBe("");
+  });
+
   it("validates panel names and maps create or update failures", () => {
     component.openCreatePanel();
     component.formName = " ";
@@ -294,6 +313,22 @@ describe("AlbumsComponent album management", () => {
     expect(api.addImagesToAlbum).toHaveBeenCalledWith("a1", ["photo-1"]);
     expect(component.addPhotosOpen).toBeFalse();
     expect(component.albumImages).toEqual([image] as never);
+  });
+
+  it("defaults available and album image collections during photo mutations", () => {
+    api.getTimeline.and.returnValue(of({ items: undefined } as never));
+    component.loadAvailablePhotos();
+    expect(component.availablePhotos).toEqual([]);
+
+    component.activeAlbum = album as never;
+    component.selectedPhotoIds.add("photo-1");
+    api.addImagesToAlbum.and.returnValue(of({ album: { ...album, photoCount: 2 }, images: undefined } as never));
+    component.addSelectedPhotos();
+    expect(component.albumImages).toEqual([]);
+
+    api.removeImageFromAlbum.and.returnValue(of({ album: { ...album, photoCount: 0 }, images: undefined } as never));
+    component.removeImage("photo-1");
+    expect(component.albumImages).toEqual([]);
   });
 
   it("ignores album actions when required state is missing", () => {
@@ -446,6 +481,17 @@ describe("AlbumsComponent album management", () => {
     expect(component.aiError).toBe("");
   });
 
+  it("falls back to demo AI candidates when the search returns no items", () => {
+    component.activeAlbum = album as never;
+    component.aiKeywords = "Nature";
+    api.searchPhotosByKeywords.and.returnValue(of({ items: undefined } as never));
+
+    component.generateAiCandidates();
+
+    expect(component.aiCandidates.length).toBeGreaterThan(0);
+    expect(component.aiNotice).toBe("album.ai.fallbackDemo");
+  });
+
   it("validates AI keywords and handles demo candidate keeps", () => {
     component.activeAlbum = album as never;
     component.aiKeywords = "x";
@@ -478,6 +524,26 @@ describe("AlbumsComponent album management", () => {
     component.aiDragX = -60;
     expect(component.aiSkipOverlayOpacity).toBe(0.5);
     expect(component.aiCardStyle().transform).toContain("translate(-60px");
+  });
+
+  it("handles sparse AI candidates, dragging transitions and empty add responses", () => {
+    component.aiCandidates = [undefined as never];
+    expect(component.currentAiCandidate()).toBeNull();
+
+    (component as unknown as { aiDragging: boolean }).aiDragging = true;
+    expect(component.aiCardStyle().transition).toBe("none");
+
+    component.activeAlbum = album as never;
+    (component as unknown as { aiDragging: boolean }).aiDragging = false;
+    component.aiCandidates = [
+      { score: 0.9, matches: ["real"], photo: { id: "photo-real", filename: "real.jpg" } as never }
+    ] as never;
+    api.addImagesToAlbum.and.returnValue(of({ album: { ...album, photoCount: 2 }, images: undefined } as never));
+
+    component.swipeRight();
+    jasmine.clock().tick(130);
+
+    expect(component.albumImages).toEqual([]);
   });
 
   it("ignores AI swipes and pointer events when disabled or mismatched", () => {

@@ -69,6 +69,27 @@ describe("SharePanelComponent", () => {
     expect(component.error).toBe("errors.share.createFailed");
   });
 
+  it("reloads shares when target inputs change while the panel stays open", () => {
+    api.ensureShare.and.returnValue(
+      of({
+        id: "s2",
+        token: "def",
+        expiresAt: null,
+        revokedAt: null
+      } as unknown as NonNullable<ReturnType<typeof createComponent>["share"]>)
+    );
+    const component = createComponent();
+    component.open = true;
+    component.targetType = "album";
+    component.targetId = "a1";
+
+    component.ngOnChanges({ targetId: { currentValue: "a1" } } as never);
+    component.ngOnChanges({ targetType: { currentValue: "album" } } as never);
+
+    expect(api.ensureShare).toHaveBeenCalledTimes(2);
+    expect(api.ensureShare.calls.argsFor(0)).toEqual([{ targetType: "album", targetId: "a1" }]);
+  });
+
   it("derives expiration state, url and activity flags from the share", () => {
     const component = createComponent();
 

@@ -94,6 +94,53 @@ describe("RegisterComponent", () => {
     expect(navigateSpy).toHaveBeenCalledWith("/dashboard");
   });
 
+  it("derives displayName and optional fields from fallback values", () => {
+    const fixture = TestBed.createComponent(RegisterComponent);
+    const comp = fixture.componentInstance;
+    const auth = TestBed.inject(AuthService) as unknown as MockAuthService;
+
+    comp.form.setValue({
+      firstName: "Jane",
+      lastName: "Doe",
+      displayName: "   ",
+      email: "jane@example.com",
+      phone: "",
+      password: "StrongPass1!",
+      confirmPassword: "StrongPass1!"
+    });
+    comp.submit();
+
+    expect(auth.register).toHaveBeenCalledWith({
+      email: "jane@example.com",
+      password: "StrongPass1!",
+      displayName: "Jane Doe",
+      firstName: "Jane",
+      lastName: "Doe",
+      phone: undefined
+    });
+
+    auth.register.calls.reset();
+    comp.form.setValue({
+      firstName: "",
+      lastName: "",
+      displayName: "   ",
+      email: "mail-fallback@example.com",
+      phone: "",
+      password: "StrongPass1!",
+      confirmPassword: "StrongPass1!"
+    });
+    comp.submit();
+
+    expect(auth.register).toHaveBeenCalledWith({
+      email: "mail-fallback@example.com",
+      password: "StrongPass1!",
+      displayName: "mail-fallback@example.com",
+      firstName: undefined,
+      lastName: undefined,
+      phone: undefined
+    });
+  });
+
   it("falls back to pending approval message", () => {
     const fixture = TestBed.createComponent(RegisterComponent);
     const comp = fixture.componentInstance;
@@ -135,6 +182,24 @@ describe("RegisterComponent", () => {
     comp.submit();
 
     expect(comp.error).toBe("login-failed");
+  });
+
+  it("falls back to translated login conflict and register failure messages", () => {
+    const fixture = TestBed.createComponent(RegisterComponent);
+    const comp = fixture.componentInstance;
+    const auth = TestBed.inject(AuthService) as unknown as MockAuthService;
+
+    auth.register.and.returnValue(throwError(() => ({ status: 409 })));
+    auth.login.and.returnValue(throwError(() => ({})));
+
+    fillValidForm(comp);
+    comp.submit();
+    expect(comp.error).toBe("auth.error.emailInUse");
+
+    auth.register.and.returnValue(throwError(() => ({})));
+    fillValidForm(comp);
+    comp.submit();
+    expect(comp.error).toBe("auth.error.registerFailed");
   });
 
   it("surfaces generic backend registration errors", () => {

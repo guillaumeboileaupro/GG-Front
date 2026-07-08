@@ -116,6 +116,11 @@ describe("ApiService", () => {
     storageReq.flush({ diskId: "disk1", path: "albums/2025", items: [] });
     await expectAsync(storageListPromise).toBeResolved();
 
+    const rootListPromise = firstValueFrom(service.listUserFiles());
+    const rootListReq = http.expectOne((req) => req.url === "/files" && req.params.keys().length === 0);
+    rootListReq.flush({ path: "", items: [] });
+    await expectAsync(rootListPromise).toBeResolved();
+
     expect(service.storageFileUrl("disk1", "albums/photo.jpg")).toBe("/storage/file?diskId=disk1&path=albums/photo.jpg");
     expect(service.storageFileUrl("disk1", "albums/photo.jpg", true)).toBe(
       "/storage/file?diskId=disk1&path=albums/photo.jpg&download=1"
@@ -151,6 +156,13 @@ describe("ApiService", () => {
     storageUploadReq.flush({ ok: true, uploaded: [] });
     expect(storageUploadEvents.length).toBeGreaterThan(0);
 
+    const plainStorageFile = new File(["plain"], "plain.jpg", { type: "image/jpeg" });
+    service.uploadStorageFiles("disk1", [plainStorageFile]).subscribe();
+    const plainStorageUploadReq = http.expectOne("/storage/upload");
+    expect(plainStorageUploadReq.request.body.get("path")).toBeNull();
+    expect((plainStorageUploadReq.request.body.getAll("files") || []).length).toBe(1);
+    plainStorageUploadReq.flush({ ok: true, uploaded: [] });
+
     const logsPromise = firstValueFrom(
       service.listAdminMakeLogs({ limit: 25, status: "success", target: "  build ", q: "  fail " } as any)
     );
@@ -171,6 +183,61 @@ describe("ApiService", () => {
     await expectAsync(runsPromise).toBeResolved();
   });
 
+  it("covers default branch handling for parameterless endpoint helpers", async () => {
+    await expectAsync(expectHttp(service.listFiles(), "GET", "/drive/files", { items: [] }, (req) => {
+      expect(req.request.params.keys()).toEqual([]);
+    })).toBeResolved();
+    await expectAsync(expectHttp(service.listFolders(), "GET", "/drive/folders", { items: [] }, (req) => {
+      expect(req.request.params.keys()).toEqual([]);
+    })).toBeResolved();
+    await expectAsync(expectHttp(service.getTimeline(), "GET", "/photos/timeline", { items: [] }, (req) => {
+      expect(req.request.params.keys()).toEqual([]);
+    })).toBeResolved();
+    await expectAsync(expectHttp(service.analyzePhotoAi("p1"), "POST", "/photos/p1/ai/analyze", {} as any, (req) => {
+      expect(req.request.body).toEqual({ keywords: [] });
+    })).toBeResolved();
+    await expectAsync(expectHttp(service.searchPhotosByKeywords("cat"), "GET", "/photos/ai/search", { keywords: [], total: 0, items: [] }, (req) => {
+      expect(req.request.params.get("keywords")).toBe("cat");
+      expect(req.request.params.get("limit")).toBe("80");
+    })).toBeResolved();
+    await expectAsync(expectHttp(service.scanPhotos(), "POST", "/photos/scan", {} as any, (req) => {
+      expect(req.request.body).toEqual({});
+    })).toBeResolved();
+    await expectAsync(expectHttp(service.exportRawJpeg("p1"), "POST", "/photos/p1/raw/export", new Blob(["x"]), (req) => {
+      expect(req.request.body).toEqual({});
+    })).toBeResolved();
+    await expectAsync(expectHttp(service.getWeather(), "GET", "/api/weather", {} as any, (req) => {
+      expect(req.request.params.keys()).toEqual([]);
+    })).toBeResolved();
+    await expectAsync(expectHttp(service.runVaultwardenSync(), "POST", "/vault/sync/run", {} as any, (req) => {
+      expect(req.request.body).toEqual({});
+    })).toBeResolved();
+    await expectAsync(expectHttp(service.listGooglePeopleContacts(), "GET", "/google/people/contacts", [], (req) => {
+      expect(req.request.params.get("max")).toBe("50");
+    })).toBeResolved();
+    await expectAsync(expectHttp(service.listGoogleCalendarEvents(), "GET", "/google/calendar/events", { connected: true, items: [] }, (req) => {
+      expect(req.request.params.keys()).toEqual([]);
+    })).toBeResolved();
+    await expectAsync(expectHttp(service.listMailMessages(), "GET", "/mail/unified/messages", {} as any, (req) => {
+      expect(req.request.params.keys()).toEqual([]);
+    })).toBeResolved();
+    await expectAsync(expectHttp(service.listGmailMessages(), "GET", "/mail/gmail/messages", {} as any, (req) => {
+      expect(req.request.params.keys()).toEqual([]);
+    })).toBeResolved();
+    await expectAsync(expectHttp(service.listGoogleGmailMessages(), "GET", "/google/gmail/messages", {} as any, (req) => {
+      expect(req.request.params.keys()).toEqual([]);
+    })).toBeResolved();
+    await expectAsync(expectHttp(service.getPublicOrcidWorks(), "GET", "/public/orcid/works", {} as any, (req) => {
+      expect(req.request.params.keys()).toEqual([]);
+    })).toBeResolved();
+    await expectAsync(expectHttp(service.getPublicOrcidProfile("0000"), "GET", "/public/orcid/profile", {} as any, (req) => {
+      expect(req.request.params.get("orcid")).toBe("0000");
+    })).toBeResolved();
+    await expectAsync(expectHttp(service.listAdminStorageRedundancyRuns(), "GET", "/admin/storage-redundancy/runs", [], (req) => {
+      expect(req.request.params.get("limit")).toBe("50");
+    })).toBeResolved();
+  });
+
   it("maps API and transport errors to stable messages", async () => {
     await expectAsync(
       firstValueFrom((service as any).handleError(new HttpErrorResponse({ error: { error: "API_CODE" } })))
@@ -185,6 +252,10 @@ describe("ApiService", () => {
     ).toBeRejectedWithError("direct message");
 
     await expectAsync(
+      firstValueFrom((service as any).handleError(new HttpErrorResponse({ error: { code: "API_CODE_ALT" } })))
+    ).toBeRejectedWithError("API_CODE_ALT");
+
+    await expectAsync(
       firstValueFrom((service as any).handleError(new HttpErrorResponse({ status: 0 })))
     ).toBeRejectedWithError("translated:error.network");
 
@@ -195,6 +266,10 @@ describe("ApiService", () => {
     await expectAsync(
       firstValueFrom((service as any).handleError(new HttpErrorResponse({ status: 500, statusText: "Server exploded" })))
     ).toBeRejectedWithError("Server exploded");
+
+    await expectAsync(
+      firstValueFrom((service as any).handleError({ status: 500, statusText: "", error: {} } as HttpErrorResponse))
+    ).toBeRejectedWithError("translated:error.generic");
   });
 
   it("exposes mail headers only when a csrf token is set", () => {
