@@ -1,0 +1,35 @@
+<section class="cv-agent-page">
+  <header class="cv-agent-header">
+    <div>
+      <p class="eyebrow">Espace privé</p>
+      <h2>Agent de candidature et de CV</h2>
+      <p>
+        Cet outil analyse une offre, prépare des CV ciblés et conserve les candidatures dans un espace séparé de la page publique.
+      </p>
+    </div>
+    <a class="btn primary" [href]="agentUrl" target="_blank" rel="noopener noreferrer">Ouvrir l’agent CV</a>
+  </header>
+
+  <div class="grid">
+    <article class="card">
+      <h3>CV public général</h3>
+      <p>
+        La page publique <code>/cv</code> reste alimentée par le profil général de GG-Project. Un CV produit pour une offre ne la remplace pas automatiquement.
+      </p>
+      <a class="btn" routerLink="/public/cv">Voir le CV public</a>
+    </article>
+
+    <article class="card">
+      <h3>Candidatures ciblées privées</h3>
+      <p>
+        Les offres, brouillons, lettres, aperçus PDF, données de mémoire et clés de fournisseurs restent dans le service privé de l’agent.
+      </p>
+    </article>
+  </div>
+
+  <p class="notice">
+    L’accès direct à l’agent est également protégé par le reverse proxy. Si la page ne s’ouvre pas, le service optionnel doit être démarré côté serveur.
+  </p>
+
+  <a class="back-link" routerLink="/admin">Retour à l’administration</a>
+</section>
