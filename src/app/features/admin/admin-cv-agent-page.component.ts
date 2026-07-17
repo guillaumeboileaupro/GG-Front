@@ -11,11 +11,16 @@ import { RouterLink } from "@angular/router";
 })
 export class AdminCvAgentPageComponent {
   get agentUrl(): string {
-    if (typeof window === "undefined") return "http://cv-agent.localhost";
+    if (typeof window === "undefined") return "http://cv-agent.localhost:8088";
 
-    const { hostname, protocol } = window.location;
-    if (hostname === "localhost" || hostname === "127.0.0.1" || hostname.endsWith(".localhost")) {
-      return "http://cv-agent.localhost";
+    const { hostname, port, protocol } = window.location;
+    if (hostname === "localhost" || hostname === "127.0.0.1") {
+      return "http://cv-agent.localhost:8088";
+    }
+
+    if (hostname.endsWith(".localhost")) {
+      const portSuffix = port ? `:${port}` : "";
+      return `${protocol}//cv-agent.localhost${portSuffix}`;
     }
 
     const baseHost = hostname.replace(/^www\./, "");
