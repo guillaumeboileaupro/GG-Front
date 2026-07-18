@@ -5,6 +5,9 @@ import { RouterLink } from "@angular/router";
 import { I18nService } from "../../core/utils/i18n.service";
 import { CvAgentTextKey, cvAgentText } from "./cv-agent.i18n";
 import {
+  CvAgentAnswerRequest,
+  CvAgentLanguage,
+  CvAgentModelOption,
   CvAgentService,
   CvAgentSessionDto,
   CvApplicationDto,
@@ -16,7 +19,10 @@ type CvApplicationForm = {
   role: string;
   offerUrl: string;
   offerText: string;
-  language: string;
+  cvLang: CvAgentLanguage;
+  letterLang: CvAgentLanguage;
+  includeLetter: boolean;
+  variant: string;
 };
 
 type DownloadKind = "cv" | "letter";
@@ -32,10 +38,17 @@ export class AdminCvAgentPageComponent implements OnInit {
   readonly statuses: CvApplicationStatus[] = ["draft", "generated", "reviewed", "sent", "archived"];
 
   applications: CvApplicationDto[] = [];
+  models: CvAgentModelOption[] = [];
   session: CvAgentSessionDto = this.emptySession();
   selectedId = "";
+  selectedSelector = "";
+  questionAnswers: Record<string, string> = {};
+  reviseInstruction = "";
   loading = false;
+  analyzing = false;
+  answering = false;
   generating = false;
+  revising = false;
   saving = false;
   chatBusy = false;
   publicBusy = false;
@@ -49,6 +62,7 @@ export class AdminCvAgentPageComponent implements OnInit {
   constructor(private readonly cvAgent: CvAgentService, public readonly i18n: I18nService) {}
 
   ngOnInit(): void {
+    this.loadModels();
     this.load();
     this.loadSession();
   }
@@ -57,13 +71,23 @@ export class AdminCvAgentPageComponent implements OnInit {
     return this.applications.find((application) => application.id === this.selectedId);
   }
 
-  get canGenerate(): boolean {
+  get selectedModel(): CvAgentModelOption | undefined {
+    return this.models.find((model) => model.selector === this.selectedSelector);
+  }
+
+  get canAnalyze(): boolean {
     return Boolean(
       this.form.company.trim() &&
         this.form.role.trim() &&
         this.form.offerText.trim().length >= 50 &&
-        !this.generating
+        this.selectedSelector &&
+        this.selectedModel?.configured &&
+        !this.analyzing
     );
+  }
+
+  get hasAnsweredQuestions(): boolean {
+    return Object.values(this.questionAnswers).some((answer) => answer.trim());
   }
 
   t(key: CvAgentTextKey, params?: Record<string, string>): string {
@@ -81,13 +105,29 @@ export class AdminCvAgentPageComponent implements OnInit {
     return this.t(keys[status]);
   }
 
+  loadModels(): void {
+    this.cvAgent.models().subscribe({
+      next: (result) => {
+        this.models = result.options;
+        const preferred =
+          this.models.find((model) => model.selector === result.active_selector && model.configured) ||
+          this.models.find((model) => model.recommended && model.configured) ||
+          this.models.find((model) => model.configured) ||
+          this.models.find((model) => model.selector === result.active_selector) ||
+          this.models[0];
+        this.selectedSelector = preferred?.selector || "";
+      },
+      error: (error: unknown) => (this.error = this.errorMessage(error, "loadError"))
+    });
+  }
+
   load(): void {
     this.loading = true;
     this.error = "";
     this.cvAgent.list().subscribe({
       next: (applications) => {
         this.applications = applications;
-        if (!this.selectedId && applications.length) this.selectedId = applications[0].id;
+        if (!this.selectedId && applications.length) this.select(applications[0]);
         this.loading = false;
       },
       error: (error: unknown) => {
@@ -109,7 +149,7 @@ export class AdminCvAgentPageComponent implements OnInit {
     if (!message || this.chatBusy) return;
     this.chatBusy = true;
     this.clearFeedback();
-    this.cvAgent.chat(message).subscribe({
+    this.cvAgent.chat(message, this.selectedSelector || undefined, this.selected?.agentRunId).subscribe({
       next: (session) => {
         this.session = session;
         this.chatInput = "";
@@ -139,23 +179,81 @@ export class AdminCvAgentPageComponent implements OnInit {
     });
   }
 
-  generate(): void {
-    if (!this.canGenerate) return;
-    this.generating = true;
+  analyze(): void {
+    if (!this.canAnalyze) return;
+    this.analyzing = true;
     this.clearFeedback();
     this.cvAgent
-      .generate({
+      .analyze({
         company: this.form.company.trim(),
         role: this.form.role.trim(),
         offerUrl: this.form.offerUrl.trim() || undefined,
         offerText: this.form.offerText.trim(),
-        language: this.form.language
+        selector: this.selectedSelector,
+        variant: this.form.variant,
+        cvLang: this.form.cvLang,
+        includeLetter: this.form.includeLetter,
+        letterLang: this.form.letterLang
       })
       .subscribe({
         next: (application) => {
-          this.applications = [application, ...this.applications.filter((item) => item.id !== application.id)];
-          this.selectedId = application.id;
+          this.upsert(application);
+          this.select(application);
           this.form = this.emptyForm();
+          this.analyzing = false;
+          this.status = this.t("analysisSuccess");
+        },
+        error: (error: unknown) => {
+          this.error = this.errorMessage(error, "analysisError");
+          this.analyzing = false;
+        }
+      });
+  }
+
+  answerSelected(): void {
+    const application = this.selected;
+    if (!application || this.answering) return;
+    const answers: CvAgentAnswerRequest[] = application.questions
+      .map((question) => ({
+        questionId: question.questionId,
+        question: question.question,
+        answer: (this.questionAnswers[this.questionKey(question)] || "").trim()
+      }))
+      .filter((item) => item.answer);
+    if (!answers.length) return;
+    this.answering = true;
+    this.clearFeedback();
+    this.cvAgent.answer(application.id, answers, this.selectedSelector || application.selector).subscribe({
+      next: (updated) => {
+        this.upsert(updated);
+        this.select(updated);
+        this.answering = false;
+        this.status = this.t("answersSuccess");
+      },
+      error: (error: unknown) => {
+        this.error = this.errorMessage(error, "answersError");
+        this.answering = false;
+      }
+    });
+  }
+
+  generateSelected(): void {
+    const application = this.selected;
+    if (!application || this.generating) return;
+    if (!window.confirm(this.t("generateConfirm"))) return;
+    this.generating = true;
+    this.clearFeedback();
+    this.cvAgent
+      .generate(application.id, {
+        selector: this.selectedSelector || application.selector,
+        cvLang: application.cvLang,
+        includeLetter: application.includeLetter,
+        letterLang: application.letterLang
+      })
+      .subscribe({
+        next: (updated) => {
+          this.upsert(updated);
+          this.select(updated);
           this.generating = false;
           this.status = this.t("generatedSuccess");
         },
@@ -166,8 +264,40 @@ export class AdminCvAgentPageComponent implements OnInit {
       });
   }
 
+  reviseSelected(): void {
+    const application = this.selected;
+    const instruction = this.reviseInstruction.trim();
+    if (!application || !instruction || this.revising) return;
+    this.revising = true;
+    this.clearFeedback();
+    this.cvAgent
+      .revise(application.id, {
+        instruction,
+        selector: this.selectedSelector || application.selector,
+        cvLang: application.cvLang,
+        includeLetter: application.includeLetter,
+        letterLang: application.letterLang
+      })
+      .subscribe({
+        next: (updated) => {
+          this.upsert(updated);
+          this.select(updated);
+          this.reviseInstruction = "";
+          this.revising = false;
+          this.status = this.t("revisedSuccess");
+        },
+        error: (error: unknown) => {
+          this.error = this.errorMessage(error, "revisionError");
+          this.revising = false;
+        }
+      });
+  }
+
   select(application: CvApplicationDto): void {
     this.selectedId = application.id;
+    if (application.selector) this.selectedSelector = application.selector;
+    this.questionAnswers = {};
+    this.reviseInstruction = "";
     this.clearFeedback();
   }
 
@@ -178,7 +308,7 @@ export class AdminCvAgentPageComponent implements OnInit {
     this.clearFeedback();
     this.cvAgent.update(application.id, { status: application.status, notes: application.notes }).subscribe({
       next: (updated) => {
-        this.applications = this.applications.map((item) => (item.id === updated.id ? updated : item));
+        this.upsert(updated);
         this.saving = false;
         this.status = this.t("savedSuccess");
       },
@@ -211,7 +341,7 @@ export class AdminCvAgentPageComponent implements OnInit {
     if (this.publicBusy || (!this.publicInstruction.trim() && !this.session.messages.length)) return;
     this.publicBusy = true;
     this.clearFeedback();
-    this.cvAgent.proposePublicProfile(this.publicInstruction.trim()).subscribe({
+    this.cvAgent.proposePublicProfile(this.publicInstruction.trim(), this.selectedSelector || undefined).subscribe({
       next: (session) => {
         this.session = session;
         this.publicBusy = false;
@@ -256,12 +386,20 @@ export class AdminCvAgentPageComponent implements OnInit {
     });
   }
 
+  questionKey(question: { source: string; questionId?: number; question: string }): string {
+    return `${question.source}:${question.questionId ?? question.question}`;
+  }
+
   trackByApplicationId(_index: number, application: CvApplicationDto): string {
     return application.id;
   }
 
   trackByMessage(index: number): number {
     return index;
+  }
+
+  private upsert(application: CvApplicationDto): void {
+    this.applications = [application, ...this.applications.filter((item) => item.id !== application.id)];
   }
 
   private clearFeedback(): void {
@@ -279,7 +417,10 @@ export class AdminCvAgentPageComponent implements OnInit {
       role: "",
       offerUrl: "",
       offerText: "",
-      language: "fr"
+      cvLang: "fr",
+      letterLang: "fr",
+      includeLetter: true,
+      variant: "auto"
     };
   }
 
