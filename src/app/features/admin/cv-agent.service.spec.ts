@@ -5,7 +5,7 @@ import { AppConfigService } from "../../core/config/app-config.service";
 import { CvAgentService } from "./cv-agent.service";
 
 type PrivateCvAgentService = {
-  forceProxyInLocal(host: string): boolean;
+  forceProxyInLocal(): boolean;
 };
 
 describe("CvAgentService", () => {
@@ -118,11 +118,7 @@ describe("CvAgentService", () => {
     request.flush([]);
   });
 
-  it("recognizes every supported local hostname", () => {
-    const privateService = service as unknown as PrivateCvAgentService;
-    expect(privateService.forceProxyInLocal("localhost")).toBeTrue();
-    expect(privateService.forceProxyInLocal("127.0.0.1")).toBeTrue();
-    expect(privateService.forceProxyInLocal("front.localhost")).toBeTrue();
-    expect(privateService.forceProxyInLocal("example.test")).toBeFalse();
+  it("detects the Karma local hostname", () => {
+    expect((service as unknown as PrivateCvAgentService).forceProxyInLocal()).toBeTrue();
   });
 });
