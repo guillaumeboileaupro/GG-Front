@@ -222,17 +222,19 @@ describe("AdminCvAgentPageComponent loading and generation", () => {
 
   it("passes a URL, handles generation errors, and selects a result", () => {
     const { agent, component } = setup();
-    component.form = {
+    const validForm = {
       company: "Example",
       role: "Engineer",
       offerUrl: " https://example.test/job ",
       offerText: "x".repeat(50),
       language: "fr"
     };
+    component.form = { ...validForm };
     component.generate();
     expect(agent.generate).toHaveBeenCalledWith(jasmine.objectContaining({ offerUrl: "https://example.test/job" }));
 
     agent.generate.and.returnValue(throwError(() => new Error("generation failed")));
+    component.form = { ...validForm };
     component.generate();
     expect(component.error).toBe("generation failed");
     expect(component.generating).toBeFalse();
