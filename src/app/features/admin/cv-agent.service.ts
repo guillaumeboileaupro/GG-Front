@@ -122,16 +122,11 @@ export class CvAgentService {
 
   private url(path: string): string {
     const base = (this.config.apiUrl || environment.apiUrl || "").trim();
-    if (this.forceProxyInLocal() || !base) return path;
+    if (this.isLocalHost(window.location.hostname) || !base) return path;
     return `${base}${path}`;
   }
 
-  private forceProxyInLocal(): boolean {
-    try {
-      const host = window.location.hostname;
-      return host === "localhost" || host === "127.0.0.1" || host.endsWith(".localhost");
-    } catch {
-      return false;
-    }
+  private isLocalHost(host: string): boolean {
+    return host === "localhost" || host === "127.0.0.1" || host.endsWith(".localhost");
   }
 }
