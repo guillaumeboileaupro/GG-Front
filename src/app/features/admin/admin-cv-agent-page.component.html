@@ -1,179 +1,98 @@
-<section class="cv-agent-page">
-  <header class="cv-agent-header">
-    <div>
-      <p class="eyebrow">Espace privé TypeScript</p>
-      <h2>Agent de candidature et de CV</h2>
-      <p>
-        Analyse une offre à partir du profil général, prépare une candidature ciblée et la conserve dans GG-Project.
-        Aucun CV ciblé n’est publié automatiquement sur <code>/cv</code>.
-      </p>
-    </div>
-    <a class="btn" routerLink="/public/cv">Voir le CV public général</a>
+<section class="admin-page cv-agent-page">
+  <header class="page-header">
+    <div><h2>{{ t("title") }}</h2><p class="policy">{{ t("subtitle") }}</p></div>
+    <a class="btn" routerLink="/public/cv">{{ t("viewPublic") }}</a>
   </header>
 
-  <p class="message error" *ngIf="error">{{ error }}</p>
-  <p class="message success" *ngIf="status">{{ status }}</p>
+  <div class="status ok" *ngIf="status">{{ status }}</div>
+  <div class="status error" *ngIf="error">{{ error }}</div>
 
-  <div class="workspace">
-    <form class="card generation-form" (ngSubmit)="generate()">
-      <div class="section-heading">
-        <div>
-          <p class="eyebrow">Nouvelle candidature</p>
-          <h3>Analyser une offre</h3>
-        </div>
-        <span class="badge">NestJS + Angular</span>
-      </div>
-
-      <label>
-        Entreprise
-        <input name="company" [(ngModel)]="form.company" maxlength="180" required />
-      </label>
-
-      <label>
-        Poste
-        <input name="role" [(ngModel)]="form.role" maxlength="180" required />
-      </label>
-
-      <label>
-        Lien de l’offre
-        <input name="offerUrl" [(ngModel)]="form.offerUrl" type="url" placeholder="https://…" />
-      </label>
-
-      <label>
-        Langue
-        <select name="language" [(ngModel)]="form.language">
-          <option value="fr">Français</option>
-          <option value="en">Anglais</option>
-        </select>
-      </label>
-
-      <label>
-        Texte complet de l’offre
-        <textarea
-          name="offerText"
-          [(ngModel)]="form.offerText"
-          rows="13"
-          minlength="50"
-          maxlength="30000"
-          required
-          placeholder="Coller ici l’offre complète…"
-        ></textarea>
-      </label>
-
-      <button class="btn primary" type="submit" [disabled]="generating">
-        {{ generating ? "Génération en cours…" : "Générer la candidature ciblée" }}
-      </button>
-    </form>
-
-    <aside class="card application-list">
-      <div class="section-heading">
-        <div>
-          <p class="eyebrow">Historique privé</p>
-          <h3>Candidatures</h3>
-        </div>
-        <span class="count">{{ applications.length }}</span>
-      </div>
-
-      <p *ngIf="loading">Chargement…</p>
-      <p class="muted" *ngIf="!loading && !applications.length">Aucune candidature enregistrée.</p>
-
-      <button
-        class="application-item"
-        type="button"
-        *ngFor="let application of applications; trackBy: trackByApplicationId"
-        [class.active]="application.id === selectedId"
-        (click)="select(application)"
-      >
-        <strong>{{ application.role }}</strong>
-        <span>{{ application.company }}</span>
-        <small>{{ application.status }} · {{ application.engine }}</small>
-      </button>
-    </aside>
-  </div>
-
-  <article class="card result" *ngIf="selected as application">
-    <div class="section-heading result-heading">
-      <div>
-        <p class="eyebrow">Candidature sélectionnée</p>
-        <h3>{{ application.role }} — {{ application.company }}</h3>
-        <p class="muted">
-          Génération {{ application.engine === "llm" ? "par modèle configuré" : "locale TypeScript" }}
-          <span *ngIf="application.model">· {{ application.model }}</span>
-        </p>
-      </div>
+  <article class="import-card">
+    <header><h3>{{ t("chatTitle") }}</h3><p>{{ t("chatDescription") }}</p></header>
+    <div class="chat-log" *ngIf="session.messages.length; else emptyChat">
+      <article class="chat-message" *ngFor="let message of session.messages; let i = index; trackBy: trackByMessage" [class.user-message]="message.role === 'user'">
+        <strong>{{ message.role === "user" ? "Guillaume" : t("title") }}</strong>
+        <p>{{ message.content }}</p>
+      </article>
+    </div>
+    <ng-template #emptyChat><p class="hint">{{ t("noMessages") }}</p></ng-template>
+    <form class="chat-form" (ngSubmit)="sendChat()">
+      <label>{{ t("chatTitle") }}<textarea name="chatInput" rows="4" maxlength="10000" [(ngModel)]="chatInput" [placeholder]="t('chatPlaceholder')"></textarea></label>
       <div class="actions">
-        <button class="btn" type="button" (click)="exportSelected()">Exporter en JSON</button>
-        <button class="btn danger" type="button" (click)="remove(application)">Supprimer</button>
+        <button class="btn primary" type="submit" [disabled]="chatBusy || !chatInput.trim()">{{ chatBusy ? t("sending") : t("send") }}</button>
+        <button class="btn ghost" type="button" [disabled]="chatBusy || !session.messages.length" (click)="clearChat()">{{ t("clearChat") }}</button>
       </div>
-    </div>
-
-    <div class="result-grid">
-      <section>
-        <h4>Analyse de l’offre</h4>
-        <h5>Mots-clés</h5>
-        <div class="tags">
-          <span *ngFor="let keyword of application.analysis.keywords">{{ keyword }}</span>
-        </div>
-
-        <h5>Points forts</h5>
-        <ul>
-          <li *ngFor="let strength of application.analysis.strengths">{{ strength }}</li>
-        </ul>
-
-        <h5>Écarts à ne pas inventer</h5>
-        <ul>
-          <li *ngFor="let gap of application.analysis.gaps">{{ gap }}</li>
-        </ul>
-
-        <h5>Recommandations</h5>
-        <ul>
-          <li *ngFor="let recommendation of application.analysis.recommendations">{{ recommendation }}</li>
-        </ul>
-      </section>
-
-      <section>
-        <h4>CV ciblé</h4>
-        <h5>{{ application.targetedCv.title }}</h5>
-        <p>{{ application.targetedCv.summary }}</p>
-
-        <h5>Compétences retenues</h5>
-        <div class="tags">
-          <span *ngFor="let skill of application.targetedCv.skills">{{ skill }}</span>
-        </div>
-
-        <div class="experience" *ngFor="let experience of application.targetedCv.experiences">
-          <strong>{{ experience.role }} — {{ experience.company }}</strong>
-          <small>{{ experience.startDate }} <span *ngIf="experience.endDate">– {{ experience.endDate }}</span></small>
-          <ul>
-            <li *ngFor="let bullet of experience.bullets">{{ bullet }}</li>
-          </ul>
-        </div>
-      </section>
-    </div>
-
-    <section class="letter">
-      <h4>Lettre proposée</h4>
-      <textarea readonly rows="12" [value]="application.coverLetter"></textarea>
-    </section>
-
-    <div class="review-fields">
-      <label>
-        État
-        <select [(ngModel)]="application.status">
-          <option *ngFor="let item of statuses" [value]="item">{{ item }}</option>
-        </select>
-      </label>
-
-      <label class="notes-field">
-        Notes privées
-        <textarea [(ngModel)]="application.notes" rows="4"></textarea>
-      </label>
-
-      <button class="btn primary" type="button" [disabled]="saving" (click)="updateSelected()">
-        {{ saving ? "Enregistrement…" : "Enregistrer le suivi" }}
-      </button>
-    </div>
+    </form>
   </article>
 
-  <a class="back-link" routerLink="/admin">Retour à l’administration</a>
+  <article class="import-card">
+    <header><h3>{{ t("applicationTitle") }}</h3><p>{{ t("applicationDescription") }}</p></header>
+    <form class="generation-form" (ngSubmit)="generate()">
+      <div class="field-grid">
+        <label>{{ t("company") }}<input name="company" [(ngModel)]="form.company" maxlength="180" required /></label>
+        <label>{{ t("role") }}<input name="role" [(ngModel)]="form.role" maxlength="180" required /></label>
+        <label>{{ t("offerUrl") }}<input name="offerUrl" [(ngModel)]="form.offerUrl" type="url" placeholder="https://…" /></label>
+        <label>{{ t("language") }}<select name="language" [(ngModel)]="form.language"><option value="fr">{{ t("languageFr") }}</option><option value="en">{{ t("languageEn") }}</option></select></label>
+      </div>
+      <label>{{ t("offerText") }}<textarea name="offerText" [(ngModel)]="form.offerText" rows="13" minlength="50" maxlength="30000" required [placeholder]="t('offerPlaceholder')"></textarea></label>
+      <div class="actions"><button class="btn primary" type="submit" [disabled]="!canGenerate">{{ generating ? t("generating") : t("generate") }}</button></div>
+    </form>
+  </article>
+
+  <article class="import-card">
+    <header><h3>{{ t("publicTitle") }}</h3><p>{{ t("publicDescription") }}</p></header>
+    <label>{{ t("publicInstruction") }}<textarea name="publicInstruction" rows="5" maxlength="10000" [(ngModel)]="publicInstruction" [placeholder]="t('publicPlaceholder')"></textarea></label>
+    <div class="actions">
+      <button class="btn primary" type="button" [disabled]="publicBusy || (!publicInstruction.trim() && !session.messages.length)" (click)="proposePublicProfile()">{{ publicBusy ? t("proposingPublic") : t("proposePublic") }}</button>
+      <a class="btn" routerLink="/public/cv">{{ t("viewPublic") }}</a>
+    </div>
+    <section class="proposal" *ngIf="session.pendingPublicProfile">
+      <h4>{{ t("proposalTitle") }}</h4><p>{{ session.pendingPublicProfileSummary }}</p>
+      <button class="btn primary" type="button" [disabled]="publicBusy" (click)="applyPublicProfile()">{{ publicBusy ? t("applyingPublic") : t("applyPublic") }}</button>
+    </section>
+  </article>
+
+  <div class="workspace">
+    <aside class="import-card application-list">
+      <header><h3>{{ t("historyTitle") }}</h3><p>{{ applications.length }}</p></header>
+      <p class="hint" *ngIf="loading">{{ i18n.t("common.loading") }}</p>
+      <p class="hint" *ngIf="!loading && !applications.length">{{ t("noApplications") }}</p>
+      <button class="application-item" type="button" *ngFor="let application of applications; trackBy: trackByApplicationId" [class.active]="application.id === selectedId" (click)="select(application)">
+        <strong>{{ application.role }}</strong><span>{{ application.company }}</span><small>{{ statusText(application.status) }} · {{ application.templateName }}</small>
+      </button>
+    </aside>
+
+    <article class="import-card result" *ngIf="selected as application">
+      <header class="result-header">
+        <div><h3>{{ application.role }} — {{ application.company }}</h3><p>{{ t("template") }} : {{ application.templateName }} · {{ application.model }}</p></div>
+        <div class="actions">
+          <button class="btn primary" type="button" [disabled]="downloading || !application.cvDownloadReady" (click)="download(application, 'cv')">{{ t("downloadCv") }}</button>
+          <button class="btn" type="button" [disabled]="downloading || !application.letterDownloadReady" (click)="download(application, 'letter')">{{ t("downloadLetter") }}</button>
+          <button class="btn ghost" type="button" (click)="remove(application)">{{ t("delete") }}</button>
+        </div>
+      </header>
+
+      <div class="result-grid">
+        <section class="result-section">
+          <h4>{{ t("analysis") }}</h4><h5>{{ t("strengths") }}</h5><ul><li *ngFor="let item of application.analysis.strengths">{{ item }}</li></ul>
+          <h5>{{ t("gaps") }}</h5><ul><li *ngFor="let item of application.analysis.gaps">{{ item }}</li></ul>
+          <h5>{{ t("recommendations") }}</h5><ul><li *ngFor="let item of application.analysis.recommendations">{{ item }}</li></ul>
+        </section>
+        <section class="result-section">
+          <h4>{{ t("targetedCv") }}</h4><h5>{{ application.targetedCv.title }}</h5><p>{{ application.targetedCv.summary }}</p>
+          <h5>{{ t("skills") }}</h5><div class="chips"><span class="chip" *ngFor="let skill of application.targetedCv.skills">{{ skill }}</span></div>
+          <div class="experience" *ngFor="let experience of application.targetedCv.experiences"><strong>{{ experience.role }} — {{ experience.company }}</strong><small>{{ experience.startDate }} <span *ngIf="experience.endDate">– {{ experience.endDate }}</span></small></div>
+        </section>
+      </div>
+
+      <section class="result-section"><h4>{{ t("letterPreview") }}</h4><textarea readonly rows="12" [value]="application.coverLetter"></textarea></section>
+      <section class="review-fields">
+        <label>{{ t("statusLabel") }}<select [(ngModel)]="application.status"><option *ngFor="let item of statuses" [value]="item">{{ statusText(item) }}</option></select></label>
+        <label class="notes-field">{{ t("notes") }}<textarea [(ngModel)]="application.notes" rows="4"></textarea></label>
+        <button class="btn primary" type="button" [disabled]="saving" (click)="updateSelected()">{{ saving ? t("saving") : t("save") }}</button>
+      </section>
+    </article>
+  </div>
+
+  <a class="btn back-link" routerLink="/admin">{{ t("back") }}</a>
 </section>
