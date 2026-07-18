@@ -5,7 +5,7 @@ import { AppConfigService } from "../../core/config/app-config.service";
 import { CvAgentService } from "./cv-agent.service";
 
 type PrivateCvAgentService = {
-  forceProxyInLocal(): boolean;
+  isLocalHost(host: string): boolean;
 };
 
 describe("CvAgentService", () => {
@@ -100,7 +100,7 @@ describe("CvAgentService", () => {
 
   it("uses a configured remote API outside local hosts", () => {
     config.apiUrl = " https://api.example.test ";
-    spyOn(service as unknown as PrivateCvAgentService, "forceProxyInLocal").and.returnValue(false);
+    spyOn(service as unknown as PrivateCvAgentService, "isLocalHost").and.returnValue(false);
 
     service.list().subscribe();
 
@@ -110,15 +110,20 @@ describe("CvAgentService", () => {
   });
 
   it("keeps proxy paths when no API base is configured", () => {
-    spyOn(service as unknown as PrivateCvAgentService, "forceProxyInLocal").and.returnValue(false);
+    spyOn(service as unknown as PrivateCvAgentService, "isLocalHost").and.returnValue(false);
 
     service.list().subscribe();
 
     const request = http.expectOne("/cv-agent");
+    expect(request.request.method).toBe("GET");
     request.flush([]);
   });
 
-  it("detects the Karma local hostname", () => {
-    expect((service as unknown as PrivateCvAgentService).forceProxyInLocal()).toBeTrue();
+  it("recognizes every supported local hostname", () => {
+    const privateService = service as unknown as PrivateCvAgentService;
+    expect(privateService.isLocalHost("localhost")).toBeTrue();
+    expect(privateService.isLocalHost("127.0.0.1")).toBeTrue();
+    expect(privateService.isLocalHost("front.localhost")).toBeTrue();
+    expect(privateService.isLocalHost("example.test")).toBeFalse();
   });
 });
