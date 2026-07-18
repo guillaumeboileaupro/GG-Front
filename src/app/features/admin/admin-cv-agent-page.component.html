@@ -17,7 +17,7 @@
     </div>
     <ng-template #emptyChat><p class="hint">{{ t("noMessages") }}</p></ng-template>
     <form class="chat-form" (ngSubmit)="sendChat()">
-      <label>{{ t("chatTitle") }}<textarea name="chatInput" rows="4" maxlength="10000" [(ngModel)]="chatInput" [placeholder]="t('chatPlaceholder')"></textarea></label>
+      <label>{{ t("chatTitle") }}<textarea name="chatInput" rows="4" maxlength="12000" [(ngModel)]="chatInput" [placeholder]="t('chatPlaceholder')"></textarea></label>
       <div class="actions">
         <button class="btn primary" type="submit" [disabled]="chatBusy || !chatInput.trim()">{{ chatBusy ? t("sending") : t("send") }}</button>
         <button class="btn ghost" type="button" [disabled]="chatBusy || !session.messages.length" (click)="clearChat()">{{ t("clearChat") }}</button>
@@ -27,21 +27,29 @@
 
   <article class="import-card">
     <header><h3>{{ t("applicationTitle") }}</h3><p>{{ t("applicationDescription") }}</p></header>
-    <form class="generation-form" (ngSubmit)="generate()">
+    <form class="generation-form" (ngSubmit)="analyze()">
       <div class="field-grid">
+        <label>{{ t("model") }}
+          <select name="selector" [(ngModel)]="selectedSelector">
+            <option *ngFor="let model of models" [value]="model.selector" [disabled]="!model.configured">{{ model.label }}</option>
+          </select>
+          <small class="hint" *ngIf="selectedModel">{{ selectedModel.note }} · {{ selectedModel.configured ? t("modelConfigured") : t("modelMissingKey") }}</small>
+        </label>
         <label>{{ t("company") }}<input name="company" [(ngModel)]="form.company" maxlength="180" required /></label>
         <label>{{ t("role") }}<input name="role" [(ngModel)]="form.role" maxlength="180" required /></label>
         <label>{{ t("offerUrl") }}<input name="offerUrl" [(ngModel)]="form.offerUrl" type="url" placeholder="https://…" /></label>
-        <label>{{ t("language") }}<select name="language" [(ngModel)]="form.language"><option value="fr">{{ t("languageFr") }}</option><option value="en">{{ t("languageEn") }}</option></select></label>
+        <label>{{ t("cvLanguage") }}<select name="cvLang" [(ngModel)]="form.cvLang"><option value="fr">{{ t("languageFr") }}</option><option value="en">{{ t("languageEn") }}</option></select></label>
+        <label>{{ t("includeLetter") }}<select name="includeLetter" [(ngModel)]="form.includeLetter"><option [ngValue]="true">{{ t("yes") }}</option><option [ngValue]="false">{{ t("no") }}</option></select></label>
+        <label>{{ t("letterLanguage") }}<select name="letterLang" [(ngModel)]="form.letterLang" [disabled]="!form.includeLetter"><option value="fr">{{ t("languageFr") }}</option><option value="en">{{ t("languageEn") }}</option></select></label>
       </div>
-      <label>{{ t("offerText") }}<textarea name="offerText" [(ngModel)]="form.offerText" rows="13" minlength="50" maxlength="30000" required [placeholder]="t('offerPlaceholder')"></textarea></label>
-      <div class="actions"><button class="btn primary" type="submit" [disabled]="!canGenerate">{{ generating ? t("generating") : t("generate") }}</button></div>
+      <label>{{ t("offerText") }}<textarea name="offerText" [(ngModel)]="form.offerText" rows="13" minlength="50" maxlength="200000" required [placeholder]="t('offerPlaceholder')"></textarea></label>
+      <div class="actions"><button class="btn primary" type="submit" [disabled]="!canAnalyze">{{ analyzing ? t("analyzing") : t("analyzeOffer") }}</button></div>
     </form>
   </article>
 
   <article class="import-card">
     <header><h3>{{ t("publicTitle") }}</h3><p>{{ t("publicDescription") }}</p></header>
-    <label>{{ t("publicInstruction") }}<textarea name="publicInstruction" rows="5" maxlength="10000" [(ngModel)]="publicInstruction" [placeholder]="t('publicPlaceholder')"></textarea></label>
+    <label>{{ t("publicInstruction") }}<textarea name="publicInstruction" rows="5" maxlength="12000" [(ngModel)]="publicInstruction" [placeholder]="t('publicPlaceholder')"></textarea></label>
     <div class="actions">
       <button class="btn primary" type="button" [disabled]="publicBusy || (!publicInstruction.trim() && !session.messages.length)" (click)="proposePublicProfile()">{{ publicBusy ? t("proposingPublic") : t("proposePublic") }}</button>
       <a class="btn" routerLink="/public/cv">{{ t("viewPublic") }}</a>
@@ -81,11 +89,38 @@
         <section class="result-section">
           <h4>{{ t("targetedCv") }}</h4><h5>{{ application.targetedCv.title }}</h5><p>{{ application.targetedCv.summary }}</p>
           <h5>{{ t("skills") }}</h5><div class="chips"><span class="chip" *ngFor="let skill of application.targetedCv.skills">{{ skill }}</span></div>
-          <div class="experience" *ngFor="let experience of application.targetedCv.experiences"><strong>{{ experience.role }} — {{ experience.company }}</strong><small>{{ experience.startDate }} <span *ngIf="experience.endDate">– {{ experience.endDate }}</span></small></div>
+          <div class="experience" *ngFor="let experience of application.targetedCv.experiences"><strong>{{ experience.role }} — {{ experience.company }}</strong><p *ngFor="let bullet of experience.bullets">{{ bullet }}</p></div>
         </section>
       </div>
 
-      <section class="result-section"><h4>{{ t("letterPreview") }}</h4><textarea readonly rows="12" [value]="application.coverLetter"></textarea></section>
+      <section class="result-section" *ngIf="application.questions.length">
+        <h4>{{ t("questionsTitle") }}</h4><p class="hint">{{ t("questionsDescription") }}</p>
+        <label *ngFor="let question of application.questions">
+          {{ question.question }}
+          <small class="hint">{{ question.rationale }}</small>
+          <textarea rows="4" [ngModel]="questionAnswers[questionKey(question)] || ''" (ngModelChange)="questionAnswers[questionKey(question)] = $event" [name]="questionKey(question)" [placeholder]="t('answerPlaceholder')"></textarea>
+        </label>
+        <div class="actions"><button class="btn primary" type="button" [disabled]="answering || !hasAnsweredQuestions" (click)="answerSelected()">{{ answering ? t("recalculating") : t("saveAnswers") }}</button></div>
+      </section>
+
+      <section class="result-section">
+        <h4>{{ t("generationTitle") }}</h4><p class="hint">{{ t("generationDescription") }}</p>
+        <div class="field-grid">
+          <label>{{ t("cvLanguage") }}<select [(ngModel)]="application.cvLang"><option value="fr">{{ t("languageFr") }}</option><option value="en">{{ t("languageEn") }}</option></select></label>
+          <label>{{ t("includeLetter") }}<select [(ngModel)]="application.includeLetter"><option [ngValue]="true">{{ t("yes") }}</option><option [ngValue]="false">{{ t("no") }}</option></select></label>
+          <label>{{ t("letterLanguage") }}<select [(ngModel)]="application.letterLang" [disabled]="!application.includeLetter"><option value="fr">{{ t("languageFr") }}</option><option value="en">{{ t("languageEn") }}</option></select></label>
+        </div>
+        <div class="actions"><button class="btn primary" type="button" [disabled]="generating" (click)="generateSelected()">{{ generating ? t("generating") : t("validateAndGenerate") }}</button></div>
+      </section>
+
+      <section class="result-section" *ngIf="application.coverLetter"><h4>{{ t("letterPreview") }}</h4><textarea readonly rows="12" [value]="application.coverLetter"></textarea></section>
+
+      <section class="result-section" *ngIf="application.cvDownloadReady">
+        <h4>{{ t("revisionTitle") }}</h4><p class="hint">{{ t("revisionDescription") }}</p>
+        <textarea rows="5" [(ngModel)]="reviseInstruction" [placeholder]="t('revisionPlaceholder')"></textarea>
+        <div class="actions"><button class="btn primary" type="button" [disabled]="revising || !reviseInstruction.trim()" (click)="reviseSelected()">{{ revising ? t("revising") : t("revise") }}</button></div>
+      </section>
+
       <section class="review-fields">
         <label>{{ t("statusLabel") }}<select [(ngModel)]="application.status"><option *ngFor="let item of statuses" [value]="item">{{ statusText(item) }}</option></select></label>
         <label class="notes-field">{{ t("notes") }}<textarea [(ngModel)]="application.notes" rows="4"></textarea></label>
