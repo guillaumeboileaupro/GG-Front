@@ -343,7 +343,10 @@ export class AdminCvAgentPageComponent implements OnInit {
     this.clearFeedback();
     this.cvAgent.proposePublicProfile(this.publicInstruction.trim(), this.selectedSelector || undefined).subscribe({
       next: (session) => {
-        this.session = session;
+        this.session = {
+          ...session,
+          messages: session.messages.length ? session.messages : this.session.messages
+        };
         this.publicBusy = false;
         this.status = this.t("publicProposalSuccess");
       },
