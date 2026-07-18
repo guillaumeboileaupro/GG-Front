@@ -1,35 +1,179 @@
 <section class="cv-agent-page">
   <header class="cv-agent-header">
     <div>
-      <p class="eyebrow">Espace privé</p>
+      <p class="eyebrow">Espace privé TypeScript</p>
       <h2>Agent de candidature et de CV</h2>
       <p>
-        Cet outil analyse une offre, prépare des CV ciblés et conserve les candidatures dans un espace séparé de la page publique.
+        Analyse une offre à partir du profil général, prépare une candidature ciblée et la conserve dans GG-Project.
+        Aucun CV ciblé n’est publié automatiquement sur <code>/cv</code>.
       </p>
     </div>
-    <a class="btn primary" [href]="agentUrl" target="_blank" rel="noopener noreferrer">Ouvrir l’agent CV</a>
+    <a class="btn" routerLink="/public/cv">Voir le CV public général</a>
   </header>
 
-  <div class="grid">
-    <article class="card">
-      <h3>CV public général</h3>
-      <p>
-        La page publique <code>/cv</code> reste alimentée par le profil général de GG-Project. Un CV produit pour une offre ne la remplace pas automatiquement.
-      </p>
-      <a class="btn" routerLink="/public/cv">Voir le CV public</a>
-    </article>
+  <p class="message error" *ngIf="error">{{ error }}</p>
+  <p class="message success" *ngIf="status">{{ status }}</p>
 
-    <article class="card">
-      <h3>Candidatures ciblées privées</h3>
-      <p>
-        Les offres, brouillons, lettres, aperçus PDF, données de mémoire et clés de fournisseurs restent dans le service privé de l’agent.
-      </p>
-    </article>
+  <div class="workspace">
+    <form class="card generation-form" (ngSubmit)="generate()">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Nouvelle candidature</p>
+          <h3>Analyser une offre</h3>
+        </div>
+        <span class="badge">NestJS + Angular</span>
+      </div>
+
+      <label>
+        Entreprise
+        <input name="company" [(ngModel)]="form.company" maxlength="180" required />
+      </label>
+
+      <label>
+        Poste
+        <input name="role" [(ngModel)]="form.role" maxlength="180" required />
+      </label>
+
+      <label>
+        Lien de l’offre
+        <input name="offerUrl" [(ngModel)]="form.offerUrl" type="url" placeholder="https://…" />
+      </label>
+
+      <label>
+        Langue
+        <select name="language" [(ngModel)]="form.language">
+          <option value="fr">Français</option>
+          <option value="en">Anglais</option>
+        </select>
+      </label>
+
+      <label>
+        Texte complet de l’offre
+        <textarea
+          name="offerText"
+          [(ngModel)]="form.offerText"
+          rows="13"
+          minlength="50"
+          maxlength="30000"
+          required
+          placeholder="Coller ici l’offre complète…"
+        ></textarea>
+      </label>
+
+      <button class="btn primary" type="submit" [disabled]="generating">
+        {{ generating ? "Génération en cours…" : "Générer la candidature ciblée" }}
+      </button>
+    </form>
+
+    <aside class="card application-list">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Historique privé</p>
+          <h3>Candidatures</h3>
+        </div>
+        <span class="count">{{ applications.length }}</span>
+      </div>
+
+      <p *ngIf="loading">Chargement…</p>
+      <p class="muted" *ngIf="!loading && !applications.length">Aucune candidature enregistrée.</p>
+
+      <button
+        class="application-item"
+        type="button"
+        *ngFor="let application of applications; trackBy: trackByApplicationId"
+        [class.active]="application.id === selectedId"
+        (click)="select(application)"
+      >
+        <strong>{{ application.role }}</strong>
+        <span>{{ application.company }}</span>
+        <small>{{ application.status }} · {{ application.engine }}</small>
+      </button>
+    </aside>
   </div>
 
-  <p class="notice">
-    L’accès direct à l’agent est également protégé par le reverse proxy. Si la page ne s’ouvre pas, le service optionnel doit être démarré côté serveur.
-  </p>
+  <article class="card result" *ngIf="selected as application">
+    <div class="section-heading result-heading">
+      <div>
+        <p class="eyebrow">Candidature sélectionnée</p>
+        <h3>{{ application.role }} — {{ application.company }}</h3>
+        <p class="muted">
+          Génération {{ application.engine === "llm" ? "par modèle configuré" : "locale TypeScript" }}
+          <span *ngIf="application.model">· {{ application.model }}</span>
+        </p>
+      </div>
+      <div class="actions">
+        <button class="btn" type="button" (click)="exportSelected()">Exporter en JSON</button>
+        <button class="btn danger" type="button" (click)="remove(application)">Supprimer</button>
+      </div>
+    </div>
+
+    <div class="result-grid">
+      <section>
+        <h4>Analyse de l’offre</h4>
+        <h5>Mots-clés</h5>
+        <div class="tags">
+          <span *ngFor="let keyword of application.analysis.keywords">{{ keyword }}</span>
+        </div>
+
+        <h5>Points forts</h5>
+        <ul>
+          <li *ngFor="let strength of application.analysis.strengths">{{ strength }}</li>
+        </ul>
+
+        <h5>Écarts à ne pas inventer</h5>
+        <ul>
+          <li *ngFor="let gap of application.analysis.gaps">{{ gap }}</li>
+        </ul>
+
+        <h5>Recommandations</h5>
+        <ul>
+          <li *ngFor="let recommendation of application.analysis.recommendations">{{ recommendation }}</li>
+        </ul>
+      </section>
+
+      <section>
+        <h4>CV ciblé</h4>
+        <h5>{{ application.targetedCv.title }}</h5>
+        <p>{{ application.targetedCv.summary }}</p>
+
+        <h5>Compétences retenues</h5>
+        <div class="tags">
+          <span *ngFor="let skill of application.targetedCv.skills">{{ skill }}</span>
+        </div>
+
+        <div class="experience" *ngFor="let experience of application.targetedCv.experiences">
+          <strong>{{ experience.role }} — {{ experience.company }}</strong>
+          <small>{{ experience.startDate }} <span *ngIf="experience.endDate">– {{ experience.endDate }}</span></small>
+          <ul>
+            <li *ngFor="let bullet of experience.bullets">{{ bullet }}</li>
+          </ul>
+        </div>
+      </section>
+    </div>
+
+    <section class="letter">
+      <h4>Lettre proposée</h4>
+      <textarea readonly rows="12" [value]="application.coverLetter"></textarea>
+    </section>
+
+    <div class="review-fields">
+      <label>
+        État
+        <select [(ngModel)]="application.status">
+          <option *ngFor="let item of statuses" [value]="item">{{ item }}</option>
+        </select>
+      </label>
+
+      <label class="notes-field">
+        Notes privées
+        <textarea [(ngModel)]="application.notes" rows="4"></textarea>
+      </label>
+
+      <button class="btn primary" type="button" [disabled]="saving" (click)="updateSelected()">
+        {{ saving ? "Enregistrement…" : "Enregistrer le suivi" }}
+      </button>
+    </div>
+  </article>
 
   <a class="back-link" routerLink="/admin">Retour à l’administration</a>
 </section>
