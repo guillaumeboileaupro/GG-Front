@@ -1,6 +1,5 @@
 <section class="admin">
   <h2>{{ i18n.t("admin.title") }}</h2>
-  <a class="btn" routerLink="/admin/cv-agent">Agent CV privé</a>
   <a class="btn" routerLink="/admin/cv-import">CV guided import</a>
   <a class="btn" routerLink="/admin/storage-redundancy">{{ i18n.t("admin.storageRedundancy.open") }}</a>
   <a class="btn" routerLink="/admin/make-logs">{{ i18n.t("admin.makeLogs.open") }}</a>
@@ -11,8 +10,8 @@
     <groups-admin [count]="stats.groupsCount" [loading]="loading"></groups-admin>
     <acl-admin [count]="stats.rulesCount" [loading]="loading"></acl-admin>
     <div class="admin-card">
-      <h3>Agent CV privé</h3>
-      <div class="admin-count">Analyse d’offres et création de candidatures ciblées sans publication automatique.</div>
+      <h3>{{ cvAgentText("title") }}</h3>
+      <div class="admin-count">{{ cvAgentText("adminDescription") }}</div>
       <a class="btn" routerLink="/admin/cv-agent">{{ i18n.t("admin.manage") }}</a>
     </div>
     <div class="admin-card">
