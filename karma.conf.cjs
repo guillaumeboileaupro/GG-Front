@@ -1,3 +1,5 @@
+const path = require("path");
+
 module.exports = function (config) {
   config.set({
     basePath: "",
@@ -17,6 +19,11 @@ module.exports = function (config) {
       }
     },
     reporters: ["progress", "kjhtml"],
+    coverageReporter: {
+      dir: path.join(__dirname, "coverage"),
+      subdir: ".",
+      reporters: [{ type: "html" }, { type: "json" }]
+    },
     client: {
       clearContext: false
     },
