@@ -10,6 +10,7 @@
     "format": "node -e \"console.log('Formatting is managed outside this package scripts.')\"",
     "test": "node scripts/run-angular-tests.mjs",
     "test:cov": "node scripts/run-angular-tests.mjs --watch=false --code-coverage",
+    "test:cv-agent:coverage": "npm run test:cov -- --browsers=ChromeHeadless && node scripts/check-cv-agent-coverage.mjs",
     "test:e2e": "playwright test",
     "test:e2e:install": "playwright install --with-deps"
   },
