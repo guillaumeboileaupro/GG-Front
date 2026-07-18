@@ -1,11 +1,12 @@
-import { Injectable } from "@angular/core";
 import { HttpClient } from "@angular/common/http";
+import { Injectable } from "@angular/core";
 import { Observable } from "rxjs";
-import { AppConfigService } from "../../core/config/app-config.service";
 import { environment } from "../../../environments/environment";
+import { AppConfigService } from "../../core/config/app-config.service";
 
 export type CvApplicationStatus = "draft" | "generated" | "reviewed" | "sent" | "archived";
 export type CvAgentChatRole = "user" | "assistant";
+export type CvAgentLanguage = "fr" | "en";
 
 export type CvAgentChatMessage = {
   role: CvAgentChatRole;
@@ -17,6 +18,24 @@ export type CvAgentSessionDto = {
   messages: CvAgentChatMessage[];
   pendingPublicProfileSummary: string;
   pendingPublicProfile: Record<string, unknown> | null;
+};
+
+export type CvAgentModelOption = {
+  selector: string;
+  provider: string;
+  model: string;
+  label: string;
+  key_env: string;
+  configured: boolean;
+  free: boolean;
+  recommended: boolean;
+  experimental: boolean;
+  note: string;
+};
+
+export type CvAgentModelsDto = {
+  active_selector: string;
+  options: CvAgentModelOption[];
 };
 
 export type CvAgentAnalysis = {
@@ -43,18 +62,32 @@ export type CvAgentTargetedCv = {
   experiences: CvAgentExperience[];
 };
 
+export type CvAgentQuestion = {
+  source: "deterministic" | "llm";
+  questionId?: number;
+  question: string;
+  rationale: string;
+  requirement?: string;
+};
+
 export type CvApplicationDto = {
   id: string;
+  agentRunId: string;
   company: string;
   role: string;
   offerUrl: string;
   offerText: string;
-  language: string;
+  cvLang: CvAgentLanguage;
+  letterLang: CvAgentLanguage;
+  includeLetter: boolean;
+  selector: string;
+  variant: string;
   status: CvApplicationStatus;
-  engine: "local" | "llm";
+  engine: "cv-repository";
   model: string;
   analysis: CvAgentAnalysis;
   targetedCv: CvAgentTargetedCv;
+  questions: CvAgentQuestion[];
   coverLetter: string;
   templateName: string;
   cvDownloadReady: boolean;
@@ -64,17 +97,31 @@ export type CvApplicationDto = {
   updatedAt: string;
 };
 
-export type GenerateCvApplicationRequest = {
+export type AnalyzeCvApplicationRequest = {
   company: string;
   role: string;
   offerUrl?: string;
   offerText: string;
-  language?: string;
+  selector?: string;
+  variant?: string;
+  cvLang: CvAgentLanguage;
+  includeLetter: boolean;
+  letterLang: CvAgentLanguage;
+};
+
+export type CvAgentAnswerRequest = {
+  questionId?: number;
+  question: string;
+  answer: string;
 };
 
 @Injectable({ providedIn: "root" })
 export class CvAgentService {
   constructor(private readonly http: HttpClient, private readonly config: AppConfigService) {}
+
+  models(): Observable<CvAgentModelsDto> {
+    return this.http.get<CvAgentModelsDto>(this.url("/cv-agent/models"));
+  }
 
   list(): Observable<CvApplicationDto[]> {
     return this.http.get<CvApplicationDto[]>(this.url("/cv-agent"));
@@ -84,20 +131,49 @@ export class CvAgentService {
     return this.http.get<CvAgentSessionDto>(this.url("/cv-agent/session"));
   }
 
-  chat(message: string): Observable<CvAgentSessionDto> {
-    return this.http.post<CvAgentSessionDto>(this.url("/cv-agent/chat"), { message });
+  chat(message: string, selector?: string, runId?: string): Observable<CvAgentSessionDto> {
+    return this.http.post<CvAgentSessionDto>(this.url("/cv-agent/chat"), { message, selector, runId });
   }
 
   clearSession(): Observable<CvAgentSessionDto> {
     return this.http.delete<CvAgentSessionDto>(this.url("/cv-agent/session"));
   }
 
-  generate(payload: GenerateCvApplicationRequest): Observable<CvApplicationDto> {
-    return this.http.post<CvApplicationDto>(this.url("/cv-agent/generate"), payload);
+  analyze(payload: AnalyzeCvApplicationRequest): Observable<CvApplicationDto> {
+    return this.http.post<CvApplicationDto>(this.url("/cv-agent/analyze"), payload);
   }
 
-  proposePublicProfile(instruction: string): Observable<CvAgentSessionDto> {
-    return this.http.post<CvAgentSessionDto>(this.url("/cv-agent/public-profile/propose"), { instruction });
+  answer(id: string, answers: CvAgentAnswerRequest[], selector?: string): Observable<CvApplicationDto> {
+    return this.http.post<CvApplicationDto>(this.url(`/cv-agent/${id}/answers`), { answers, selector });
+  }
+
+  generate(
+    id: string,
+    payload: {
+      selector?: string;
+      cvLang: CvAgentLanguage;
+      includeLetter: boolean;
+      letterLang: CvAgentLanguage;
+    }
+  ): Observable<CvApplicationDto> {
+    return this.http.post<CvApplicationDto>(this.url(`/cv-agent/${id}/generate`), payload);
+  }
+
+  revise(
+    id: string,
+    payload: {
+      instruction: string;
+      selector?: string;
+      cvLang: CvAgentLanguage;
+      includeLetter: boolean;
+      letterLang: CvAgentLanguage;
+    }
+  ): Observable<CvApplicationDto> {
+    return this.http.post<CvApplicationDto>(this.url(`/cv-agent/${id}/revise`), payload);
+  }
+
+  proposePublicProfile(instruction: string, selector?: string): Observable<CvAgentSessionDto> {
+    return this.http.post<CvAgentSessionDto>(this.url("/cv-agent/public-profile/propose"), { instruction, selector });
   }
 
   applyPublicProfile(): Observable<{ ok: true; profile: unknown }> {
