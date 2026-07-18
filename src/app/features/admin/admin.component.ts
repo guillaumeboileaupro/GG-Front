@@ -6,6 +6,7 @@ import { GroupsAdminComponent } from "./groups-admin.component";
 import { AclAdminComponent } from "./acl-admin.component";
 import { I18nService } from "../../core/utils/i18n.service";
 import { ApiService, AdminStatsDto } from "../../core/api/api.service";
+import { CvAgentTextKey, cvAgentText } from "./cv-agent.i18n";
 
 @Component({
   selector: "app-admin",
@@ -33,5 +34,9 @@ export class AdminComponent implements OnInit {
         this.loading = false;
       }
     });
+  }
+
+  cvAgentText(key: CvAgentTextKey): string {
+    return cvAgentText(this.i18n.getLocale(), key);
   }
 }
