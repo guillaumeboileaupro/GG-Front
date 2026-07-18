@@ -5,6 +5,19 @@ import { AppConfigService } from "../../core/config/app-config.service";
 import { environment } from "../../../environments/environment";
 
 export type CvApplicationStatus = "draft" | "generated" | "reviewed" | "sent" | "archived";
+export type CvAgentChatRole = "user" | "assistant";
+
+export type CvAgentChatMessage = {
+  role: CvAgentChatRole;
+  content: string;
+  createdAt: string;
+};
+
+export type CvAgentSessionDto = {
+  messages: CvAgentChatMessage[];
+  pendingPublicProfileSummary: string;
+  pendingPublicProfile: Record<string, unknown> | null;
+};
 
 export type CvAgentAnalysis = {
   keywords: string[];
@@ -43,6 +56,9 @@ export type CvApplicationDto = {
   analysis: CvAgentAnalysis;
   targetedCv: CvAgentTargetedCv;
   coverLetter: string;
+  templateName: string;
+  cvDownloadReady: boolean;
+  letterDownloadReady: boolean;
   notes: string;
   createdAt: string;
   updatedAt: string;
@@ -64,8 +80,36 @@ export class CvAgentService {
     return this.http.get<CvApplicationDto[]>(this.url("/cv-agent"));
   }
 
+  session(): Observable<CvAgentSessionDto> {
+    return this.http.get<CvAgentSessionDto>(this.url("/cv-agent/session"));
+  }
+
+  chat(message: string): Observable<CvAgentSessionDto> {
+    return this.http.post<CvAgentSessionDto>(this.url("/cv-agent/chat"), { message });
+  }
+
+  clearSession(): Observable<CvAgentSessionDto> {
+    return this.http.delete<CvAgentSessionDto>(this.url("/cv-agent/session"));
+  }
+
   generate(payload: GenerateCvApplicationRequest): Observable<CvApplicationDto> {
     return this.http.post<CvApplicationDto>(this.url("/cv-agent/generate"), payload);
+  }
+
+  proposePublicProfile(instruction: string): Observable<CvAgentSessionDto> {
+    return this.http.post<CvAgentSessionDto>(this.url("/cv-agent/public-profile/propose"), { instruction });
+  }
+
+  applyPublicProfile(): Observable<{ ok: true; profile: unknown }> {
+    return this.http.post<{ ok: true; profile: unknown }>(this.url("/cv-agent/public-profile/apply"), {});
+  }
+
+  downloadCv(id: string): Observable<Blob> {
+    return this.http.get(this.url(`/cv-agent/${id}/download/cv`), { responseType: "blob" });
+  }
+
+  downloadLetter(id: string): Observable<Blob> {
+    return this.http.get(this.url(`/cv-agent/${id}/download/letter`), { responseType: "blob" });
   }
 
   update(id: string, payload: { status?: CvApplicationStatus; notes?: string }): Observable<CvApplicationDto> {
