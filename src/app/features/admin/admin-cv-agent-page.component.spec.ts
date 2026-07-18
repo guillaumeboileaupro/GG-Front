@@ -1,7 +1,13 @@
 import { of, Subject, throwError } from "rxjs";
 import { I18nService } from "../../core/utils/i18n.service";
 import { AdminCvAgentPageComponent } from "./admin-cv-agent-page.component";
-import { CvAgentService, CvAgentSessionDto, CvApplicationDto, CvApplicationStatus } from "./cv-agent.service";
+import {
+  CvAgentModelOption,
+  CvAgentService,
+  CvAgentSessionDto,
+  CvApplicationDto,
+  CvApplicationStatus
+} from "./cv-agent.service";
 
 const emptySession: CvAgentSessionDto = {
   messages: [],
@@ -9,23 +15,59 @@ const emptySession: CvAgentSessionDto = {
   pendingPublicProfile: null
 };
 
+const configuredModel: CvAgentModelOption = {
+  selector: "gemini:gemini-3.5-flash",
+  provider: "gemini",
+  model: "gemini-3.5-flash",
+  label: "Gemini 3.5 Flash",
+  key_env: "GEMINI_API_KEY",
+  configured: true,
+  free: true,
+  recommended: true,
+  experimental: false,
+  note: "Recommandé"
+};
+
 function application(id = "app-1", overrides: Partial<CvApplicationDto> = {}): CvApplicationDto {
   return {
     id,
-    company: "Example",
-    role: "Engineer",
+    agentRunId: "run-1",
+    company: "Éxample SAS",
+    role: "Ingénieur logiciel",
     offerUrl: "",
     offerText: "Offre complète",
-    language: "fr",
-    status: "generated",
-    engine: "llm",
-    model: "model",
-    analysis: { keywords: [], requiredSkills: [], strengths: [], gaps: [], recommendations: [] },
-    targetedCv: { title: "Engineer", summary: "Résumé", skills: [], experiences: [] },
-    coverLetter: "Lettre",
+    cvLang: "fr",
+    letterLang: "fr",
+    includeLetter: true,
+    selector: configuredModel.selector,
+    variant: "auto",
+    status: "draft",
+    engine: "cv-repository",
+    model: configuredModel.selector,
+    analysis: {
+      keywords: ["python"],
+      requiredSkills: ["radar"],
+      strengths: ["Python"],
+      gaps: ["Radar métier"],
+      recommendations: ["Candidater"]
+    },
+    targetedCv: {
+      title: "Ingénieur logiciel",
+      summary: "Résumé",
+      skills: ["Python"],
+      experiences: []
+    },
+    questions: [
+      {
+        source: "llm",
+        question: "As-tu travaillé sur du radar ?",
+        rationale: "Cette réponse change le match."
+      }
+    ],
+    coverLetter: "",
     templateName: "AltaCV",
-    cvDownloadReady: true,
-    letterDownloadReady: true,
+    cvDownloadReady: false,
+    letterDownloadReady: false,
     notes: "",
     createdAt: "2026-01-01",
     updatedAt: "2026-01-02",
@@ -33,30 +75,58 @@ function application(id = "app-1", overrides: Partial<CvApplicationDto> = {}): C
   };
 }
 
+type PrivateComponent = {
+  upsert(value: CvApplicationDto): void;
+  clearFeedback(): void;
+  emptySession(): CvAgentSessionDto;
+  emptyForm(): unknown;
+  downloadBlob(blob: Blob, filename: string): void;
+  slug(value: string): string;
+  errorMessage(error: unknown, fallback: "loadError"): string;
+};
+
 function setup() {
   const agent = jasmine.createSpyObj<CvAgentService>("CvAgentService", [
-    "list", "session", "chat", "clearSession", "generate", "proposePublicProfile",
-    "applyPublicProfile", "downloadCv", "downloadLetter", "update", "remove"
+    "models",
+    "list",
+    "session",
+    "chat",
+    "clearSession",
+    "analyze",
+    "answer",
+    "generate",
+    "revise",
+    "proposePublicProfile",
+    "applyPublicProfile",
+    "downloadCv",
+    "downloadLetter",
+    "update",
+    "remove"
   ]);
   const i18n = jasmine.createSpyObj<I18nService>("I18nService", ["getLocale", "t"]);
   i18n.getLocale.and.returnValue("fr");
   i18n.t.and.callFake((key: string) => key);
+  agent.models.and.returnValue(of({ active_selector: configuredModel.selector, options: [configuredModel] }));
   agent.list.and.returnValue(of([]));
   agent.session.and.returnValue(of(emptySession));
   agent.chat.and.returnValue(of(emptySession));
   agent.clearSession.and.returnValue(of(emptySession));
-  agent.generate.and.returnValue(of(application()));
+  agent.analyze.and.returnValue(of(application()));
+  agent.answer.and.returnValue(of(application()));
+  agent.generate.and.returnValue(of(application("app-1", { status: "generated", cvDownloadReady: true })));
+  agent.revise.and.returnValue(of(application("app-1", { status: "generated", cvDownloadReady: true })));
   agent.proposePublicProfile.and.returnValue(of(emptySession));
   agent.applyPublicProfile.and.returnValue(of({ ok: true, profile: {} }));
   agent.downloadCv.and.returnValue(of(new Blob(["cv"])));
   agent.downloadLetter.and.returnValue(of(new Blob(["letter"])));
   agent.update.and.returnValue(of(application()));
   agent.remove.and.returnValue(of({ ok: true }));
-  return { agent, component: new AdminCvAgentPageComponent(agent, i18n) };
+  const component = new AdminCvAgentPageComponent(agent, i18n);
+  return { agent, i18n, component };
 }
 
-describe("AdminCvAgentPageComponent loading and generation", () => {
-  it("loads applications and the private session", () => {
+describe("AdminCvAgentPageComponent", () => {
+  it("loads models, applications and chat on initialization", () => {
     const { agent, component } = setup();
     const first = application();
     const session = { ...emptySession, messages: [{ role: "user" as const, content: "Bonjour", createdAt: "2026" }] };
@@ -65,26 +135,47 @@ describe("AdminCvAgentPageComponent loading and generation", () => {
 
     component.ngOnInit();
 
+    expect(component.models).toEqual([configuredModel]);
+    expect(component.selectedSelector).toBe(configuredModel.selector);
     expect(component.applications).toEqual([first]);
-    expect(component.selectedId).toBe(first.id);
-    expect(component.loading).toBeFalse();
+    expect(component.selected?.id).toBe(first.id);
     expect(component.session).toEqual(session);
+    expect(component.loading).toBeFalse();
   });
 
-  it("keeps an existing selection and accepts an empty list", () => {
+  it("selects the configured active, recommended, first configured, active fallback, then first model", () => {
     const { agent, component } = setup();
-    component.selectedId = "existing";
-    agent.list.and.returnValue(of([application()]));
-    component.load();
-    expect(component.selectedId).toBe("existing");
+    const missing = { ...configuredModel, selector: "missing", configured: false, recommended: false };
+    const configured = { ...configuredModel, selector: "configured", recommended: false };
+    agent.models.and.returnValues(
+      of({ active_selector: "configured", options: [missing, configured] }),
+      of({ active_selector: "missing", options: [missing, configuredModel] }),
+      of({ active_selector: "missing", options: [missing, configured] }),
+      of({ active_selector: "missing", options: [missing] }),
+      of({ active_selector: "other", options: [missing] }),
+      of({ active_selector: "", options: [] })
+    );
 
-    agent.list.and.returnValue(of([]));
-    component.load();
-    expect(component.applications).toEqual([]);
+    component.loadModels();
+    expect(component.selectedSelector).toBe("configured");
+    component.loadModels();
+    expect(component.selectedSelector).toBe(configuredModel.selector);
+    component.loadModels();
+    expect(component.selectedSelector).toBe("configured");
+    component.loadModels();
+    expect(component.selectedSelector).toBe("missing");
+    component.loadModels();
+    expect(component.selectedSelector).toBe("missing");
+    component.loadModels();
+    expect(component.selectedSelector).toBe("");
   });
 
-  it("reports list and session loading errors", () => {
+  it("reports model, list and session loading errors", () => {
     const { agent, component } = setup();
+    agent.models.and.returnValue(throwError(() => new Error("models failed")));
+    component.loadModels();
+    expect(component.error).toBe("models failed");
+
     agent.list.and.returnValue(throwError(() => new Error("list failed")));
     component.load();
     expect(component.error).toBe("list failed");
@@ -95,39 +186,49 @@ describe("AdminCvAgentPageComponent loading and generation", () => {
     expect(component.error).toBe("Impossible de charger l’agent CV.");
   });
 
-  it("computes selection and every generation validity branch", () => {
+  it("computes model and analysis validity", () => {
     const { component } = setup();
-    component.applications = [application()];
-    component.selectedId = "app-1";
-    expect(component.selected?.id).toBe("app-1");
-    component.selectedId = "missing";
-    expect(component.selected).toBeUndefined();
+    component.models = [configuredModel];
+    component.selectedSelector = configuredModel.selector;
+    component.form.company = "Example";
+    component.form.role = "Engineer";
+    component.form.offerText = "x".repeat(50);
+    expect(component.selectedModel).toEqual(configuredModel);
+    expect(component.canAnalyze).toBeTrue();
 
-    component.form = { company: "", role: "Engineer", offerUrl: "", offerText: "x".repeat(50), language: "fr" };
-    expect(component.canGenerate).toBeFalse();
+    component.form.company = "";
+    expect(component.canAnalyze).toBeFalse();
     component.form.company = "Example";
     component.form.role = "";
-    expect(component.canGenerate).toBeFalse();
+    expect(component.canAnalyze).toBeFalse();
     component.form.role = "Engineer";
-    component.form.offerText = "short";
-    expect(component.canGenerate).toBeFalse();
+    component.form.offerText = "court";
+    expect(component.canAnalyze).toBeFalse();
     component.form.offerText = "x".repeat(50);
-    component.generating = true;
-    expect(component.canGenerate).toBeFalse();
-    component.generating = false;
-    expect(component.canGenerate).toBeTrue();
+    component.analyzing = true;
+    expect(component.canAnalyze).toBeFalse();
+    component.analyzing = false;
+    component.models = [{ ...configuredModel, configured: false }];
+    expect(component.canAnalyze).toBeFalse();
+    component.selectedSelector = "unknown";
+    expect(component.selectedModel).toBeUndefined();
   });
 
-  it("translates parameters and all statuses", () => {
+  it("translates all status labels and question keys", () => {
     const { component } = setup();
-    expect(component.t("deleteConfirm", { role: "Engineer", company: "Example" })).toContain("Engineer");
     const statuses: CvApplicationStatus[] = ["draft", "generated", "reviewed", "sent", "archived"];
     expect(statuses.map((status) => component.statusText(status))).toEqual([
-      "Brouillon", "Générée", "Relue", "Envoyée", "Archivée"
+      "Analyse en cours",
+      "Générée",
+      "Relue",
+      "Envoyée",
+      "Archivée"
     ]);
+    expect(component.questionKey({ source: "llm", question: "Question" })).toBe("llm:Question");
+    expect(component.questionKey({ source: "deterministic", questionId: 3, question: "Question" })).toBe("deterministic:3");
   });
 
-  it("guards chat submission and stores a successful response", () => {
+  it("guards chat and sends it with model and active run", () => {
     const { agent, component } = setup();
     component.sendChat();
     expect(agent.chat).not.toHaveBeenCalled();
@@ -137,23 +238,18 @@ describe("AdminCvAgentPageComponent loading and generation", () => {
     component.sendChat();
     expect(agent.chat).not.toHaveBeenCalled();
 
-    const session = { ...emptySession, messages: [{ role: "assistant" as const, content: "Réponse", createdAt: "2026" }] };
-    agent.chat.and.returnValue(of(session));
     component.chatBusy = false;
+    component.selectedSelector = configuredModel.selector;
+    component.applications = [application()];
+    component.selectedId = "app-1";
     component.chatInput = "  Bonjour  ";
-    component.error = "old";
-    component.status = "old";
     component.sendChat();
-
-    expect(agent.chat).toHaveBeenCalledWith("Bonjour");
-    expect(component.session).toEqual(session);
+    expect(agent.chat).toHaveBeenCalledWith("Bonjour", configuredModel.selector, "run-1");
     expect(component.chatInput).toBe("");
     expect(component.chatBusy).toBeFalse();
-    expect(component.error).toBe("");
-    expect(component.status).toBe("");
   });
 
-  it("keeps the chat busy until an asynchronous reply arrives and handles errors", () => {
+  it("keeps chat busy for async responses and handles chat errors", () => {
     const { agent, component } = setup();
     const response = new Subject<CvAgentSessionDto>();
     agent.chat.and.returnValue(response);
@@ -171,7 +267,7 @@ describe("AdminCvAgentPageComponent loading and generation", () => {
     expect(component.chatBusy).toBeFalse();
   });
 
-  it("cancels, clears, and reports failures while clearing chat", () => {
+  it("cancels, clears and reports clear-chat failures", () => {
     const { agent, component } = setup();
     const confirm = spyOn(window, "confirm");
     confirm.and.returnValue(false);
@@ -179,9 +275,7 @@ describe("AdminCvAgentPageComponent loading and generation", () => {
     expect(agent.clearSession).not.toHaveBeenCalled();
 
     confirm.and.returnValue(true);
-    component.session = { ...emptySession, messages: [{ role: "user", content: "x", createdAt: "2026" }] };
     component.clearChat();
-    expect(component.session).toEqual(emptySession);
     expect(component.status).toBe("Conversation effacée.");
 
     agent.clearSession.and.returnValue(throwError(() => new Error("clear failed")));
@@ -190,59 +284,345 @@ describe("AdminCvAgentPageComponent loading and generation", () => {
     expect(component.chatBusy).toBeFalse();
   });
 
-  it("guards incomplete generation and creates a trimmed application", () => {
+  it("guards analysis, sends trimmed inputs and selects the result", () => {
     const { agent, component } = setup();
-    component.generate();
-    expect(agent.generate).not.toHaveBeenCalled();
+    component.analyze();
+    expect(agent.analyze).not.toHaveBeenCalled();
 
-    const generated = application("app-1");
-    component.applications = [application("app-1", { company: "Old" }), application("app-2")];
+    component.models = [configuredModel];
+    component.selectedSelector = configuredModel.selector;
     component.form = {
       company: " Example ",
       role: " Engineer ",
-      offerUrl: " ",
+      offerUrl: " https://example.test/job ",
       offerText: ` ${"x".repeat(50)} `,
-      language: "en"
+      cvLang: "en",
+      letterLang: "fr",
+      includeLetter: false,
+      variant: "auto"
     };
-    agent.generate.and.returnValue(of(generated));
-    component.generate();
+    component.analyze();
 
-    expect(agent.generate).toHaveBeenCalledWith({
+    expect(agent.analyze).toHaveBeenCalledWith({
       company: "Example",
       role: "Engineer",
-      offerUrl: undefined,
+      offerUrl: "https://example.test/job",
       offerText: "x".repeat(50),
-      language: "en"
+      selector: configuredModel.selector,
+      variant: "auto",
+      cvLang: "en",
+      includeLetter: false,
+      letterLang: "fr"
     });
-    expect(component.applications.map((item) => item.id)).toEqual(["app-1", "app-2"]);
     expect(component.selectedId).toBe("app-1");
-    expect(component.form).toEqual({ company: "", role: "", offerUrl: "", offerText: "", language: "fr" });
-    expect(component.status).toBe("Le CV AltaCV et la lettre ont été générés.");
+    expect(component.form.company).toBe("");
+    expect(component.status).toContain("analysée");
   });
 
-  it("passes a URL, handles generation errors, and selects a result", () => {
+  it("omits an empty offer URL and handles analysis errors", () => {
     const { agent, component } = setup();
-    const validForm = {
-      company: "Example",
-      role: "Engineer",
-      offerUrl: " https://example.test/job ",
-      offerText: "x".repeat(50),
-      language: "fr"
-    };
-    component.form = { ...validForm };
-    component.generate();
-    expect(agent.generate).toHaveBeenCalledWith(jasmine.objectContaining({ offerUrl: "https://example.test/job" }));
+    component.models = [configuredModel];
+    component.selectedSelector = configuredModel.selector;
+    component.form.company = "Example";
+    component.form.role = "Engineer";
+    component.form.offerText = "x".repeat(50);
+    component.analyze();
+    expect(agent.analyze).toHaveBeenCalledWith(jasmine.objectContaining({ offerUrl: undefined }));
 
+    agent.analyze.and.returnValue(throwError(() => new Error("analysis failed")));
+    component.form.company = "Example";
+    component.form.role = "Engineer";
+    component.form.offerText = "x".repeat(50);
+    component.analyze();
+    expect(component.error).toBe("analysis failed");
+    expect(component.analyzing).toBeFalse();
+  });
+
+  it("guards answers, sends only non-empty replies and recalculates", () => {
+    const { agent, component } = setup();
+    component.answerSelected();
+    expect(agent.answer).not.toHaveBeenCalled();
+
+    const app = application("app-1", {
+      questions: [
+        { source: "deterministic", questionId: 2, question: "Q1", rationale: "R1" },
+        { source: "llm", question: "Q2", rationale: "R2" }
+      ]
+    });
+    component.applications = [app];
+    component.select(app);
+    component.answerSelected();
+    expect(agent.answer).not.toHaveBeenCalled();
+    expect(component.hasAnsweredQuestions).toBeFalse();
+
+    component.questionAnswers["deterministic:2"] = "  Réponse 1 ";
+    component.questionAnswers["llm:Q2"] = " ";
+    expect(component.hasAnsweredQuestions).toBeTrue();
+    component.answerSelected();
+    expect(agent.answer).toHaveBeenCalledWith("app-1", [{ questionId: 2, question: "Q1", answer: "Réponse 1" }], configuredModel.selector);
+    expect(component.status).toContain("mémorisées");
+  });
+
+  it("handles answer failures and busy guards", () => {
+    const { agent, component } = setup();
+    const app = application();
+    component.applications = [app];
+    component.select(app);
+    component.questionAnswers["llm:As-tu travaillé sur du radar ?"] = "Oui";
+    component.answering = true;
+    component.answerSelected();
+    expect(agent.answer).not.toHaveBeenCalled();
+
+    component.answering = false;
+    agent.answer.and.returnValue(throwError(() => new Error("answer failed")));
+    component.answerSelected();
+    expect(component.error).toBe("answer failed");
+    expect(component.answering).toBeFalse();
+  });
+
+  it("requires confirmation before generation and handles success", () => {
+    const { agent, component } = setup();
+    const confirm = spyOn(window, "confirm");
+    component.generateSelected();
+    expect(agent.generate).not.toHaveBeenCalled();
+
+    const app = application();
+    component.applications = [app];
+    component.select(app);
+    confirm.and.returnValue(false);
+    component.generateSelected();
+    expect(agent.generate).not.toHaveBeenCalled();
+
+    confirm.and.returnValue(true);
+    component.generateSelected();
+    expect(agent.generate).toHaveBeenCalledWith("app-1", {
+      selector: configuredModel.selector,
+      cvLang: "fr",
+      includeLetter: true,
+      letterLang: "fr"
+    });
+    expect(component.status).toContain("compilé");
+    expect(component.generating).toBeFalse();
+  });
+
+  it("guards busy generation and handles errors", () => {
+    const { agent, component } = setup();
+    const app = application();
+    component.applications = [app];
+    component.select(app);
+    component.generating = true;
+    component.generateSelected();
+    expect(agent.generate).not.toHaveBeenCalled();
+
+    component.generating = false;
+    spyOn(window, "confirm").and.returnValue(true);
     agent.generate.and.returnValue(throwError(() => new Error("generation failed")));
-    component.form = { ...validForm };
-    component.generate();
+    component.generateSelected();
     expect(component.error).toBe("generation failed");
     expect(component.generating).toBeFalse();
+  });
 
+  it("guards revisions, sends settings and clears the instruction", () => {
+    const { agent, component } = setup();
+    component.reviseSelected();
+    expect(agent.revise).not.toHaveBeenCalled();
+
+    const app = application();
+    component.applications = [app];
+    component.select(app);
+    component.reviseInstruction = "  Insiste sur le signal  ";
+    component.reviseSelected();
+    expect(agent.revise).toHaveBeenCalledWith("app-1", {
+      instruction: "Insiste sur le signal",
+      selector: configuredModel.selector,
+      cvLang: "fr",
+      includeLetter: true,
+      letterLang: "fr"
+    });
+    expect(component.reviseInstruction).toBe("");
+    expect(component.status).toContain("recompilée");
+  });
+
+  it("handles revision failures and busy guards", () => {
+    const { agent, component } = setup();
+    const app = application();
+    component.applications = [app];
+    component.select(app);
+    component.reviseInstruction = "Instruction";
+    component.revising = true;
+    component.reviseSelected();
+    expect(agent.revise).not.toHaveBeenCalled();
+
+    component.revising = false;
+    agent.revise.and.returnValue(throwError(() => new Error("revision failed")));
+    component.reviseSelected();
+    expect(component.error).toBe("revision failed");
+    expect(component.revising).toBeFalse();
+  });
+
+  it("selects applications and saves tracking metadata", () => {
+    const { agent, component } = setup();
+    const first = application();
     component.error = "old";
     component.status = "old";
-    component.select(application("app-2"));
-    expect(component.selectedId).toBe("app-2");
+    component.select(first);
+    expect(component.selectedSelector).toBe(configuredModel.selector);
+    expect(component.error).toBe("");
+    expect(component.questionAnswers).toEqual({});
+
+    component.applications = [first];
+    component.updateSelected();
+    expect(agent.update).toHaveBeenCalledWith("app-1", { status: "draft", notes: "" });
+    expect(component.status).toBe("Candidature mise à jour.");
+  });
+
+  it("guards and reports tracking errors", () => {
+    const { agent, component } = setup();
+    component.updateSelected();
+    expect(agent.update).not.toHaveBeenCalled();
+    const app = application();
+    component.applications = [app];
+    component.select(app);
+    component.saving = true;
+    component.updateSelected();
+    expect(agent.update).not.toHaveBeenCalled();
+
+    component.saving = false;
+    agent.update.and.returnValue(throwError(() => new Error("save failed")));
+    component.updateSelected();
+    expect(component.error).toBe("save failed");
+    expect(component.saving).toBeFalse();
+  });
+
+  it("downloads both document kinds and handles errors", () => {
+    const { agent, component } = setup();
+    const app = application();
+    const privateComponent = component as unknown as PrivateComponent;
+    const downloadBlob = spyOn(privateComponent, "downloadBlob");
+
+    component.downloading = "cv";
+    component.download(app, "cv");
+    expect(agent.downloadCv).not.toHaveBeenCalled();
+
+    component.downloading = "";
+    component.download(app, "cv");
+    expect(downloadBlob).toHaveBeenCalledWith(jasmine.any(Blob), "example-sas-ingenieur-logiciel-CV.pdf");
+    component.download(app, "letter");
+    expect(downloadBlob).toHaveBeenCalledWith(jasmine.any(Blob), "example-sas-ingenieur-logiciel-lettre.pdf");
+
+    agent.downloadCv.and.returnValue(throwError(() => new Error("download failed")));
+    component.download(app, "cv");
+    expect(component.error).toBe("download failed");
+    expect(component.downloading).toBe("");
+  });
+
+  it("creates and revokes a browser download URL", () => {
+    const { component } = setup();
+    const anchor = document.createElement("a");
+    const click = spyOn(anchor, "click");
+    spyOn(document, "createElement").and.returnValue(anchor);
+    spyOn(URL, "createObjectURL").and.returnValue("blob:test");
+    const revoke = spyOn(URL, "revokeObjectURL");
+
+    (component as unknown as PrivateComponent).downloadBlob(new Blob(["pdf"]), "file.pdf");
+    expect(anchor.download).toBe("file.pdf");
+    expect(click).toHaveBeenCalled();
+    expect(revoke).toHaveBeenCalledWith("blob:test");
+  });
+
+  it("prepares, cancels and applies public profile updates", () => {
+    const { agent, component } = setup();
+    component.proposePublicProfile();
+    expect(agent.proposePublicProfile).not.toHaveBeenCalled();
+
+    const proposal = { ...emptySession, pendingPublicProfile: { identity: {} }, pendingPublicProfileSummary: "Résumé" };
+    agent.proposePublicProfile.and.returnValue(of(proposal));
+    component.publicInstruction = "  Actualise  ";
+    component.selectedSelector = configuredModel.selector;
+    component.proposePublicProfile();
+    expect(agent.proposePublicProfile).toHaveBeenCalledWith("Actualise", configuredModel.selector);
+    expect(component.session).toEqual(proposal);
+
+    const confirm = spyOn(window, "confirm");
+    confirm.and.returnValue(false);
+    component.applyPublicProfile();
+    expect(agent.applyPublicProfile).not.toHaveBeenCalled();
+    confirm.and.returnValue(true);
+    component.applyPublicProfile();
+    expect(component.session.pendingPublicProfile).toBeNull();
+    expect(component.publicInstruction).toBe("");
+  });
+
+  it("uses chat context for a public proposal and handles public errors", () => {
+    const { agent, component } = setup();
+    component.session = { ...emptySession, messages: [{ role: "user", content: "Nouveau poste", createdAt: "2026" }] };
+    component.proposePublicProfile();
+    expect(agent.proposePublicProfile).toHaveBeenCalledWith("", undefined);
+
+    agent.proposePublicProfile.and.returnValue(throwError(() => new Error("proposal failed")));
+    component.proposePublicProfile();
+    expect(component.error).toBe("proposal failed");
+
+    component.session = { ...emptySession, pendingPublicProfile: { identity: {} } };
+    spyOn(window, "confirm").and.returnValue(true);
+    agent.applyPublicProfile.and.returnValue(throwError(() => new Error("apply failed")));
+    component.applyPublicProfile();
+    expect(component.error).toBe("apply failed");
+    expect(component.publicBusy).toBeFalse();
+  });
+
+  it("guards public busy states", () => {
+    const { agent, component } = setup();
+    component.publicBusy = true;
+    component.publicInstruction = "Actualise";
+    component.proposePublicProfile();
+    expect(agent.proposePublicProfile).not.toHaveBeenCalled();
+    component.session = { ...emptySession, pendingPublicProfile: {} };
+    component.applyPublicProfile();
+    expect(agent.applyPublicProfile).not.toHaveBeenCalled();
+  });
+
+  it("cancels, removes and reports deletion failures", () => {
+    const { agent, component } = setup();
+    const first = application("app-1");
+    const second = application("app-2");
+    component.applications = [first, second];
+    component.selectedId = first.id;
+    const confirm = spyOn(window, "confirm");
+    confirm.and.returnValue(false);
+    component.remove(first);
+    expect(agent.remove).not.toHaveBeenCalled();
+
+    confirm.and.returnValue(true);
+    component.remove(first);
+    expect(component.applications).toEqual([second]);
+    expect(component.selectedId).toBe(second.id);
+
+    agent.remove.and.returnValue(throwError(() => new Error("delete failed")));
+    component.remove(second);
+    expect(component.error).toBe("delete failed");
+  });
+
+  it("covers tracking, upsert, defaults, slugs and fallback errors", () => {
+    const { component } = setup();
+    const first = application("app-1");
+    const updated = application("app-1", { role: "Updated" });
+    component.applications = [first, application("app-2")];
+    (component as unknown as PrivateComponent).upsert(updated);
+    expect(component.applications.map((item) => item.role)).toEqual(["Updated", "Ingénieur logiciel"]);
+    expect(component.trackByApplicationId(0, updated)).toBe("app-1");
+    expect(component.trackByMessage(5)).toBe(5);
+
+    const privateComponent = component as unknown as PrivateComponent;
+    expect(privateComponent.emptySession()).toEqual(emptySession);
+    expect(privateComponent.emptyForm()).toEqual(jasmine.objectContaining({ cvLang: "fr", includeLetter: true, variant: "auto" }));
+    expect(privateComponent.slug(" Éxample SAS ")).toBe("example-sas");
+    expect(privateComponent.slug("---")).toBe("document");
+    expect(privateComponent.errorMessage(new Error("specific"), "loadError")).toBe("specific");
+    expect(privateComponent.errorMessage({}, "loadError")).toBe("Impossible de charger l’agent CV.");
+    component.error = "x";
+    component.status = "y";
+    privateComponent.clearFeedback();
     expect(component.error).toBe("");
     expect(component.status).toBe("");
   });
