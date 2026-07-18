@@ -83,7 +83,7 @@ export type CvApplicationDto = {
   selector: string;
   variant: string;
   status: CvApplicationStatus;
-  engine: "cv-repository";
+  engine: "typescript";
   model: string;
   analysis: CvAgentAnalysis;
   targetedCv: CvAgentTargetedCv;
