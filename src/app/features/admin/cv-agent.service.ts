@@ -17,6 +17,12 @@ export type CvAgentSourceStatus = {
   branch: string;
   commitSha: string;
   importedAt: string;
+  knowledge?: {
+    version?: string;
+    facts?: number;
+    competencies?: number;
+    historicalReferences?: number;
+  };
 };
 
 export type CvAgentSourceImportSummary = {
