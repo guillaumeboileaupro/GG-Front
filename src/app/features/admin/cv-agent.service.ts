@@ -20,6 +20,25 @@ export type CvAgentSessionDto = {
   pendingPublicProfile: Record<string, unknown> | null;
 };
 
+export type CvAgentKnowledgeDto = {
+  ownerOnly: boolean;
+  ownerEmail: string;
+  sourceRoot: string;
+  sourceAvailable: boolean;
+  schemaVersion: number;
+  sourceDigest: string;
+  competencies: number;
+  experiences: number;
+  education: number;
+  projects: number;
+  researchOutputs: number;
+  memoryFacts: number;
+  historicalCvs: number;
+  sourceDocuments: number;
+  initializedAt: string;
+  updatedAt: string;
+};
+
 export type CvAgentModelOption = {
   selector: string;
   provider: string;
@@ -70,6 +89,26 @@ export type CvAgentQuestion = {
   requirement?: string;
 };
 
+export type CvAgentEditorialReference = {
+  sourceId: string;
+  filename: string;
+  sourcePath: string;
+  tagline: string;
+  score: number;
+  metrics?: {
+    characters?: number;
+    lines?: number;
+    bulletLikeLines?: number;
+  };
+};
+
+export type CvAgentDensity = {
+  status?: "ok" | "too_light";
+  draftCharacters?: number;
+  medianReferenceCharacters?: number;
+  ratio?: number;
+};
+
 export type CvApplicationDto = {
   id: string;
   agentRunId: string;
@@ -92,6 +131,10 @@ export type CvApplicationDto = {
   templateName: string;
   cvDownloadReady: boolean;
   letterDownloadReady: boolean;
+  sourceDownloadReady: boolean;
+  editorialReferences: CvAgentEditorialReference[];
+  density: CvAgentDensity;
+  knowledgeDigest: string;
   notes: string;
   createdAt: string;
   updatedAt: string;
@@ -121,6 +164,14 @@ export class CvAgentService {
 
   models(): Observable<CvAgentModelsDto> {
     return this.http.get<CvAgentModelsDto>(this.url("/cv-agent/models"));
+  }
+
+  knowledge(): Observable<CvAgentKnowledgeDto> {
+    return this.http.get<CvAgentKnowledgeDto>(this.url("/cv-agent/knowledge"));
+  }
+
+  reimportKnowledge(): Observable<CvAgentKnowledgeDto> {
+    return this.http.post<CvAgentKnowledgeDto>(this.url("/cv-agent/knowledge/reimport"), {});
   }
 
   list(): Observable<CvApplicationDto[]> {
@@ -186,6 +237,14 @@ export class CvAgentService {
 
   downloadLetter(id: string): Observable<Blob> {
     return this.http.get(this.url(`/cv-agent/${id}/download/letter`), { responseType: "blob" });
+  }
+
+  downloadCvSource(id: string): Observable<Blob> {
+    return this.http.get(this.url(`/cv-agent/${id}/download/cv-source`), { responseType: "blob" });
+  }
+
+  downloadLetterSource(id: string): Observable<Blob> {
+    return this.http.get(this.url(`/cv-agent/${id}/download/letter-source`), { responseType: "blob" });
   }
 
   update(id: string, payload: { status?: CvApplicationStatus; notes?: string }): Observable<CvApplicationDto> {
