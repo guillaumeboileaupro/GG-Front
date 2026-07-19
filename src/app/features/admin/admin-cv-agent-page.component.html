@@ -124,11 +124,11 @@
         </div>
       </header>
 
-      <section class="result-section" *ngIf="application.editorialReferences.length">
+      <section class="result-section" *ngIf="(application.editorialReferences || []).length">
         <h4>{{ t("referencesTitle") }}</h4>
         <p class="hint">{{ t("referencesDescription") }}</p>
         <div class="reference-list">
-          <article class="reference-item" *ngFor="let reference of application.editorialReferences">
+          <article class="reference-item" *ngFor="let reference of application.editorialReferences || []">
             <strong>{{ reference.filename }}</strong>
             <span>{{ reference.tagline }}</span>
             <small>{{ t("referenceScore") }} : {{ reference.score }} · {{ reference.sourcePath }}</small>
@@ -136,10 +136,10 @@
         </div>
       </section>
 
-      <section class="result-section density-status" *ngIf="application.density.status" [class.warning]="application.density.status === 'too_light'">
+      <section class="result-section density-status" *ngIf="application.density?.status" [class.warning]="application.density?.status === 'too_light'">
         <h4>{{ t("densityTitle") }}</h4>
-        <strong>{{ application.density.status === "ok" ? t("densityOk") : t("densityTooLight") }}</strong>
-        <span *ngIf="application.density.ratio !== undefined">{{ t("densityRatio") }} : {{ application.density.ratio }}</span>
+        <strong>{{ application.density?.status === "ok" ? t("densityOk") : t("densityTooLight") }}</strong>
+        <span *ngIf="application.density?.ratio !== undefined">{{ t("densityRatio") }} : {{ application.density?.ratio }}</span>
       </section>
 
       <div class="result-grid">
