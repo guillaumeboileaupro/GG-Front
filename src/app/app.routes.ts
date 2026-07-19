@@ -13,6 +13,7 @@ import { MyCvListComponent } from "./features/cv/my-cv-list.component";
 import { CvEditComponent } from "./features/cv/cv-edit.component";
 import { PublicCvComponent } from "./features/public/public-cv.component";
 import { AdminComponent } from "./features/admin/admin.component";
+import { AdminCvAgentPageComponent } from "./features/admin/admin-cv-agent-page.component";
 import { AuthGuard } from "./core/auth/auth.guard";
 import { AdminGuard } from "./core/auth/admin.guard";
 import { RegisterComponent } from "./features/auth/register.component";
@@ -55,6 +56,7 @@ export const routes: Routes = [
       { path: "settings", component: SettingsComponent, data: { title: "Settings" } },
       { path: "user", component: UserComponent, data: { title: "User" } },
       { path: "admin", component: AdminComponent, canActivate: [AdminGuard] },
+      { path: "admin/cv-agent", component: AdminCvAgentPageComponent, canActivate: [AdminGuard] },
       { path: "**", redirectTo: "accueil" }
     ]
   },

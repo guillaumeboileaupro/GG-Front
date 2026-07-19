@@ -46,7 +46,10 @@ export class SidebarComponent {
     },
     {
       titleKey: "nav.section.admin",
-      items: [{ labelKey: "nav.admin", path: "/admin", icon: "security", adminOnly: true }]
+      items: [
+        { labelKey: "nav.admin", path: "/admin", icon: "security", adminOnly: true },
+        { labelKey: "nav.cvAgent", path: "/admin/cv-agent", icon: "description", adminOnly: true }
+      ]
     }
   ];
 
