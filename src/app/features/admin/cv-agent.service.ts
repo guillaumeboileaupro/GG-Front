@@ -132,6 +132,14 @@ export type CvAgentQuestion = {
   requirement?: string;
 };
 
+export type CvApplicationCompileStatus = {
+  status?: "pending" | "compiled" | "skipped" | "failed";
+  compiledAt?: string;
+  bytes?: number;
+  engine?: string;
+  error?: string;
+};
+
 export type CvApplicationDto = {
   id: string;
   agentRunId: string;
@@ -156,6 +164,8 @@ export type CvApplicationDto = {
   letterDownloadReady: boolean;
   cvTexReady?: boolean;
   letterTexReady?: boolean;
+  cvCompileStatus?: CvApplicationCompileStatus;
+  letterCompileStatus?: CvApplicationCompileStatus;
   historicalReferences?: CvAgentHistoricalReference[];
   sourceStatus?: CvAgentSourceStatus;
   notes: string;
