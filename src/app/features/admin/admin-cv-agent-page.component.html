@@ -7,6 +7,47 @@
   <div class="status ok" *ngIf="status">{{ status }}</div>
   <div class="status error" *ngIf="error">{{ error }}</div>
 
+  <article class="import-card knowledge-card">
+    <header class="knowledge-header">
+      <div>
+        <h3>{{ t("knowledgeTitle") }}</h3>
+        <p>{{ t("knowledgeDescription") }}</p>
+      </div>
+      <span class="privacy-badge">{{ t("knowledgePrivate") }}</span>
+    </header>
+
+    <div class="source-status" [class.warning]="!knowledge.sourceAvailable">
+      <strong>{{ knowledge.sourceAvailable ? t("knowledgeSourceReady") : t("knowledgeSourceMissing") }}</strong>
+      <span *ngIf="knowledge.sourceRoot">{{ t("knowledgeSourcePath") }} : <code>{{ knowledge.sourceRoot }}</code></span>
+    </div>
+
+    <div class="knowledge-grid">
+      <div><strong>{{ knowledge.competencies }}</strong><span>{{ t("knowledgeCompetencies") }}</span></div>
+      <div><strong>{{ knowledge.experiences }}</strong><span>{{ t("knowledgeExperiences") }}</span></div>
+      <div><strong>{{ knowledge.education }}</strong><span>{{ t("knowledgeEducation") }}</span></div>
+      <div><strong>{{ knowledge.projects }}</strong><span>{{ t("knowledgeProjects") }}</span></div>
+      <div><strong>{{ knowledge.memoryFacts }}</strong><span>{{ t("knowledgeFacts") }}</span></div>
+      <div><strong>{{ knowledge.historicalCvs }}</strong><span>{{ t("knowledgeCvs") }}</span></div>
+      <div><strong>{{ knowledge.sourceDocuments }}</strong><span>{{ t("knowledgeDocuments") }}</span></div>
+      <div><strong>{{ knowledge.researchOutputs }}</strong><span>{{ t("knowledgeResearch") }}</span></div>
+    </div>
+
+    <div class="knowledge-footer">
+      <small *ngIf="knowledge.sourceDigest">{{ t("knowledgeDigest") }} : <code>{{ knowledge.sourceDigest.slice(0, 16) }}</code></small>
+      <button class="btn" type="button" [disabled]="knowledgeBusy" (click)="reimportKnowledge()">
+        {{ knowledgeBusy ? t("knowledgeImporting") : t("reimportKnowledge") }}
+      </button>
+    </div>
+  </article>
+
+  <article class="import-card activity-monitor" aria-live="polite">
+    <header><h3>{{ t("activityTitle") }}</h3></header>
+    <div class="activity-line">
+      <span class="activity-dot" [class.busy]="knowledgeBusy || analyzing || answering || generating || revising || chatBusy"></span>
+      <strong>{{ activityText }}</strong>
+    </div>
+  </article>
+
   <article class="import-card">
     <header><h3>{{ t("chatTitle") }}</h3><p>{{ t("chatDescription") }}</p></header>
     <div class="chat-log" *ngIf="session.messages.length; else emptyChat">
@@ -74,11 +115,32 @@
       <header class="result-header">
         <div><h3>{{ application.role }} — {{ application.company }}</h3><p>{{ t("template") }} : {{ application.templateName }} · {{ application.model }}</p></div>
         <div class="actions">
+          <button class="btn primary" type="button" [disabled]="downloading || !application.cvDownloadReady" (click)="previewCv(application)">{{ t("previewCv") }}</button>
           <button class="btn primary" type="button" [disabled]="downloading || !application.cvDownloadReady" (click)="download(application, 'cv')">{{ t("downloadCv") }}</button>
           <button class="btn" type="button" [disabled]="downloading || !application.letterDownloadReady" (click)="download(application, 'letter')">{{ t("downloadLetter") }}</button>
+          <button class="btn" type="button" [disabled]="downloading || !application.sourceDownloadReady" (click)="download(application, 'cv-source')">{{ t("downloadCvSource") }}</button>
+          <button class="btn" type="button" [disabled]="downloading || !application.letterDownloadReady" (click)="download(application, 'letter-source')">{{ t("downloadLetterSource") }}</button>
           <button class="btn ghost" type="button" (click)="remove(application)">{{ t("delete") }}</button>
         </div>
       </header>
+
+      <section class="result-section" *ngIf="application.editorialReferences.length">
+        <h4>{{ t("referencesTitle") }}</h4>
+        <p class="hint">{{ t("referencesDescription") }}</p>
+        <div class="reference-list">
+          <article class="reference-item" *ngFor="let reference of application.editorialReferences">
+            <strong>{{ reference.filename }}</strong>
+            <span>{{ reference.tagline }}</span>
+            <small>{{ t("referenceScore") }} : {{ reference.score }} · {{ reference.sourcePath }}</small>
+          </article>
+        </div>
+      </section>
+
+      <section class="result-section density-status" *ngIf="application.density.status" [class.warning]="application.density.status === 'too_light'">
+        <h4>{{ t("densityTitle") }}</h4>
+        <strong>{{ application.density.status === "ok" ? t("densityOk") : t("densityTooLight") }}</strong>
+        <span *ngIf="application.density.ratio !== undefined">{{ t("densityRatio") }} : {{ application.density.ratio }}</span>
+      </section>
 
       <div class="result-grid">
         <section class="result-section">
