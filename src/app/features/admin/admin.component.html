@@ -10,6 +10,11 @@
     <groups-admin [count]="stats.groupsCount" [loading]="loading"></groups-admin>
     <acl-admin [count]="stats.rulesCount" [loading]="loading"></acl-admin>
     <div class="admin-card">
+      <h3>{{ cvAgentText("title") }}</h3>
+      <div class="admin-count">{{ cvAgentText("adminDescription") }}</div>
+      <a class="btn" routerLink="/admin/cv-agent">{{ i18n.t("admin.manage") }}</a>
+    </div>
+    <div class="admin-card">
       <h3>{{ i18n.t("admin.storageRedundancy.title") }}</h3>
       <div class="admin-count">{{ i18n.t("admin.storageRedundancy.description") }}</div>
       <a class="btn" routerLink="/admin/storage-redundancy">{{ i18n.t("admin.manage") }}</a>
