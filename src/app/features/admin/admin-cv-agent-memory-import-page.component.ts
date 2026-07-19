@@ -42,7 +42,7 @@ type ImportResult = {
           <input type="file" accept="application/json,.json" [disabled]="busy" (change)="selectFile($event)" />
         </label>
         <p *ngIf="fileName"><strong>Sélection :</strong> {{ fileName }}</p>
-        <button class="btn primary" type="button" [disabled]="busy || !payload" (click)="importMemory()">
+        <button class="btn primary" type="button" [disabled]="busy || !selectedFile" (click)="importMemory()">
           {{ busy ? "Import en cours…" : "Importer dans ma mémoire MongoDB privée" }}
         </button>
       </article>
@@ -68,7 +68,7 @@ export class AdminCvAgentMemoryImportPageComponent {
   busy = false;
   error = "";
   fileName = "";
-  payload: unknown = null;
+  selectedFile: File | null = null;
   result: ImportResult | null = null;
 
   constructor(private readonly http: HttpClient, private readonly config: AppConfigService) {}
@@ -76,22 +76,25 @@ export class AdminCvAgentMemoryImportPageComponent {
   async selectFile(event: Event): Promise<void> {
     this.error = "";
     this.result = null;
-    this.payload = null;
+    this.selectedFile = null;
     const file = (event.target as HTMLInputElement).files?.[0];
     if (!file) return;
     this.fileName = file.name;
     try {
-      this.payload = JSON.parse(await file.text()) as unknown;
+      JSON.parse(await file.text());
+      this.selectedFile = file;
     } catch {
       this.error = "Le fichier sélectionné n’est pas un JSON valide.";
     }
   }
 
   importMemory(): void {
-    if (!this.payload || this.busy) return;
+    if (!this.selectedFile || this.busy) return;
     this.busy = true;
     this.error = "";
-    this.http.post<ImportResult>(this.url("/cv-agent/memory/import"), this.payload).subscribe({
+    const formData = new FormData();
+    formData.append("file", this.selectedFile, this.selectedFile.name);
+    this.http.post<ImportResult>(this.url("/cv-agent/memory/import"), formData).subscribe({
       next: (result) => {
         this.result = result;
         this.busy = false;
