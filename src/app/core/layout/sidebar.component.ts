@@ -193,6 +193,7 @@ export class SidebarComponent {
           expandedByDefault: false,
           items: [
             { labelKey: "sidebar.item.admin", path: "/admin", icon: "security", adminOnly: true },
+            { labelKey: "sidebar.item.cvAgent", path: "/admin/cv-agent", icon: "psychology", adminOnly: true },
             { labelKey: "sidebar.item.cvImport", path: "/admin/cv-import", icon: "upload_file", adminOnly: true },
             {
               labelKey: "sidebar.item.storageRedundancy",
