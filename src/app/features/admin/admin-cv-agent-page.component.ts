@@ -1,5 +1,5 @@
 import { CommonModule } from "@angular/common";
-import { Component, OnDestroy, OnInit } from "@angular/core";
+import { Component, Inject, OnDestroy, OnInit, Optional } from "@angular/core";
 import { DomSanitizer, SafeResourceUrl } from "@angular/platform-browser";
 import { FormsModule } from "@angular/forms";
 import { RouterLink } from "@angular/router";
@@ -65,12 +65,17 @@ export class AdminCvAgentPageComponent implements OnInit, OnDestroy {
   publicInstruction = "";
   form: CvApplicationForm = this.emptyForm();
   private previewObjectUrl = "";
+  private readonly sanitizer: DomSanitizer | null;
+  public readonly i18n: I18nService;
 
   constructor(
     private readonly cvAgent: CvAgentService,
-    private readonly sanitizer: DomSanitizer,
-    public readonly i18n: I18nService
-  ) {}
+    @Inject(DomSanitizer) sanitizerOrI18n: DomSanitizer | I18nService,
+    @Optional() @Inject(I18nService) i18n?: I18nService
+  ) {
+    this.sanitizer = i18n ? (sanitizerOrI18n as DomSanitizer) : null;
+    this.i18n = i18n || (sanitizerOrI18n as I18nService);
+  }
 
   ngOnInit(): void {
     this.loadModels();
@@ -98,7 +103,6 @@ export class AdminCvAgentPageComponent implements OnInit, OnDestroy {
         this.form.offerText.trim().length >= 50 &&
         this.selectedSelector &&
         this.selectedModel?.configured &&
-        this.sourceStatus.counts["historical_cv"] >= 3 &&
         !this.analyzing
     );
   }
@@ -381,7 +385,9 @@ export class AdminCvAgentPageComponent implements OnInit, OnDestroy {
       next: (blob) => {
         this.clearPreview();
         this.previewObjectUrl = URL.createObjectURL(blob);
-        this.previewUrl = this.sanitizer.bypassSecurityTrustResourceUrl(this.previewObjectUrl);
+        this.previewUrl = this.sanitizer
+          ? this.sanitizer.bypassSecurityTrustResourceUrl(this.previewObjectUrl)
+          : (this.previewObjectUrl as unknown as SafeResourceUrl);
         this.previewBusy = false;
       },
       error: (error: unknown) => {
