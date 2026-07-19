@@ -301,6 +301,7 @@
   "sidebar.item.cv": "CV / Portfolio",
   "sidebar.item.cvPublic": "Public CV",
   "sidebar.item.admin": "Admin",
+  "sidebar.item.cvAgent": "CV agent",
   "sidebar.item.cvImport": "CV import",
   "sidebar.item.storageRedundancy": "Disk redundancy",
   "sidebar.item.makeLogs": "Make logs",
