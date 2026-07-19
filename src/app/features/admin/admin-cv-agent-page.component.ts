@@ -1,5 +1,6 @@
 import { CommonModule } from "@angular/common";
-import { Component, OnInit } from "@angular/core";
+import { Component, Inject, OnDestroy, OnInit, Optional } from "@angular/core";
+import { DomSanitizer, SafeResourceUrl } from "@angular/platform-browser";
 import { FormsModule } from "@angular/forms";
 import { RouterLink } from "@angular/router";
 import { I18nService } from "../../core/utils/i18n.service";
@@ -10,6 +11,7 @@ import {
   CvAgentModelOption,
   CvAgentService,
   CvAgentSessionDto,
+  CvAgentSourceStatus,
   CvApplicationDto,
   CvApplicationStatus
 } from "./cv-agent.service";
@@ -25,7 +27,7 @@ type CvApplicationForm = {
   variant: string;
 };
 
-type DownloadKind = "cv" | "letter";
+type DownloadKind = "cv" | "letter" | "cv-tex" | "letter-tex";
 
 @Component({
   selector: "app-admin-cv-agent-page",
@@ -34,12 +36,13 @@ type DownloadKind = "cv" | "letter";
   templateUrl: "./admin-cv-agent-page.component.html",
   styleUrls: ["./admin-cv-agent-page.component.css"]
 })
-export class AdminCvAgentPageComponent implements OnInit {
+export class AdminCvAgentPageComponent implements OnInit, OnDestroy {
   readonly statuses: CvApplicationStatus[] = ["draft", "generated", "reviewed", "sent", "archived"];
 
   applications: CvApplicationDto[] = [];
   models: CvAgentModelOption[] = [];
   session: CvAgentSessionDto = this.emptySession();
+  sourceStatus: CvAgentSourceStatus = this.emptySourceStatus();
   selectedId = "";
   selectedSelector = "";
   questionAnswers: Record<string, string> = {};
@@ -52,19 +55,36 @@ export class AdminCvAgentPageComponent implements OnInit {
   saving = false;
   chatBusy = false;
   publicBusy = false;
+  syncingSources = false;
+  previewBusy = false;
   downloading: DownloadKind | "" = "";
+  previewUrl: SafeResourceUrl | null = null;
   error = "";
   status = "";
   chatInput = "";
   publicInstruction = "";
   form: CvApplicationForm = this.emptyForm();
+  private previewObjectUrl = "";
+  private readonly sanitizer: DomSanitizer | null;
+  public readonly i18n: I18nService;
 
-  constructor(private readonly cvAgent: CvAgentService, public readonly i18n: I18nService) {}
+  constructor(
+    private readonly cvAgent: CvAgentService,
+    @Inject(DomSanitizer) sanitizerOrI18n: DomSanitizer | I18nService,
+    @Optional() @Inject(I18nService) i18n?: I18nService
+  ) {
+    this.sanitizer = i18n ? (sanitizerOrI18n as DomSanitizer) : null;
+    this.i18n = i18n || (sanitizerOrI18n as I18nService);
+  }
 
   ngOnInit(): void {
     this.loadModels();
     this.load();
     this.loadSession();
+  }
+
+  ngOnDestroy(): void {
+    this.clearPreview();
   }
 
   get selected(): CvApplicationDto | undefined {
@@ -105,6 +125,10 @@ export class AdminCvAgentPageComponent implements OnInit {
     return this.t(keys[status]);
   }
 
+  sourceCount(kind: string): number {
+    return this.sourceStatus.counts[kind] || 0;
+  }
+
   loadModels(): void {
     this.cvAgent.models().subscribe({
       next: (result) => {
@@ -118,6 +142,30 @@ export class AdminCvAgentPageComponent implements OnInit {
         this.selectedSelector = preferred?.selector || "";
       },
       error: (error: unknown) => (this.error = this.errorMessage(error, "loadError"))
+    });
+  }
+
+  loadSourceStatus(): void {
+    this.cvAgent.sourceStatus().subscribe({
+      next: (sourceStatus) => (this.sourceStatus = sourceStatus),
+      error: (error: unknown) => (this.error = this.errorMessage(error, "loadError"))
+    });
+  }
+
+  syncSources(): void {
+    if (this.syncingSources) return;
+    this.syncingSources = true;
+    this.clearFeedback();
+    this.cvAgent.syncSources().subscribe({
+      next: (sourceStatus) => {
+        this.sourceStatus = sourceStatus;
+        this.syncingSources = false;
+        this.status = this.t("sourcesSynced");
+      },
+      error: (error: unknown) => {
+        this.error = this.errorMessage(error, "sourcesSyncError");
+        this.syncingSources = false;
+      }
     });
   }
 
@@ -139,7 +187,10 @@ export class AdminCvAgentPageComponent implements OnInit {
 
   loadSession(): void {
     this.cvAgent.session().subscribe({
-      next: (session) => (this.session = session),
+      next: (session) => {
+        this.session = session;
+        if (session.sourceStatus) this.sourceStatus = session.sourceStatus;
+      },
       error: (error: unknown) => (this.error = this.errorMessage(error, "loadError"))
     });
   }
@@ -152,6 +203,7 @@ export class AdminCvAgentPageComponent implements OnInit {
     this.cvAgent.chat(message, this.selectedSelector || undefined, this.selected?.agentRunId).subscribe({
       next: (session) => {
         this.session = session;
+        if (session.sourceStatus) this.sourceStatus = session.sourceStatus;
         this.chatInput = "";
         this.chatBusy = false;
       },
@@ -169,6 +221,7 @@ export class AdminCvAgentPageComponent implements OnInit {
     this.cvAgent.clearSession().subscribe({
       next: (session) => {
         this.session = session;
+        if (session.sourceStatus) this.sourceStatus = session.sourceStatus;
         this.chatBusy = false;
         this.status = this.t("chatClearedSuccess");
       },
@@ -199,6 +252,7 @@ export class AdminCvAgentPageComponent implements OnInit {
         next: (application) => {
           this.upsert(application);
           this.select(application);
+          if (application.sourceStatus) this.sourceStatus = application.sourceStatus;
           this.form = this.emptyForm();
           this.analyzing = false;
           this.status = this.t("analysisSuccess");
@@ -256,6 +310,7 @@ export class AdminCvAgentPageComponent implements OnInit {
           this.select(updated);
           this.generating = false;
           this.status = this.t("generatedSuccess");
+          this.previewCv(updated);
         },
         error: (error: unknown) => {
           this.error = this.errorMessage(error, "generationError");
@@ -285,6 +340,7 @@ export class AdminCvAgentPageComponent implements OnInit {
           this.reviseInstruction = "";
           this.revising = false;
           this.status = this.t("revisedSuccess");
+          this.previewCv(updated);
         },
         error: (error: unknown) => {
           this.error = this.errorMessage(error, "revisionError");
@@ -296,8 +352,10 @@ export class AdminCvAgentPageComponent implements OnInit {
   select(application: CvApplicationDto): void {
     this.selectedId = application.id;
     if (application.selector) this.selectedSelector = application.selector;
+    if (application.sourceStatus) this.sourceStatus = application.sourceStatus;
     this.questionAnswers = {};
     this.reviseInstruction = "";
+    this.clearPreview();
     this.clearFeedback();
   }
 
@@ -319,15 +377,45 @@ export class AdminCvAgentPageComponent implements OnInit {
     });
   }
 
+  previewCv(application: CvApplicationDto): void {
+    if (!application.cvDownloadReady || this.previewBusy) return;
+    this.previewBusy = true;
+    this.cvAgent.downloadCv(application.id).subscribe({
+      next: (blob) => {
+        this.clearPreview();
+        this.previewObjectUrl = URL.createObjectURL(blob);
+        this.previewUrl = this.sanitizer
+          ? this.sanitizer.bypassSecurityTrustResourceUrl(this.previewObjectUrl)
+          : (this.previewObjectUrl as unknown as SafeResourceUrl);
+        this.previewBusy = false;
+      },
+      error: (error: unknown) => {
+        this.error = this.errorMessage(error, "downloadError");
+        this.previewBusy = false;
+      }
+    });
+  }
+
   download(application: CvApplicationDto, kind: DownloadKind): void {
     if (this.downloading) return;
     this.downloading = kind;
     this.clearFeedback();
-    const request = kind === "cv" ? this.cvAgent.downloadCv(application.id) : this.cvAgent.downloadLetter(application.id);
+    const request = kind === "cv"
+      ? this.cvAgent.downloadCv(application.id)
+      : kind === "letter"
+        ? this.cvAgent.downloadLetter(application.id)
+        : kind === "cv-tex"
+          ? this.cvAgent.downloadCvTex(application.id)
+          : this.cvAgent.downloadLetterTex(application.id);
     request.subscribe({
       next: (blob) => {
-        const suffix = kind === "cv" ? "CV" : "lettre";
-        this.downloadBlob(blob, `${this.slug(application.company)}-${this.slug(application.role)}-${suffix}.pdf`);
+        const isTex = kind.endsWith("-tex");
+        const isCv = kind.startsWith("cv");
+        const suffix = isCv ? "CV" : "lettre";
+        this.downloadBlob(
+          blob,
+          `${this.slug(application.company)}-${this.slug(application.role)}-${suffix}.${isTex ? "tex" : "pdf"}`
+        );
         this.downloading = "";
       },
       error: (error: unknown) => {
@@ -347,6 +435,7 @@ export class AdminCvAgentPageComponent implements OnInit {
           ...session,
           messages: session.messages.length ? session.messages : this.session.messages
         };
+        if (session.sourceStatus) this.sourceStatus = session.sourceStatus;
         this.publicBusy = false;
         this.status = this.t("publicProposalSuccess");
       },
@@ -383,6 +472,7 @@ export class AdminCvAgentPageComponent implements OnInit {
       next: () => {
         this.applications = this.applications.filter((item) => item.id !== application.id);
         this.selectedId = this.applications[0]?.id || "";
+        this.clearPreview();
         this.status = this.t("deletedSuccess");
       },
       error: (error: unknown) => (this.error = this.errorMessage(error, "deleteError"))
@@ -410,6 +500,16 @@ export class AdminCvAgentPageComponent implements OnInit {
     this.status = "";
   }
 
+  private clearPreview(): void {
+    if (this.previewObjectUrl) URL.revokeObjectURL(this.previewObjectUrl);
+    this.previewObjectUrl = "";
+    this.previewUrl = null;
+  }
+
+  private emptySourceStatus(): CvAgentSourceStatus {
+    return { total: 0, counts: {}, repository: "", branch: "", commitSha: "", importedAt: "" };
+  }
+
   private emptySession(): CvAgentSessionDto {
     return { messages: [], pendingPublicProfileSummary: "", pendingPublicProfile: null };
   }
@@ -428,7 +528,8 @@ export class AdminCvAgentPageComponent implements OnInit {
   }
 
   private errorMessage(error: unknown, fallback: CvAgentTextKey): string {
-    return error instanceof Error && error.message ? error.message : this.t(fallback);
+    const value = error as { message?: string; error?: { message?: string } };
+    return value?.error?.message || value?.message || this.t(fallback);
   }
 
   private downloadBlob(blob: Blob, filename: string): void {
