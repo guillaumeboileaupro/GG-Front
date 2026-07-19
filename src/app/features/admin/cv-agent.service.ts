@@ -8,6 +8,22 @@ export type CvApplicationStatus = "draft" | "generated" | "reviewed" | "sent" | 
 export type CvAgentChatRole = "user" | "assistant";
 export type CvAgentLanguage = "fr" | "en";
 
+export type CvAgentSourceStatus = {
+  total: number;
+  counts: Record<string, number>;
+  repository: string;
+  branch: string;
+  commitSha: string;
+  importedAt: string;
+};
+
+export type CvAgentHistoricalReference = {
+  path: string;
+  tagline: string;
+  score: number;
+  textSize: number;
+};
+
 export type CvAgentChatMessage = {
   role: CvAgentChatRole;
   content: string;
@@ -18,6 +34,7 @@ export type CvAgentSessionDto = {
   messages: CvAgentChatMessage[];
   pendingPublicProfileSummary: string;
   pendingPublicProfile: Record<string, unknown> | null;
+  sourceStatus?: CvAgentSourceStatus;
 };
 
 export type CvAgentModelOption = {
@@ -92,6 +109,10 @@ export type CvApplicationDto = {
   templateName: string;
   cvDownloadReady: boolean;
   letterDownloadReady: boolean;
+  cvTexReady?: boolean;
+  letterTexReady?: boolean;
+  historicalReferences?: CvAgentHistoricalReference[];
+  sourceStatus?: CvAgentSourceStatus;
   notes: string;
   createdAt: string;
   updatedAt: string;
@@ -121,6 +142,14 @@ export class CvAgentService {
 
   models(): Observable<CvAgentModelsDto> {
     return this.http.get<CvAgentModelsDto>(this.url("/cv-agent/models"));
+  }
+
+  sourceStatus(): Observable<CvAgentSourceStatus> {
+    return this.http.get<CvAgentSourceStatus>(this.url("/cv-agent/sources/status"));
+  }
+
+  syncSources(): Observable<CvAgentSourceStatus> {
+    return this.http.post<CvAgentSourceStatus>(this.url("/cv-agent/sources/sync"), {});
   }
 
   list(): Observable<CvApplicationDto[]> {
@@ -186,6 +215,14 @@ export class CvAgentService {
 
   downloadLetter(id: string): Observable<Blob> {
     return this.http.get(this.url(`/cv-agent/${id}/download/letter`), { responseType: "blob" });
+  }
+
+  downloadCvTex(id: string): Observable<Blob> {
+    return this.http.get(this.url(`/cv-agent/${id}/download/cv/tex`), { responseType: "blob" });
+  }
+
+  downloadLetterTex(id: string): Observable<Blob> {
+    return this.http.get(this.url(`/cv-agent/${id}/download/letter/tex`), { responseType: "blob" });
   }
 
   update(id: string, payload: { status?: CvApplicationStatus; notes?: string }): Observable<CvApplicationDto> {
