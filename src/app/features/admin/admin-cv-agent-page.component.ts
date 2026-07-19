@@ -6,6 +6,7 @@ import { I18nService } from "../../core/utils/i18n.service";
 import { CvAgentTextKey, cvAgentText } from "./cv-agent.i18n";
 import {
   CvAgentAnswerRequest,
+  CvAgentKnowledgeDto,
   CvAgentLanguage,
   CvAgentModelOption,
   CvAgentService,
@@ -25,7 +26,7 @@ type CvApplicationForm = {
   variant: string;
 };
 
-type DownloadKind = "cv" | "letter";
+type DownloadKind = "cv" | "letter" | "cv-source" | "letter-source";
 
 @Component({
   selector: "app-admin-cv-agent-page",
@@ -40,11 +41,13 @@ export class AdminCvAgentPageComponent implements OnInit {
   applications: CvApplicationDto[] = [];
   models: CvAgentModelOption[] = [];
   session: CvAgentSessionDto = this.emptySession();
+  knowledge: CvAgentKnowledgeDto = this.emptyKnowledge();
   selectedId = "";
   selectedSelector = "";
   questionAnswers: Record<string, string> = {};
   reviseInstruction = "";
   loading = false;
+  knowledgeBusy = false;
   analyzing = false;
   answering = false;
   generating = false;
@@ -63,6 +66,7 @@ export class AdminCvAgentPageComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadModels();
+    this.loadKnowledge();
     this.load();
     this.loadSession();
   }
@@ -82,12 +86,23 @@ export class AdminCvAgentPageComponent implements OnInit {
         this.form.offerText.trim().length >= 50 &&
         this.selectedSelector &&
         this.selectedModel?.configured &&
+        this.knowledge.sourceAvailable &&
         !this.analyzing
     );
   }
 
   get hasAnsweredQuestions(): boolean {
     return Object.values(this.questionAnswers).some((answer) => answer.trim());
+  }
+
+  get activityText(): string {
+    if (this.knowledgeBusy) return this.t("activityImport");
+    if (this.analyzing) return this.t("activityAnalyze");
+    if (this.answering) return this.t("activityRecalculate");
+    if (this.generating) return this.t("activityGenerate");
+    if (this.revising) return this.t("activityRevise");
+    if (this.chatBusy) return this.t("activityChat");
+    return this.t("activityReady");
   }
 
   t(key: CvAgentTextKey, params?: Record<string, string>): string {
@@ -118,6 +133,37 @@ export class AdminCvAgentPageComponent implements OnInit {
         this.selectedSelector = preferred?.selector || "";
       },
       error: (error: unknown) => (this.error = this.errorMessage(error, "loadError"))
+    });
+  }
+
+  loadKnowledge(): void {
+    this.knowledgeBusy = true;
+    this.cvAgent.knowledge().subscribe({
+      next: (knowledge) => {
+        this.knowledge = knowledge;
+        this.knowledgeBusy = false;
+      },
+      error: (error: unknown) => {
+        this.error = this.errorMessage(error, "knowledgeError");
+        this.knowledgeBusy = false;
+      }
+    });
+  }
+
+  reimportKnowledge(): void {
+    if (this.knowledgeBusy) return;
+    this.knowledgeBusy = true;
+    this.clearFeedback();
+    this.cvAgent.reimportKnowledge().subscribe({
+      next: (knowledge) => {
+        this.knowledge = knowledge;
+        this.knowledgeBusy = false;
+        this.status = this.t("knowledgeImported");
+      },
+      error: (error: unknown) => {
+        this.error = this.errorMessage(error, "knowledgeError");
+        this.knowledgeBusy = false;
+      }
     });
   }
 
@@ -323,11 +369,36 @@ export class AdminCvAgentPageComponent implements OnInit {
     if (this.downloading) return;
     this.downloading = kind;
     this.clearFeedback();
-    const request = kind === "cv" ? this.cvAgent.downloadCv(application.id) : this.cvAgent.downloadLetter(application.id);
-    request.subscribe({
+    const requests = {
+      cv: this.cvAgent.downloadCv(application.id),
+      letter: this.cvAgent.downloadLetter(application.id),
+      "cv-source": this.cvAgent.downloadCvSource(application.id),
+      "letter-source": this.cvAgent.downloadLetterSource(application.id)
+    };
+    requests[kind].subscribe({
       next: (blob) => {
-        const suffix = kind === "cv" ? "CV" : "lettre";
-        this.downloadBlob(blob, `${this.slug(application.company)}-${this.slug(application.role)}-${suffix}.pdf`);
+        const source = kind.endsWith("source");
+        const letter = kind.startsWith("letter");
+        const suffix = letter ? "lettre" : "CV";
+        const extension = source ? "tex" : "pdf";
+        this.downloadBlob(blob, `${this.slug(application.company)}-${this.slug(application.role)}-${suffix}.${extension}`);
+        this.downloading = "";
+      },
+      error: (error: unknown) => {
+        this.error = this.errorMessage(error, "downloadError");
+        this.downloading = "";
+      }
+    });
+  }
+
+  previewCv(application: CvApplicationDto): void {
+    if (this.downloading || !application.cvDownloadReady) return;
+    this.downloading = "cv";
+    this.cvAgent.downloadCv(application.id).subscribe({
+      next: (blob) => {
+        const url = URL.createObjectURL(blob);
+        window.open(url, "_blank", "noopener,noreferrer");
+        window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
         this.downloading = "";
       },
       error: (error: unknown) => {
@@ -412,6 +483,27 @@ export class AdminCvAgentPageComponent implements OnInit {
 
   private emptySession(): CvAgentSessionDto {
     return { messages: [], pendingPublicProfileSummary: "", pendingPublicProfile: null };
+  }
+
+  private emptyKnowledge(): CvAgentKnowledgeDto {
+    return {
+      ownerOnly: true,
+      ownerEmail: "",
+      sourceRoot: "",
+      sourceAvailable: false,
+      schemaVersion: 0,
+      sourceDigest: "",
+      competencies: 0,
+      experiences: 0,
+      education: 0,
+      projects: 0,
+      researchOutputs: 0,
+      memoryFacts: 0,
+      historicalCvs: 0,
+      sourceDocuments: 0,
+      initializedAt: "",
+      updatedAt: ""
+    };
   }
 
   private emptyForm(): CvApplicationForm {
