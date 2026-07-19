@@ -61,6 +61,7 @@ export class AdminCvAgentPageComponent implements OnInit, OnDestroy {
   previewBusy = false;
   privateDetailsVisible = false;
   downloading: DownloadKind | "" = "";
+  previewKind: "cv" | "letter" = "cv";
   previewUrl: SafeResourceUrl | null = null;
   error = "";
   status = "";
@@ -398,9 +399,21 @@ export class AdminCvAgentPageComponent implements OnInit, OnDestroy {
   }
 
   previewCv(application: CvApplicationDto): void {
-    if (!application.cvDownloadReady || this.previewBusy) return;
+    this.previewPdf(application, "cv");
+  }
+
+  previewLetter(application: CvApplicationDto): void {
+    this.previewPdf(application, "letter");
+  }
+
+  previewPdf(application: CvApplicationDto, kind: "cv" | "letter"): void {
+    if (this.previewBusy) return;
+    if (kind === "cv" && !application.cvDownloadReady) return;
+    if (kind === "letter" && !application.letterDownloadReady) return;
     this.previewBusy = true;
-    this.cvAgent.downloadCv(application.id).subscribe({
+    this.previewKind = kind;
+    const request = kind === "cv" ? this.cvAgent.downloadCv(application.id) : this.cvAgent.downloadLetter(application.id);
+    request.subscribe({
       next: (blob) => {
         this.clearPreview();
         this.previewObjectUrl = URL.createObjectURL(blob);
