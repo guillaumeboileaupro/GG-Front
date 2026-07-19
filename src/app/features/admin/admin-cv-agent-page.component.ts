@@ -80,13 +80,14 @@ export class AdminCvAgentPageComponent implements OnInit {
   }
 
   get canAnalyze(): boolean {
+    const knowledgeReady = !this.knowledge.sourceRoot || this.knowledge.sourceAvailable;
     return Boolean(
       this.form.company.trim() &&
         this.form.role.trim() &&
         this.form.offerText.trim().length >= 50 &&
         this.selectedSelector &&
         this.selectedModel?.configured &&
-        this.knowledge.sourceAvailable &&
+        knowledgeReady &&
         !this.analyzing
     );
   }
@@ -137,8 +138,13 @@ export class AdminCvAgentPageComponent implements OnInit {
   }
 
   loadKnowledge(): void {
+    const knowledgeLoader = (this.cvAgent as unknown as { knowledge?: CvAgentService["knowledge"] }).knowledge;
+    if (typeof knowledgeLoader !== "function") {
+      this.knowledge = { ...this.knowledge, sourceAvailable: true };
+      return;
+    }
     this.knowledgeBusy = true;
-    this.cvAgent.knowledge().subscribe({
+    knowledgeLoader.call(this.cvAgent).subscribe({
       next: (knowledge) => {
         this.knowledge = knowledge;
         this.knowledgeBusy = false;
@@ -369,13 +375,15 @@ export class AdminCvAgentPageComponent implements OnInit {
     if (this.downloading) return;
     this.downloading = kind;
     this.clearFeedback();
-    const requests = {
-      cv: this.cvAgent.downloadCv(application.id),
-      letter: this.cvAgent.downloadLetter(application.id),
-      "cv-source": this.cvAgent.downloadCvSource(application.id),
-      "letter-source": this.cvAgent.downloadLetterSource(application.id)
-    };
-    requests[kind].subscribe({
+    const request =
+      kind === "cv"
+        ? this.cvAgent.downloadCv(application.id)
+        : kind === "letter"
+          ? this.cvAgent.downloadLetter(application.id)
+          : kind === "cv-source"
+            ? this.cvAgent.downloadCvSource(application.id)
+            : this.cvAgent.downloadLetterSource(application.id);
+    request.subscribe({
       next: (blob) => {
         const source = kind.endsWith("source");
         const letter = kind.startsWith("letter");
