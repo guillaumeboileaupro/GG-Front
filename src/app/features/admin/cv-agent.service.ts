@@ -131,10 +131,10 @@ export type CvApplicationDto = {
   templateName: string;
   cvDownloadReady: boolean;
   letterDownloadReady: boolean;
-  sourceDownloadReady: boolean;
-  editorialReferences: CvAgentEditorialReference[];
-  density: CvAgentDensity;
-  knowledgeDigest: string;
+  sourceDownloadReady?: boolean;
+  editorialReferences?: CvAgentEditorialReference[];
+  density?: CvAgentDensity;
+  knowledgeDigest?: string;
   notes: string;
   createdAt: string;
   updatedAt: string;
