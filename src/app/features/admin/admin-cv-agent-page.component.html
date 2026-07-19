@@ -1,18 +1,41 @@
 <section class="admin-page cv-agent-page">
   <header class="page-header">
-    <div><h2>{{ t("title") }}</h2><p class="policy">Chat mémoire → matching expliqué → rédaction ciblée → aperçu → révision → validation</p></div>
+    <div><h2>{{ t("title") }}</h2><p class="policy">Chat mémoire → matching expliqué → synthèse multi-CV → aperçu → révision → validation</p></div>
     <a class="btn" routerLink="/public/cv">{{ t("viewPublic") }}</a>
   </header>
 
   <section class="status-panel" aria-live="polite">
     <strong>Activité de l’agent</strong>
-    <span *ngIf="analyzing || answering || generating || revising || chatBusy || publicBusy || downloading">🟠 Appel ou traitement en cours</span>
-    <span *ngIf="!(analyzing || answering || generating || revising || chatBusy || publicBusy || downloading) && !error">🟢 Agent prêt</span>
+    <span *ngIf="analyzing || answering || generating || revising || chatBusy || publicBusy || downloading || syncingSources || previewBusy">🟠 Appel ou traitement en cours</span>
+    <span *ngIf="!(analyzing || answering || generating || revising || chatBusy || publicBusy || downloading || syncingSources || previewBusy) && !error">🟢 Agent prêt</span>
     <span *ngIf="error">🔴 Erreur</span>
   </section>
 
   <div class="status ok" *ngIf="status">{{ status }}</div>
   <div class="status error" *ngIf="error">{{ error }}</div>
+
+  <article class="import-card source-card">
+    <header>
+      <div><h3>Connaissance privée importée du dépôt CV</h3><p>Ces sources sont liées uniquement à ton compte MongoDB. Elles ne sont pas utilisées pour les autres utilisateurs.</p></div>
+      <button class="btn primary" type="button" [disabled]="syncingSources" (click)="syncSources()">{{ syncingSources ? "Synchronisation…" : "Resynchroniser le dépôt CV" }}</button>
+    </header>
+    <div class="source-metrics">
+      <article><strong>{{ sourceStatus.total }}</strong><span>fichiers texte</span></article>
+      <article><strong>{{ sourceCount("profile") }}</strong><span>profils et règles</span></article>
+      <article><strong>{{ sourceCount("historical_cv") }}</strong><span>CV historiques</span></article>
+      <article><strong>{{ sourceCount("behavior") }}</strong><span>fichiers de comportement</span></article>
+      <article><strong>{{ sourceCount("test") }}</strong><span>tests de règles</span></article>
+      <article><strong>{{ sourceCount("template") }}</strong><span>templates</span></article>
+    </div>
+    <div class="source-details" *ngIf="sourceStatus.total; else noSources">
+      <span><strong>Dépôt :</strong> {{ sourceStatus.repository }}</span>
+      <span><strong>Branche :</strong> {{ sourceStatus.branch }}</span>
+      <span><strong>Commit :</strong> <code>{{ sourceStatus.commitSha | slice:0:12 }}</code></span>
+      <span><strong>Import :</strong> {{ sourceStatus.importedAt | date:"medium" }}</span>
+    </div>
+    <ng-template #noSources><p class="status error">Aucune source importée. Lance la synchronisation avant d’analyser une offre.</p></ng-template>
+    <p class="status error" *ngIf="sourceStatus.total && sourceCount('historical_cv') < 3">La génération exige au moins trois CV historiques complets.</p>
+  </article>
 
   <article class="import-card">
     <header><h3>Configuration du modèle</h3><p>Les clés restent côté serveur et ne sont jamais affichées.</p></header>
@@ -44,7 +67,7 @@
   </article>
 
   <article class="import-card">
-    <header><h3>1. Lire et structurer l’offre</h3><p>L’agent utilise ton profil, tes critères privés, ta mémoire et les règles de travail enregistrées dans MongoDB.</p></header>
+    <header><h3>1. Lire et structurer l’offre</h3><p>L’agent lit ton profil, tes critères, ta mémoire, les règles du dépôt et l’ensemble du corpus historique avant de sélectionner plusieurs CV proches.</p></header>
     <form class="generation-form" (ngSubmit)="analyze()">
       <div class="field-grid">
         <label>{{ t("model") }}
@@ -94,8 +117,11 @@
       <header class="result-header">
         <div><h3>{{ application.role }} — {{ application.company }}</h3><p>{{ t("template") }} : {{ application.templateName }} · {{ application.model }} · variante {{ application.variant }}</p></div>
         <div class="actions">
-          <button class="btn primary" type="button" [disabled]="downloading || !application.cvDownloadReady" (click)="download(application, 'cv')">{{ t("downloadCv") }}</button>
-          <button class="btn" type="button" [disabled]="downloading || !application.letterDownloadReady" (click)="download(application, 'letter')">{{ t("downloadLetter") }}</button>
+          <button class="btn primary" type="button" [disabled]="previewBusy || !application.cvDownloadReady" (click)="previewCv(application)">{{ previewBusy ? "Aperçu…" : "Afficher le PDF" }}</button>
+          <button class="btn" type="button" [disabled]="downloading || !application.cvDownloadReady" (click)="download(application, 'cv')">CV PDF</button>
+          <button class="btn" type="button" [disabled]="downloading || !application.cvTexReady" (click)="download(application, 'cv-tex')">CV TeX</button>
+          <button class="btn" type="button" [disabled]="downloading || !application.letterDownloadReady" (click)="download(application, 'letter')">Lettre PDF</button>
+          <button class="btn" type="button" [disabled]="downloading || !application.letterTexReady" (click)="download(application, 'letter-tex')">Lettre TeX</button>
           <button class="btn ghost" type="button" (click)="remove(application)">{{ t("delete") }}</button>
         </div>
       </header>
@@ -114,6 +140,18 @@
         </section>
       </div>
 
+      <section class="result-section" *ngIf="application.historicalReferences?.length">
+        <h4>CV historiques sélectionnés pour la synthèse</h4>
+        <p class="hint">Ces références sont classées par proximité avec l’offre. Aucun CV unique n’est considéré comme maître.</p>
+        <div class="reference-list">
+          <article *ngFor="let reference of application.historicalReferences">
+            <strong>{{ reference.tagline || reference.path }}</strong>
+            <span>{{ reference.path }}</span>
+            <small>score {{ reference.score }} · {{ reference.textSize }} caractères éditoriaux</small>
+          </article>
+        </div>
+      </section>
+
       <section class="result-section" *ngIf="application.questions.length">
         <h4>Informations réellement manquantes</h4><p class="hint">Les réponses sont mémorisées pour cette candidature puis l’analyse est recalculée.</p>
         <label *ngFor="let question of application.questions">
@@ -125,13 +163,18 @@
       </section>
 
       <section class="result-section">
-        <h4>3. Rédaction ciblée</h4><p class="hint">La génération reste bloquée jusqu’à ta confirmation explicite.</p>
+        <h4>3. Rédaction ciblée</h4><p class="hint">Le modèle compare 3 à 6 CV historiques, synthétise leurs meilleurs contenus, puis le contrôle de densité et le contrôle factuel peuvent refuser le brouillon.</p>
         <div class="field-grid">
           <label>{{ t("cvLanguage") }}<select [(ngModel)]="application.cvLang"><option value="fr">{{ t("languageFr") }}</option><option value="en">{{ t("languageEn") }}</option></select></label>
           <label>{{ t("includeLetter") }}<select [(ngModel)]="application.includeLetter"><option [ngValue]="true">{{ t("yes") }}</option><option [ngValue]="false">{{ t("no") }}</option></select></label>
           <label>{{ t("letterLanguage") }}<select [(ngModel)]="application.letterLang" [disabled]="!application.includeLetter"><option value="fr">{{ t("languageFr") }}</option><option value="en">{{ t("languageEn") }}</option></select></label>
         </div>
         <div class="actions"><button class="btn primary" type="button" [disabled]="generating" (click)="generateSelected()">{{ generating ? t("generating") : t("validateAndGenerate") }}</button></div>
+      </section>
+
+      <section class="result-section pdf-preview" *ngIf="previewUrl">
+        <h4>Aperçu PDF généré</h4>
+        <iframe [src]="previewUrl" title="Aperçu du CV PDF"></iframe>
       </section>
 
       <section class="result-section" *ngIf="application.coverLetter"><h4>Aperçu texte de la lettre</h4><textarea readonly rows="12" [value]="application.coverLetter"></textarea></section>
