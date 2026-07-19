@@ -23,6 +23,7 @@ import { AdminGroupsPageComponent } from "./features/admin/admin-groups-page.com
 import { AdminAclPageComponent } from "./features/admin/admin-acl-page.component";
 import { AdminCvImportPageComponent } from "./features/admin/admin-cv-import-page.component";
 import { AdminCvAgentPageComponent } from "./features/admin/admin-cv-agent-page.component";
+import { AdminCvAgentMemoryImportPageComponent } from "./features/admin/admin-cv-agent-memory-import-page.component";
 import { AdminMakeLogsPageComponent } from "./features/admin/admin-make-logs-page.component";
 import { AdminErrorLogsPageComponent } from "./features/admin/admin-error-logs-page.component";
 import { AdminStorageRedundancyPageComponent } from "./features/admin/admin-storage-redundancy-page.component";
@@ -47,11 +48,7 @@ import { MediaComponent } from "./features/media/media.component";
 import { PasswordManagerComponent } from "./features/password-manager/password-manager.component";
 import { PasswordVaultComponent } from "./features/password-vault/password-vault.component";
 
-
-const PublicCvLoggedOutOnlyMatch: CanMatchFn = () => {
-  const auth = inject(AuthService);
-  return !auth.isAuthenticated();
-};
+const PublicCvLoggedOutOnlyMatch: CanMatchFn = () => !inject(AuthService).isAuthenticated();
 
 export const routes: Routes = [
   { path: "register", component: RegisterComponent },
@@ -111,6 +108,7 @@ export const routes: Routes = [
       { path: "admin/acl", component: AdminAclPageComponent, canActivate: [AdminGuard] },
       { path: "admin/cv-import", component: AdminCvImportPageComponent, canActivate: [AdminGuard] },
       { path: "admin/cv-agent", component: AdminCvAgentPageComponent, canActivate: [AdminGuard] },
+      { path: "admin/cv-agent/memory-import", component: AdminCvAgentMemoryImportPageComponent, canActivate: [AdminGuard] },
       { path: "admin/make-logs", component: AdminMakeLogsPageComponent, canActivate: [AdminGuard] },
       { path: "admin/error-logs", component: AdminErrorLogsPageComponent, canActivate: [AdminGuard] },
       { path: "admin/storage-redundancy", component: AdminStorageRedundancyPageComponent, canActivate: [AdminGuard] },
