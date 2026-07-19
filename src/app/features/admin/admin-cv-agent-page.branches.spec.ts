@@ -32,6 +32,10 @@ function application(): CvApplicationDto {
     templateName: "AltaCV",
     cvDownloadReady: false,
     letterDownloadReady: false,
+    sourceDownloadReady: false,
+    editorialReferences: [],
+    density: {},
+    knowledgeDigest: "",
     notes: "",
     createdAt: "2026",
     updatedAt: "2026"
@@ -41,6 +45,8 @@ function application(): CvApplicationDto {
 function setup() {
   const agent = jasmine.createSpyObj<CvAgentService>("CvAgentService", [
     "models",
+    "knowledge",
+    "reimportKnowledge",
     "list",
     "session",
     "chat",
@@ -53,6 +59,8 @@ function setup() {
     "applyPublicProfile",
     "downloadCv",
     "downloadLetter",
+    "downloadCvSource",
+    "downloadLetterSource",
     "update",
     "remove"
   ]);
