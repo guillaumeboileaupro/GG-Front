@@ -1,16 +1,34 @@
 <section class="admin-page cv-agent-page">
   <header class="page-header">
-    <div><h2>{{ t("title") }}</h2><p class="policy">{{ t("subtitle") }}</p></div>
+    <div><h2>{{ t("title") }}</h2><p class="policy">Chat mémoire → matching expliqué → rédaction ciblée → aperçu → révision → validation</p></div>
     <a class="btn" routerLink="/public/cv">{{ t("viewPublic") }}</a>
   </header>
+
+  <section class="status-panel" aria-live="polite">
+    <strong>Activité de l’agent</strong>
+    <span *ngIf="analyzing || answering || generating || revising || chatBusy || publicBusy || downloading">🟠 Appel ou traitement en cours</span>
+    <span *ngIf="!(analyzing || answering || generating || revising || chatBusy || publicBusy || downloading) && !error">🟢 Agent prêt</span>
+    <span *ngIf="error">🔴 Erreur</span>
+  </section>
 
   <div class="status ok" *ngIf="status">{{ status }}</div>
   <div class="status error" *ngIf="error">{{ error }}</div>
 
   <article class="import-card">
-    <header><h3>{{ t("chatTitle") }}</h3><p>{{ t("chatDescription") }}</p></header>
+    <header><h3>Configuration du modèle</h3><p>Les clés restent côté serveur et ne sont jamais affichées.</p></header>
+    <div class="provider-grid">
+      <article *ngFor="let model of models" class="provider-status" [class.ok]="model.configured">
+        <strong>{{ model.label }}</strong>
+        <span>{{ model.configured ? "Configuré" : "Clé absente" }}</span>
+        <small>{{ model.note }}</small>
+      </article>
+    </div>
+  </article>
+
+  <article class="import-card">
+    <header><h3>💬 Agent personnel et mémoire</h3><p>{{ t("chatDescription") }}</p></header>
     <div class="chat-log" *ngIf="session.messages.length; else emptyChat">
-      <article class="chat-message" *ngFor="let message of session.messages; let i = index; trackBy: trackByMessage" [class.user-message]="message.role === 'user'">
+      <article class="chat-message" *ngFor="let message of session.messages; trackBy: trackByMessage" [class.user-message]="message.role === 'user'">
         <strong>{{ message.role === "user" ? "Guillaume" : t("title") }}</strong>
         <p>{{ message.content }}</p>
       </article>
@@ -26,7 +44,7 @@
   </article>
 
   <article class="import-card">
-    <header><h3>{{ t("applicationTitle") }}</h3><p>{{ t("applicationDescription") }}</p></header>
+    <header><h3>1. Lire et structurer l’offre</h3><p>L’agent utilise ton profil, tes critères privés, ta mémoire et les règles de travail enregistrées dans MongoDB.</p></header>
     <form class="generation-form" (ngSubmit)="analyze()">
       <div class="field-grid">
         <label>{{ t("model") }}
@@ -34,6 +52,21 @@
             <option *ngFor="let model of models" [value]="model.selector" [disabled]="!model.configured">{{ model.label }}</option>
           </select>
           <small class="hint" *ngIf="selectedModel">{{ selectedModel.note }} · {{ selectedModel.configured ? t("modelConfigured") : t("modelMissingKey") }}</small>
+        </label>
+        <label>Variante de matching
+          <select name="variant" [(ngModel)]="form.variant">
+            <option value="auto">Automatique</option>
+            <option value="signal_processing">Traitement du signal</option>
+            <option value="aerospace_software">Spatial / segment sol</option>
+            <option value="python_backend">Python backend</option>
+            <option value="data_science">Data science</option>
+            <option value="software_engineering">Ingénierie logicielle</option>
+            <option value="technical_project_manager">Pilotage technique</option>
+            <option value="validation_system">Validation / système</option>
+            <option value="research">Recherche</option>
+            <option value="university">Université</option>
+            <option value="general">Général</option>
+          </select>
         </label>
         <label>{{ t("company") }}<input name="company" [(ngModel)]="form.company" maxlength="180" required /></label>
         <label>{{ t("role") }}<input name="role" [(ngModel)]="form.role" maxlength="180" required /></label>
@@ -43,21 +76,8 @@
         <label>{{ t("letterLanguage") }}<select name="letterLang" [(ngModel)]="form.letterLang" [disabled]="!form.includeLetter"><option value="fr">{{ t("languageFr") }}</option><option value="en">{{ t("languageEn") }}</option></select></label>
       </div>
       <label>{{ t("offerText") }}<textarea name="offerText" [(ngModel)]="form.offerText" rows="13" minlength="50" maxlength="200000" required [placeholder]="t('offerPlaceholder')"></textarea></label>
-      <div class="actions"><button class="btn primary" type="submit" [disabled]="!canAnalyze">{{ analyzing ? t("analyzing") : t("analyzeOffer") }}</button></div>
+      <div class="actions"><button class="btn primary" type="submit" [disabled]="!canAnalyze">{{ analyzing ? t("analyzing") : "Lire, matcher et analyser l’offre" }}</button></div>
     </form>
-  </article>
-
-  <article class="import-card">
-    <header><h3>{{ t("publicTitle") }}</h3><p>{{ t("publicDescription") }}</p></header>
-    <label>{{ t("publicInstruction") }}<textarea name="publicInstruction" rows="5" maxlength="12000" [(ngModel)]="publicInstruction" [placeholder]="t('publicPlaceholder')"></textarea></label>
-    <div class="actions">
-      <button class="btn primary" type="button" [disabled]="publicBusy || (!publicInstruction.trim() && !session.messages.length)" (click)="proposePublicProfile()">{{ publicBusy ? t("proposingPublic") : t("proposePublic") }}</button>
-      <a class="btn" routerLink="/public/cv">{{ t("viewPublic") }}</a>
-    </div>
-    <section class="proposal" *ngIf="session.pendingPublicProfile">
-      <h4>{{ t("proposalTitle") }}</h4><p>{{ session.pendingPublicProfileSummary }}</p>
-      <button class="btn primary" type="button" [disabled]="publicBusy" (click)="applyPublicProfile()">{{ publicBusy ? t("applyingPublic") : t("applyPublic") }}</button>
-    </section>
   </article>
 
   <div class="workspace">
@@ -72,7 +92,7 @@
 
     <article class="import-card result" *ngIf="selected as application">
       <header class="result-header">
-        <div><h3>{{ application.role }} — {{ application.company }}</h3><p>{{ t("template") }} : {{ application.templateName }} · {{ application.model }}</p></div>
+        <div><h3>{{ application.role }} — {{ application.company }}</h3><p>{{ t("template") }} : {{ application.templateName }} · {{ application.model }} · variante {{ application.variant }}</p></div>
         <div class="actions">
           <button class="btn primary" type="button" [disabled]="downloading || !application.cvDownloadReady" (click)="download(application, 'cv')">{{ t("downloadCv") }}</button>
           <button class="btn" type="button" [disabled]="downloading || !application.letterDownloadReady" (click)="download(application, 'letter')">{{ t("downloadLetter") }}</button>
@@ -82,29 +102,30 @@
 
       <div class="result-grid">
         <section class="result-section">
-          <h4>{{ t("analysis") }}</h4><h5>{{ t("strengths") }}</h5><ul><li *ngFor="let item of application.analysis.strengths">{{ item }}</li></ul>
+          <h4>2. Analyse Guillaume ↔ offre</h4>
+          <h5>{{ t("strengths") }}</h5><ul><li *ngFor="let item of application.analysis.strengths">{{ item }}</li></ul>
           <h5>{{ t("gaps") }}</h5><ul><li *ngFor="let item of application.analysis.gaps">{{ item }}</li></ul>
           <h5>{{ t("recommendations") }}</h5><ul><li *ngFor="let item of application.analysis.recommendations">{{ item }}</li></ul>
         </section>
         <section class="result-section">
-          <h4>{{ t("targetedCv") }}</h4><h5>{{ application.targetedCv.title }}</h5><p>{{ application.targetedCv.summary }}</p>
+          <h4>Positionnement recommandé</h4><h5>{{ application.targetedCv.title }}</h5><p>{{ application.targetedCv.summary }}</p>
           <h5>{{ t("skills") }}</h5><div class="chips"><span class="chip" *ngFor="let skill of application.targetedCv.skills">{{ skill }}</span></div>
           <div class="experience" *ngFor="let experience of application.targetedCv.experiences"><strong>{{ experience.role }} — {{ experience.company }}</strong><p *ngFor="let bullet of experience.bullets">{{ bullet }}</p></div>
         </section>
       </div>
 
       <section class="result-section" *ngIf="application.questions.length">
-        <h4>{{ t("questionsTitle") }}</h4><p class="hint">{{ t("questionsDescription") }}</p>
+        <h4>Informations réellement manquantes</h4><p class="hint">Les réponses sont mémorisées pour cette candidature puis l’analyse est recalculée.</p>
         <label *ngFor="let question of application.questions">
           {{ question.question }}
           <small class="hint">{{ question.rationale }}</small>
           <textarea rows="4" [ngModel]="questionAnswers[questionKey(question)] || ''" (ngModelChange)="questionAnswers[questionKey(question)] = $event" [name]="questionKey(question)" [placeholder]="t('answerPlaceholder')"></textarea>
         </label>
-        <div class="actions"><button class="btn primary" type="button" [disabled]="answering || !hasAnsweredQuestions" (click)="answerSelected()">{{ answering ? t("recalculating") : t("saveAnswers") }}</button></div>
+        <div class="actions"><button class="btn primary" type="button" [disabled]="answering || !hasAnsweredQuestions" (click)="answerSelected()">{{ answering ? t("recalculating") : "Mémoriser et refaire l’analyse" }}</button></div>
       </section>
 
       <section class="result-section">
-        <h4>{{ t("generationTitle") }}</h4><p class="hint">{{ t("generationDescription") }}</p>
+        <h4>3. Rédaction ciblée</h4><p class="hint">La génération reste bloquée jusqu’à ta confirmation explicite.</p>
         <div class="field-grid">
           <label>{{ t("cvLanguage") }}<select [(ngModel)]="application.cvLang"><option value="fr">{{ t("languageFr") }}</option><option value="en">{{ t("languageEn") }}</option></select></label>
           <label>{{ t("includeLetter") }}<select [(ngModel)]="application.includeLetter"><option [ngValue]="true">{{ t("yes") }}</option><option [ngValue]="false">{{ t("no") }}</option></select></label>
@@ -113,21 +134,35 @@
         <div class="actions"><button class="btn primary" type="button" [disabled]="generating" (click)="generateSelected()">{{ generating ? t("generating") : t("validateAndGenerate") }}</button></div>
       </section>
 
-      <section class="result-section" *ngIf="application.coverLetter"><h4>{{ t("letterPreview") }}</h4><textarea readonly rows="12" [value]="application.coverLetter"></textarea></section>
+      <section class="result-section" *ngIf="application.coverLetter"><h4>Aperçu texte de la lettre</h4><textarea readonly rows="12" [value]="application.coverLetter"></textarea></section>
 
       <section class="result-section" *ngIf="application.cvDownloadReady">
-        <h4>{{ t("revisionTitle") }}</h4><p class="hint">{{ t("revisionDescription") }}</p>
+        <h4>4. Modifier la candidature par interaction</h4><p class="hint">Exemples : raccourcis le profil, insiste sur le signal, retire le projet VEV, rends la lettre moins formelle.</p>
         <textarea rows="5" [(ngModel)]="reviseInstruction" [placeholder]="t('revisionPlaceholder')"></textarea>
-        <div class="actions"><button class="btn primary" type="button" [disabled]="revising || !reviseInstruction.trim()" (click)="reviseSelected()">{{ revising ? t("revising") : t("revise") }}</button></div>
+        <div class="actions"><button class="btn primary" type="button" [disabled]="revising || !reviseInstruction.trim()" (click)="reviseSelected()">{{ revising ? t("revising") : "Modifier puis régénérer" }}</button></div>
       </section>
 
       <section class="review-fields">
+        <h4>5. Suivi et validation</h4>
         <label>{{ t("statusLabel") }}<select [(ngModel)]="application.status"><option *ngFor="let item of statuses" [value]="item">{{ statusText(item) }}</option></select></label>
         <label class="notes-field">{{ t("notes") }}<textarea [(ngModel)]="application.notes" rows="4"></textarea></label>
         <button class="btn primary" type="button" [disabled]="saving" (click)="updateSelected()">{{ saving ? t("saving") : t("save") }}</button>
       </section>
     </article>
   </div>
+
+  <article class="import-card">
+    <header><h3>Mise à jour contrôlée du CV public</h3><p>{{ t("publicDescription") }}</p></header>
+    <label>{{ t("publicInstruction") }}<textarea name="publicInstruction" rows="5" maxlength="12000" [(ngModel)]="publicInstruction" [placeholder]="t('publicPlaceholder')"></textarea></label>
+    <div class="actions">
+      <button class="btn primary" type="button" [disabled]="publicBusy || (!publicInstruction.trim() && !session.messages.length)" (click)="proposePublicProfile()">{{ publicBusy ? t("proposingPublic") : t("proposePublic") }}</button>
+      <a class="btn" routerLink="/public/cv">{{ t("viewPublic") }}</a>
+    </div>
+    <section class="proposal" *ngIf="session.pendingPublicProfile">
+      <h4>{{ t("proposalTitle") }}</h4><p>{{ session.pendingPublicProfileSummary }}</p>
+      <button class="btn primary" type="button" [disabled]="publicBusy" (click)="applyPublicProfile()">{{ publicBusy ? t("applyingPublic") : t("applyPublic") }}</button>
+    </section>
+  </article>
 
   <a class="btn back-link" routerLink="/admin">{{ t("back") }}</a>
 </section>
