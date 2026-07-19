@@ -81,7 +81,6 @@ export class AdminCvAgentPageComponent implements OnInit, OnDestroy {
     this.loadModels();
     this.load();
     this.loadSession();
-    this.loadSourceStatus();
   }
 
   ngOnDestroy(): void {
