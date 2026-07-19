@@ -22,6 +22,7 @@ import { AdminUsersPageComponent } from "./features/admin/admin-users-page.compo
 import { AdminGroupsPageComponent } from "./features/admin/admin-groups-page.component";
 import { AdminAclPageComponent } from "./features/admin/admin-acl-page.component";
 import { AdminCvImportPageComponent } from "./features/admin/admin-cv-import-page.component";
+import { AdminCvAgentPageComponent } from "./features/admin/admin-cv-agent-page.component";
 import { AdminMakeLogsPageComponent } from "./features/admin/admin-make-logs-page.component";
 import { AdminErrorLogsPageComponent } from "./features/admin/admin-error-logs-page.component";
 import { AdminStorageRedundancyPageComponent } from "./features/admin/admin-storage-redundancy-page.component";
@@ -109,6 +110,7 @@ export const routes: Routes = [
       { path: "admin/groups", component: AdminGroupsPageComponent, canActivate: [AdminGuard] },
       { path: "admin/acl", component: AdminAclPageComponent, canActivate: [AdminGuard] },
       { path: "admin/cv-import", component: AdminCvImportPageComponent, canActivate: [AdminGuard] },
+      { path: "admin/cv-agent", component: AdminCvAgentPageComponent, canActivate: [AdminGuard] },
       { path: "admin/make-logs", component: AdminMakeLogsPageComponent, canActivate: [AdminGuard] },
       { path: "admin/error-logs", component: AdminErrorLogsPageComponent, canActivate: [AdminGuard] },
       { path: "admin/storage-redundancy", component: AdminStorageRedundancyPageComponent, canActivate: [AdminGuard] },
