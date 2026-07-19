@@ -3,8 +3,8 @@ import { cvAgentText } from "./cv-agent.i18n";
 
 describe("cvAgentText", () => {
   it("returns French and English translations", () => {
-    expect(cvAgentText("fr", "downloadCv")).toBe("Télécharger le CV");
-    expect(cvAgentText("en", "downloadCv")).toBe("Download résumé");
+    expect(cvAgentText("fr", "downloadCv")).toBe("Télécharger le CV PDF");
+    expect(cvAgentText("en", "downloadCv")).toBe("Download CV PDF");
   });
 
   it("falls back to French for an unsupported locale", () => {
