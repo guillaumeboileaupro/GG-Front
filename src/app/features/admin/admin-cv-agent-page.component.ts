@@ -59,6 +59,7 @@ export class AdminCvAgentPageComponent implements OnInit, OnDestroy {
   publicBusy = false;
   importingSources = false;
   previewBusy = false;
+  privateDetailsVisible = false;
   downloading: DownloadKind | "" = "";
   previewUrl: SafeResourceUrl | null = null;
   error = "";
@@ -161,6 +162,10 @@ export class AdminCvAgentPageComponent implements OnInit, OnDestroy {
 
   importSourceArchive(): void {
     if (!this.sourceArchiveFile || this.importingSources) return;
+    if (!this.sourceImportDryRun && this.sourceStatus.total > 0) {
+      const confirmed = window.confirm(`Remplacer le snapshot MongoDB actuel (${this.sourceStatus.total} fichiers) par l'archive "${this.sourceArchiveFile.name}" ?`);
+      if (!confirmed) return;
+    }
     this.importingSources = true;
     this.clearFeedback();
     this.cvAgent.importSourcesZip(this.sourceArchiveFile, this.sourceImportDryRun).subscribe({
@@ -239,6 +244,12 @@ export class AdminCvAgentPageComponent implements OnInit, OnDestroy {
         this.chatBusy = false;
       }
     });
+  }
+
+  previewText(value: string, maxLength = 320): string {
+    const text = value.trim();
+    if (this.privateDetailsVisible || text.length <= maxLength) return text;
+    return `${text.slice(0, maxLength).trim()}...`;
   }
 
   analyze(): void {
