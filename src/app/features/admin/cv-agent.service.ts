@@ -55,12 +55,40 @@ export type CvAgentModelsDto = {
   options: CvAgentModelOption[];
 };
 
+export type CvAgentCompetencyDecision = {
+  requirement: string;
+  decision: "yes" | "partial" | "no_evidence" | "unknown" | "contradictory" | "rejected";
+  confidence: number;
+  summary: string;
+  evidence: string[];
+};
+
+export type CvAgentEvidenceFact = {
+  value?: string;
+  requirement?: string;
+  decision?: string;
+  confidence?: number;
+};
+
 export type CvAgentAnalysis = {
   keywords: string[];
   requiredSkills: string[];
   strengths: string[];
+  transferableSkills?: string[];
   gaps: string[];
+  blockers?: string[];
   recommendations: string[];
+  verdict?: string;
+  matchLevel?: string;
+  recommendedPositioning?: string;
+  score?: number;
+  profileScore?: number;
+  criteriaScore?: number;
+  geographyScore?: number;
+  priority?: "forte" | "moyenne" | "faible";
+  competencyDecisions?: CvAgentCompetencyDecision[];
+  evidenceFacts?: CvAgentEvidenceFact[];
+  warnings?: string[];
 };
 
 export type CvAgentExperience = {
