@@ -331,7 +331,7 @@ export class AdminCvAgentPageComponent implements OnInit, OnDestroy {
           this.select(updated);
           this.generating = false;
           this.status = this.t("generatedSuccess");
-          this.previewCv(updated);
+          this.previewGeneratedDocument(updated);
         },
         error: (error: unknown) => {
           this.error = this.errorMessage(error, "generationError");
@@ -361,7 +361,7 @@ export class AdminCvAgentPageComponent implements OnInit, OnDestroy {
           this.reviseInstruction = "";
           this.revising = false;
           this.status = this.t("revisedSuccess");
-          this.previewCv(updated);
+          this.previewGeneratedDocument(updated);
         },
         error: (error: unknown) => {
           this.error = this.errorMessage(error, "revisionError");
@@ -404,6 +404,14 @@ export class AdminCvAgentPageComponent implements OnInit, OnDestroy {
 
   previewLetter(application: CvApplicationDto): void {
     this.previewPdf(application, "letter");
+  }
+
+  previewGeneratedDocument(application: CvApplicationDto): void {
+    if (application.includeLetter && application.letterDownloadReady) {
+      this.previewLetter(application);
+      return;
+    }
+    this.previewCv(application);
   }
 
   previewPdf(application: CvApplicationDto, kind: "cv" | "letter"): void {
