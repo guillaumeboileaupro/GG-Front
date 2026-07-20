@@ -3,7 +3,7 @@
   "version": 1,
   "newProjectRoot": "",
   "projects": {
-    "personal-cloud-front": {
+    "GG-Front": {
       "projectType": "application",
       "schematics": {},
       "root": "",
@@ -13,7 +13,7 @@
         "build": {
           "builder": "@angular-devkit/build-angular:application",
           "options": {
-            "outputPath": "dist/personal-cloud-front",
+            "outputPath": "dist/GG-Front",
             "index": "src/index.html",
             "browser": "src/main.ts",
             "polyfills": ["zone.js"],
@@ -54,11 +54,11 @@
           "builder": "@angular-devkit/build-angular:dev-server",
           "configurations": {
             "development": {
-              "buildTarget": "personal-cloud-front:build:development",
+              "buildTarget": "GG-Front:build:development",
               "proxyConfig": "proxy.conf.json"
             },
             "production": {
-              "buildTarget": "personal-cloud-front:build:production"
+              "buildTarget": "GG-Front:build:production"
             }
           },
           "defaultConfiguration": "development"

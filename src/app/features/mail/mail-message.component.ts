@@ -1,6 +1,6 @@
 import { CommonModule } from "@angular/common";
 import { Component, Input } from "@angular/core";
-import { MailMessageDto } from "personal-cloud-shared";
+import { MailMessageDto } from "gg-shared";
 
 @Component({
   selector: "mail-message",

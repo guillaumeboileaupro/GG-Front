@@ -2,7 +2,7 @@ import { CommonModule } from "@angular/common";
 import { Component, OnInit } from "@angular/core";
 import { Router } from "@angular/router";
 import { ApiService } from "../../core/api/api.service";
-import { CvDto } from "personal-cloud-shared";
+import { CvDto } from "gg-shared";
 import { DialogService } from "../../core/ui/dialog.service";
 
 @Component({

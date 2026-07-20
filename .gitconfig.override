@@ -1,4 +1,4 @@
-[url "file:///home/gboileau/personal-cloud-front/stubs/personal-cloud-shared"]
-	insteadOf = ssh://git@github.com:guillaumeboileaupro/personal-cloud-shared.git
-	insteadOf = git@github.com:guillaumeboileaupro/personal-cloud-shared.git
-	insteadOf = ssh://git@github.com/guillaumeboileaupro/personal-cloud-shared.git
+[url "file:///home/gboileau/GG-Project/GG-Front/stubs/GG-Shared"]
+	insteadOf = ssh://git@github.com:guillaumeboileaupro/GG-Shared.git
+	insteadOf = git@github.com:guillaumeboileaupro/GG-Shared.git
+	insteadOf = ssh://git@github.com/guillaumeboileaupro/GG-Shared.git

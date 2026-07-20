@@ -2,7 +2,7 @@ import { CommonModule } from "@angular/common";
 import { Component, OnDestroy, OnInit } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { ActivatedRoute, Router } from "@angular/router";
-import { PhotoDto } from "personal-cloud-shared";
+import { PhotoDto } from "gg-shared";
 import { ApiService } from "../../../core/api/api.service";
 import { SnackbarService } from "../../../core/ui/snackbar.service";
 import { RawDevelopSettings } from "./raw-develop.model";

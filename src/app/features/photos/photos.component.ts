@@ -11,7 +11,7 @@ import {
 } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { ActivatedRoute, Router } from "@angular/router";
-import { AlbumDto, CreateAlbumRequestDto, CreateShareRequestDto, DriveFileDto, PhotoDto, ShareLinkDto } from "personal-cloud-shared";
+import { AlbumDto, CreateAlbumRequestDto, CreateShareRequestDto, DriveFileDto, PhotoDto, ShareLinkDto } from "gg-shared";
 import * as L from "leaflet";
 import { ApiService } from "../../core/api/api.service";
 import { EmptyStateComponent } from "../../core/ui/empty-state.component";

@@ -1,6 +1,6 @@
 import { CommonModule } from "@angular/common";
 import { Component, EventEmitter, Input, Output } from "@angular/core";
-import { DriveFileDto } from "personal-cloud-shared";
+import { DriveFileDto } from "gg-shared";
 
 @Component({
   selector: "folder-tree",

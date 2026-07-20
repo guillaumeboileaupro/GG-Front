@@ -2,7 +2,7 @@ import { Injectable } from "@angular/core";
 import { BehaviorSubject, Subject, firstValueFrom } from "rxjs";
 import { debounceTime } from "rxjs/operators";
 import { NotesApiService } from "./notes-api.service";
-import { UpdateNoteBlockRequestDto, UpdateNotePageRequestDto, ReorderBlocksRequestDto } from "personal-cloud-shared";
+import { UpdateNoteBlockRequestDto, UpdateNotePageRequestDto, ReorderBlocksRequestDto } from "gg-shared";
 
 export type NotesViewState = {
   state: "active" | "archived" | "trash";

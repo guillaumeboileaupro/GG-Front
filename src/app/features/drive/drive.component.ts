@@ -4,7 +4,7 @@ import { HttpEventType } from "@angular/common/http";
 import { forkJoin, of, catchError } from "rxjs";
 import { ActivatedRoute, Router } from "@angular/router";
 import { ApiService } from "../../core/api/api.service";
-import { CreateShareRequestDto, DriveFileDto, ShareLinkDto } from "personal-cloud-shared";
+import { CreateShareRequestDto, DriveFileDto, ShareLinkDto } from "gg-shared";
 import { FileTableComponent } from "./components/file-table.component";
 import { ButtonComponent } from "../../core/ui/button.component";
 import { BreadcrumbsComponent, Crumb } from "../../core/ui/breadcrumbs.component";

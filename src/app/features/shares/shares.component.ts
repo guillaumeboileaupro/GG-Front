@@ -4,7 +4,7 @@ import { FormsModule } from "@angular/forms";
 import { SharesApiService } from "../../core/api/shares-api.service";
 import { ApiService } from "../../core/api/api.service";
 import { NotesApiService } from "../notes/notes-api.service";
-import { ShareLinkDto, ShareListResponseDto } from "personal-cloud-shared";
+import { ShareLinkDto, ShareListResponseDto } from "gg-shared";
 import { copyToClipboard } from "../../core/utils/clipboard.util";
 import { DialogService } from "../../core/ui/dialog.service";
 import { SnackbarService } from "../../core/ui/snackbar.service";

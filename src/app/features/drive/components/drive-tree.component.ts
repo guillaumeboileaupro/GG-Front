@@ -1,7 +1,7 @@
 import { CommonModule } from "@angular/common";
 import { Component, ElementRef, HostListener, OnInit, ViewChild } from "@angular/core";
 import { ApiService } from "../../../core/api/api.service";
-import { DriveFileDto } from "personal-cloud-shared";
+import { DriveFileDto } from "gg-shared";
 import { MenuComponent, MenuItemComponent } from "../../../core/ui/menu.component";
 import { SnackbarService } from "../../../core/ui/snackbar.service";
 import { DialogService } from "../../../core/ui/dialog.service";

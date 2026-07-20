@@ -9,7 +9,7 @@ import {
   GmailMessageListItemDto,
   GmailThreadDto,
   MailUploadDto
-} from "personal-cloud-shared";
+} from "gg-shared";
  
 
 @Component({

@@ -4,7 +4,7 @@ import { ActivatedRoute } from "@angular/router";
 import { SharesApiService } from "../../core/api/shares-api.service";
 import { I18nPipe } from "../../core/utils/i18n.pipe";
 import { I18nService } from "../../core/utils/i18n.service";
-import { NoteBlockDto, ResolveShareResponseDto } from "personal-cloud-shared";
+import { NoteBlockDto, ResolveShareResponseDto } from "gg-shared";
 
 @Component({
   selector: "app-share-viewer",

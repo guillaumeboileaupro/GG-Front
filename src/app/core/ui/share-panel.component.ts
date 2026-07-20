@@ -1,7 +1,7 @@
 import { CommonModule } from "@angular/common";
 import { Component, Input, OnChanges, SimpleChanges } from "@angular/core";
 import { FormsModule } from "@angular/forms";
-import { ShareLinkDto, ShareTargetType } from "personal-cloud-shared";
+import { ShareLinkDto, ShareTargetType } from "gg-shared";
 import { SharesApiService } from "../api/shares-api.service";
 import { I18nPipe } from "../utils/i18n.pipe";
 

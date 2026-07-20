@@ -1,4 +1,4 @@
-import { PhotoDto } from "personal-cloud-shared";
+import { PhotoDto } from "gg-shared";
 
 export const RAW_EXTENSIONS: Array<{ ext: string; desc: string }> = [
   { ext: ".dng", desc: "Adobe Digital Negative (format RAW universel)" },

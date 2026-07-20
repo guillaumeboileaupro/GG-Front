@@ -2,7 +2,7 @@ import { CommonModule } from "@angular/common";
 import { Component, HostListener, OnInit, computed } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { Router } from "@angular/router";
-import { CreateShareRequestDto, DriveFileDto } from "personal-cloud-shared";
+import { CreateShareRequestDto, DriveFileDto } from "gg-shared";
 import { ApiService } from "../../core/api/api.service";
 import { AuthService } from "../../core/auth/auth.service";
 import { MenuComponent, MenuItemComponent } from "../../core/ui/menu.component";

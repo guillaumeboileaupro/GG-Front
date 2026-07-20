@@ -1,5 +1,5 @@
 {
-  "name": "personal-cloud-front",
+  "name": "gg-front",
   "version": "1.0.0",
   "private": true,
   "scripts": {
@@ -23,7 +23,7 @@
     "@angular/router": "^17.3.0",
     "@angular/service-worker": "^17.3.0",
     "leaflet": "^1.9.4",
-    "personal-cloud-shared": "file:stubs/personal-cloud-shared",
+    "gg-shared": "file:stubs/GG-Shared",
     "rxjs": "^7.8.1",
     "tslib": "^2.6.2",
     "zone.js": "^0.14.3"

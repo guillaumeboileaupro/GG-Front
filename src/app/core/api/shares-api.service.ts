@@ -9,7 +9,7 @@ import {
   ResolveShareResponseDto,
   ShareLinkDto,
   ShareListResponseDto
-} from "personal-cloud-shared";
+} from "gg-shared";
 import { endpoints } from "./endpoints";
 
 @Injectable({ providedIn: "root" })

@@ -1,4 +1,4 @@
-import { DriveFileDto, PhotoDto } from "personal-cloud-shared";
+import { DriveFileDto, PhotoDto } from "gg-shared";
 import { Asset, AssetExif } from "../models/asset.model";
 
 export function assetIdFromPhoto(photo: PhotoDto): string {

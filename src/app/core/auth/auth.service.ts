@@ -2,7 +2,7 @@ import { Injectable, computed, signal } from "@angular/core";
 import { tap, throwError } from "rxjs";
 import { ApiService } from "../api/api.service";
 import { TokenStorageService } from "./token-storage.service";
-import { AuthSessionDto, AuthTokenDto, LoginRequestDto, MeDto, RegisterRequestDto } from "personal-cloud-shared";
+import { AuthSessionDto, AuthTokenDto, LoginRequestDto, MeDto, RegisterRequestDto } from "gg-shared";
 
 @Injectable({ providedIn: "root" })
 export class AuthService {

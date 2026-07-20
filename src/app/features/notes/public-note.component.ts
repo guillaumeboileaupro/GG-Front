@@ -1,7 +1,7 @@
 import { CommonModule } from "@angular/common";
 import { Component, OnInit } from "@angular/core";
 import { ActivatedRoute, RouterLink } from "@angular/router";
-import { NoteDto } from "personal-cloud-shared";
+import { NoteDto } from "gg-shared";
 import { NotesApiService } from "./notes-api.service";
 import { EmptyStateComponent } from "../../core/ui/empty-state.component";
 

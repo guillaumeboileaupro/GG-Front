@@ -1,7 +1,7 @@
 import { CommonModule } from "@angular/common";
 import { Component, OnInit } from "@angular/core";
 import { ApiService } from "../../core/api/api.service";
-import { MeDto } from "personal-cloud-shared";
+import { MeDto } from "gg-shared";
 
 @Component({
   selector: "users-admin",

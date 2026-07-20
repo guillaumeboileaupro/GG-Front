@@ -30,7 +30,7 @@ import {
   UpdatePhotoRequestDto,
   PatchShareRequestDto,
   ResolveShareResponseDto
-} from "personal-cloud-shared";
+} from "gg-shared";
 import { RawDevelopSettings } from "../../features/photos/raw-develop/raw-develop.model";
 import { environment } from "../../../environments/environment";
 import { endpoints } from "./endpoints";

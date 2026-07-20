@@ -12,7 +12,7 @@ import {
   NotePageListResponseDto,
   NotePageState,
   ReorderBlocksRequestDto
-} from "personal-cloud-shared";
+} from "gg-shared";
 import { SnackbarService } from "../../core/ui/snackbar.service";
 import { NotesApiService } from "./notes-api.service";
 import { NotesStateService, SaveStatus } from "./notes-state.service";

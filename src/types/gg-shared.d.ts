@@ -1,4 +1,4 @@
-declare module "personal-cloud-shared" {
+declare module "gg-shared" {
   export interface LoginRequestDto {
     email: string;
     password: string;

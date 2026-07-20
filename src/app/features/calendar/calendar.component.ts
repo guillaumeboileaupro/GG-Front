@@ -7,7 +7,7 @@ import {
   CalendarNoteDto,
   CalendarRecurrenceDto,
   CalendarVisibility
-} from "personal-cloud-shared";
+} from "gg-shared";
 import { CalendarApiService } from "./calendar-api.service";
 import {
   addDays,

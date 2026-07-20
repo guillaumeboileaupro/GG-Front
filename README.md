@@ -31,11 +31,11 @@ Application: `http://localhost:4200`
 
 ## API
 - Base dev: `http://api.localhost` (modifiez `src/environments/environment.ts`).
-- DTO/types: dépendance git `personal-cloud-shared`.
+- DTO/types: dépendance git `GG-Shared`.
 
 ## Tester la PWA
 ```bash
 npm run build
-npx http-server -p 8080 -c-1 dist/personal-cloud-front
+npx http-server -p 8080 -c-1 dist/GG-Front
 ```
 Ouvrez `http://localhost:8080` puis installez l’application depuis le navigateur.

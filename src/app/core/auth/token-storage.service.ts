@@ -1,5 +1,5 @@
 import { Injectable } from "@angular/core";
-import { AuthTokenDto } from "personal-cloud-shared";
+import { AuthTokenDto } from "gg-shared";
 
 const ACCESS_KEY = "pc_access_token";
 const REFRESH_KEY = "pc_refresh_token";

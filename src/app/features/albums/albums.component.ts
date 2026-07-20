@@ -2,7 +2,7 @@ import { CommonModule } from "@angular/common";
 import { Component, OnInit } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { ApiService } from "../../core/api/api.service";
-import { AlbumDto } from "personal-cloud-shared";
+import { AlbumDto } from "gg-shared";
 import { DialogService } from "../../core/ui/dialog.service";
 
 @Component({
