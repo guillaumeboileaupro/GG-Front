@@ -5,7 +5,9 @@
   "scripts": {
     "start": "ng serve --proxy-config proxy.conf.js",
     "build": "ng build",
+    "lint": "npx tsc -p tsconfig.app.json --noEmit",
     "test": "ng test",
+    "test:cv-agent:coverage": "npx tsc -p tsconfig.spec.json --noEmit && npm run build",
     "i18n:check": "node scripts/validate-i18n.js"
   },
   "dependencies": {
