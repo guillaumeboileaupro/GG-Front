@@ -1,7 +1,7 @@
 import { HttpContextToken, HttpErrorResponse, HttpHandlerFn, HttpInterceptorFn, HttpRequest } from "@angular/common/http";
 import { inject } from "@angular/core";
 import { Router } from "@angular/router";
-import { AuthTokenDto } from "personal-cloud-shared";
+import { AuthTokenDto } from "gg-shared";
 import { Observable, catchError, finalize, shareReplay, switchMap, throwError } from "rxjs";
 import { AuthService } from "./auth.service";
 

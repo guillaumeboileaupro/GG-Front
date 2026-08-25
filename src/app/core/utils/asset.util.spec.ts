@@ -1,11 +1,11 @@
-import { DriveFileDto, PhotoDto } from "personal-cloud-shared";
+import { FileItemDto, PhotoDto } from "gg-shared";
 import { assetIdFromDrive, assetIdFromPhoto, driveToAsset, photoToAsset } from "./asset.util";
 
 describe("asset.util", () => {
   it("resolves stable ids from photos and drive files", () => {
     expect(assetIdFromPhoto({ id: "photo-1", fileId: "file-1" } as PhotoDto)).toBe("file-1");
     expect(assetIdFromPhoto({ id: "photo-1" } as PhotoDto)).toBe("photo-1");
-    expect(assetIdFromDrive({ id: "drive-1" } as DriveFileDto)).toBe("drive-1");
+    expect(assetIdFromDrive({ id: "drive-1" } as FileItemDto)).toBe("drive-1");
   });
 
   it("maps photos to assets with defaults and exif metadata", () => {
@@ -77,15 +77,17 @@ describe("asset.util", () => {
   it("maps drive files, images and folders to assets", () => {
     expect(driveToAsset({
       id: "image-1",
+      ownerId: "owner-1",
       name: "image.jpg",
+      mimeType: "image/jpeg",
       type: "image/jpeg",
+      storageKey: "storage-key-1",
       size: 42,
       createdAt: "2026-07-01T10:00:00.000Z",
       updatedAt: "2026-07-01T11:00:00.000Z",
-      downloadUrl: "/download",
       parentId: "folder-1",
       isFolder: false
-    } as DriveFileDto)).toEqual(jasmine.objectContaining({
+    })).toEqual(jasmine.objectContaining({
       id: "image-1",
       filename: "image.jpg",
       mimeType: "image/jpeg",
@@ -96,11 +98,15 @@ describe("asset.util", () => {
 
     expect(driveToAsset({
       id: "folder-1",
+      ownerId: "owner-1",
       name: "Folder",
+      mimeType: "folder",
+      storageKey: "storage-key-2",
+      size: 0,
       createdAt: "2026-07-01T10:00:00.000Z",
       updatedAt: "2026-07-01T11:00:00.000Z",
       isFolder: true
-    } as DriveFileDto)).toEqual(jasmine.objectContaining({
+    })).toEqual(jasmine.objectContaining({
       mimeType: "application/octet-stream",
       size: 0,
       folderId: null,

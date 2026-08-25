@@ -436,7 +436,6 @@ describe("AlbumsComponent album management", () => {
     expect(component.fileUrlForId("missing-file")).toBe("");
     expect(component.photoLabel({ id: "p1", filename: "named.jpg" } as never, 0)).toBe("named.jpg");
     expect(component.photoLabel({ id: "p2", originalName: "original.jpg" } as never, 1)).toBe("original.jpg");
-    expect(component.photoLabel({ id: "p3", title: "Title" } as never, 2)).toBe("Title");
     expect(component.photoLabel({ id: "p4" } as never, 3)).toBe("album.photoLabel");
   });
 

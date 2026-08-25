@@ -1,4 +1,4 @@
-import { PublicCvProfileDto, PublicCvTimelineEntryDto } from "personal-cloud-shared";
+import { PublicCvProfileDto, PublicCvTimelineEntryDto } from "gg-shared";
 import { CvPublicLogoKey } from "./public-cv-logos.registry";
 
 export type PublicCvTimelineEntryWithLogo = PublicCvTimelineEntryDto & {

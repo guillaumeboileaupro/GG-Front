@@ -11,7 +11,7 @@ import {
 } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { ActivatedRoute, Router } from "@angular/router";
-import { DriveFileDto, PhotoDto, ShareTargetType, UpdatePhotoRequestDto } from "personal-cloud-shared";
+import { FileItemDto, PhotoDto, ShareTargetType, UpdatePhotoRequestDto } from "gg-shared";
 import * as L from "leaflet";
 import { ApiService, type StorageVolumeDto } from "../../core/api/api.service";
 import { EmptyStateComponent } from "../../core/ui/empty-state.component";
@@ -114,7 +114,7 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
   pendingDeleteIds: string[] = [];
 
   moveDialogOpen = false;
-  moveFolders: DriveFileDto[] = [];
+  moveFolders: FileItemDto[] = [];
   moveLoading = false;
   pendingMoveIds: string[] = [];
 
@@ -313,7 +313,7 @@ export class PhotosComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   photoLabel(photo: PhotoDto, index: number) {
-    return photo.filename || photo.originalName || photo.title || `Photo ${index + 1}`;
+    return photo.filename || photo.originalName || `Photo ${index + 1}`;
   }
 
   tileAspectRatio(photo: PhotoDto): string {

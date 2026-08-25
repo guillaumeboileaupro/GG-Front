@@ -1,4 +1,4 @@
-import { PhotoDto } from "personal-cloud-shared";
+import { PhotoDto } from "gg-shared";
 
 export const RAW_EXTENSIONS: Array<{ ext: string; key: string }> = [
   { ext: ".dng", key: "raw.desc.dng" },

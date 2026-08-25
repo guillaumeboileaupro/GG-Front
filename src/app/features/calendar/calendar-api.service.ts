@@ -6,7 +6,7 @@ import {
   CalendarEventDto,
   CalendarNoteDto,
   UpdateCalendarEventRequestDto
-} from "personal-cloud-shared";
+} from "gg-shared";
 import { environment } from "../../../environments/environment";
 import { endpoints } from "../../core/api/endpoints";
 import { AppConfigService } from "../../core/config/app-config.service";

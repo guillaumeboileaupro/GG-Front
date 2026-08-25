@@ -8,7 +8,7 @@ import {
   NoteRevisionDto,
   NoteTagCountDto,
   UpdateNoteRequestDto
-} from "personal-cloud-shared";
+} from "gg-shared";
 import { AppConfigService } from "../../core/config/app-config.service";
 import { environment } from "../../../environments/environment";
 import { endpoints } from "../../core/api/endpoints";

@@ -9,7 +9,7 @@ import {
   type StorageVolumeDto,
   type StorageVolumeUsageDto
 } from "../../core/api/api.service";
-import { DriveFileDto, ShareTargetType } from "personal-cloud-shared";
+import { FileItemDto, ShareTargetType } from "gg-shared";
 import { FileTableComponent } from "./components/file-table.component";
 import { FileGridComponent } from "./components/file-grid.component";
 import { ButtonComponent } from "../../core/ui/button.component";
@@ -43,8 +43,8 @@ import { UploadDropzoneComponent } from "./components/upload-dropzone.component"
   styleUrls: ["./drive.component.css"]
 })
 export class DriveComponent implements OnInit, OnDestroy {
-  files: DriveFileDto[] = [];
-  folders: DriveFileDto[] = [];
+  files: FileItemDto[] = [];
+  folders: FileItemDto[] = [];
   selectedFolderId: string | null = null;
   currentFolderLabel = "";
   loading = false;
@@ -60,7 +60,7 @@ export class DriveComponent implements OnInit, OnDestroy {
   shareTargetType: ShareTargetType | null = null;
   shareTargetId: string | null = null;
   shareTargetName: string | null = null;
-  draggingFile: DriveFileDto | null = null;
+  draggingFile: FileItemDto | null = null;
   dragOverFolderId: string | null = null;
   dragOverRoot = false;
   highlightId: string | null = null;
@@ -127,7 +127,7 @@ export class DriveComponent implements OnInit, OnDestroy {
     const folders$ = this.api.listFolders({ parentId: this.selectedFolderId || undefined }).pipe(
       catchError(() => {
         this.errorFriendly = this.i18n.t("drive.error.loadFailed");
-        return of({ items: [] as DriveFileDto[] });
+        return of({ items: [] as FileItemDto[] });
       })
     );
 
@@ -140,7 +140,7 @@ export class DriveComponent implements OnInit, OnDestroy {
       .pipe(
         catchError(() => {
           this.errorFriendly = this.i18n.t("drive.error.loadFailed");
-          return of({ items: [] as DriveFileDto[] });
+          return of({ items: [] as FileItemDto[] });
         })
       );
 
@@ -171,7 +171,7 @@ export class DriveComponent implements OnInit, OnDestroy {
     });
   }
 
-  onFolderSelected(folder: DriveFileDto | null) {
+  onFolderSelected(folder: FileItemDto | null) {
     this.selectedFolderId = folder ? folder.id : null;
     this.currentFolderLabel = folder?.name || "";
     this.updateCrumbs();
@@ -225,7 +225,7 @@ export class DriveComponent implements OnInit, OnDestroy {
     }
   }
 
-  downloadFile(file: DriveFileDto) {
+  downloadFile(file: FileItemDto) {
     this.api.downloadFile(file.id).subscribe({
       next: (resp) => {
         const blob = resp.body as Blob;
@@ -240,7 +240,7 @@ export class DriveComponent implements OnInit, OnDestroy {
     });
   }
 
-  async deleteFile(file: DriveFileDto) {
+  async deleteFile(file: FileItemDto) {
     const ok = await this.dialog.confirm({
       title: this.i18n.t("common.delete"),
       message: this.i18n.t("drive.dialog.delete.message", undefined, { name: file.name })
@@ -252,7 +252,7 @@ export class DriveComponent implements OnInit, OnDestroy {
     });
   }
 
-  restoreFile(file: DriveFileDto) {
+  restoreFile(file: FileItemDto) {
     this.api.restoreFile(file.id).subscribe({
       next: () => this.loadFiles(),
       error: () => this.snack.show(this.i18n.t("drive.error.restoreFailed"), "error")
@@ -274,7 +274,7 @@ export class DriveComponent implements OnInit, OnDestroy {
     this.loadFiles();
   }
 
-  onToggleSelection(file: DriveFileDto) {
+  onToggleSelection(file: FileItemDto) {
     if (this.selectedIds.has(file.id)) {
       this.selectedIds.delete(file.id);
     } else {
@@ -282,7 +282,7 @@ export class DriveComponent implements OnInit, OnDestroy {
     }
   }
 
-  onOpen(file: DriveFileDto) {
+  onOpen(file: FileItemDto) {
     if (file.isFolder) {
       this.onFolderSelected(file);
     } else if (this.isPdf(file)) {
@@ -296,11 +296,11 @@ export class DriveComponent implements OnInit, OnDestroy {
     }
   }
 
-  openInPhotos(file: DriveFileDto) {
+  openInPhotos(file: FileItemDto) {
     this.router.navigate(["/photos"], { queryParams: { fileId: file.id } });
   }
 
-  onFileDragStart(file: DriveFileDto) {
+  onFileDragStart(file: FileItemDto) {
     if (file.isFolder) return;
     this.draggingFile = file;
   }
@@ -312,19 +312,19 @@ export class DriveComponent implements OnInit, OnDestroy {
     this.dragOverVolumeId = null;
   }
 
-  onFolderDragOver(event: DragEvent, folder: DriveFileDto) {
+  onFolderDragOver(event: DragEvent, folder: FileItemDto) {
     if (!this.draggingFile && !this.hasExternalFiles(event)) return;
     event.preventDefault();
     this.dragOverFolderId = folder.id;
   }
 
-  onFolderDragLeave(folder: DriveFileDto) {
+  onFolderDragLeave(folder: FileItemDto) {
     if (this.dragOverFolderId === folder.id) {
       this.dragOverFolderId = null;
     }
   }
 
-  onFolderDrop(event: DragEvent, folder: DriveFileDto) {
+  onFolderDrop(event: DragEvent, folder: FileItemDto) {
     if (!this.draggingFile && !this.hasExternalFiles(event)) return;
     event.preventDefault();
     this.dragOverFolderId = null;
@@ -380,7 +380,7 @@ export class DriveComponent implements OnInit, OnDestroy {
     if (files.length) this.uploadToTarget(files, this.selectedFolderId || null, volume.id);
   }
 
-  private moveFileToFolder(file: DriveFileDto, folderId: string | null) {
+  private moveFileToFolder(file: FileItemDto, folderId: string | null) {
     if (file.parentId === folderId) return;
     this.api.moveFile(file.id, folderId).subscribe({
       next: () => {
@@ -391,7 +391,7 @@ export class DriveComponent implements OnInit, OnDestroy {
     });
   }
 
-  private moveFileToVolume(file: DriveFileDto, volume: StorageVolumeUsageDto) {
+  private moveFileToVolume(file: FileItemDto, volume: StorageVolumeUsageDto) {
     if (file.volumeId === volume.id) return;
     this.api.moveFileToVolume(file.id, volume.id).subscribe({
       next: (updated) => {
@@ -413,11 +413,11 @@ export class DriveComponent implements OnInit, OnDestroy {
     this.selectedIds.clear();
   }
 
-  selectedFiles(): DriveFileDto[] {
+  selectedFiles(): FileItemDto[] {
     return this.files.filter((f) => this.selectedIds.has(f.id));
   }
 
-  primarySelectedFile(): DriveFileDto | null {
+  primarySelectedFile(): FileItemDto | null {
     return this.selectedFiles()[0] ?? null;
   }
 
@@ -446,7 +446,7 @@ export class DriveComponent implements OnInit, OnDestroy {
     this.fabOpen = false;
   }
 
-  shareFile(file: DriveFileDto) {
+  shareFile(file: FileItemDto) {
     this.shareTargetType = file.isFolder ? "folder" : "file";
     this.shareTargetId = file.id;
     this.shareTargetName = file.name;
@@ -460,7 +460,7 @@ export class DriveComponent implements OnInit, OnDestroy {
     this.shareTargetName = null;
   }
 
-  renameFile(file: DriveFileDto) {
+  renameFile(file: FileItemDto) {
     this.dialog
       .prompt({
         title: this.i18n.t("drive.dialog.rename.title"),
@@ -498,7 +498,7 @@ export class DriveComponent implements OnInit, OnDestroy {
     return `${gb.toFixed(1)} GB`;
   }
 
-  fileTypeLabel(file: DriveFileDto) {
+  fileTypeLabel(file: FileItemDto) {
     if (file.isFolder) return this.i18n.t("drive.file.folder");
     const name = file.name || "";
     const dotIndex = name.lastIndexOf(".");
@@ -508,7 +508,7 @@ export class DriveComponent implements OnInit, OnDestroy {
     return file.type || this.i18n.t("drive.file.file");
   }
 
-  isImage(file: DriveFileDto): boolean {
+  isImage(file: FileItemDto): boolean {
     const type = (file.type || "").toLowerCase();
     if (type.startsWith("image/")) return true;
     const name = (file.name || "").toLowerCase();
@@ -517,7 +517,7 @@ export class DriveComponent implements OnInit, OnDestroy {
     );
   }
 
-  isVideo(file: DriveFileDto): boolean {
+  isVideo(file: FileItemDto): boolean {
     const type = (file.type || "").toLowerCase();
     if (type.startsWith("video/")) return true;
     const name = (file.name || "").toLowerCase();
@@ -574,14 +574,14 @@ export class DriveComponent implements OnInit, OnDestroy {
     });
   }
 
-  isPdf(file: DriveFileDto) {
+  isPdf(file: FileItemDto) {
     const type = (file.type || "").toLowerCase();
     if (type.includes("pdf")) return true;
     const name = (file.name || "").toLowerCase();
     return name.endsWith(".pdf");
   }
 
-  openPdfViewer(file: DriveFileDto) {
+  openPdfViewer(file: FileItemDto) {
     this.pdfViewerOpen = true;
     this.pdfViewerLoading = true;
     this.pdfViewerError = null;
@@ -608,11 +608,11 @@ export class DriveComponent implements OnInit, OnDestroy {
     this.revokePdfUrl();
   }
 
-  openImageViewer(file: DriveFileDto) {
+  openImageViewer(file: FileItemDto) {
     this.openMediaViewer(file, "image");
   }
 
-  openVideoViewer(file: DriveFileDto) {
+  openVideoViewer(file: FileItemDto) {
     this.openMediaViewer(file, "video");
   }
 
@@ -625,7 +625,7 @@ export class DriveComponent implements OnInit, OnDestroy {
     this.revokeMediaUrl();
   }
 
-  private openMediaViewer(file: DriveFileDto, type: "image" | "video") {
+  private openMediaViewer(file: FileItemDto, type: "image" | "video") {
     this.mediaViewerOpen = true;
     this.mediaViewerType = type;
     this.mediaViewerName = file.name || (type === "video" ? "Video" : "Image");

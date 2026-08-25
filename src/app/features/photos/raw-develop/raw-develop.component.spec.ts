@@ -1,7 +1,7 @@
 /// <reference types="jasmine" />
 import { BehaviorSubject, of, throwError } from "rxjs";
 import { ActivatedRoute, Router, convertToParamMap } from "@angular/router";
-import { PhotoDto } from "personal-cloud-shared";
+import { PhotoDto } from "gg-shared";
 import { ApiService } from "../../../core/api/api.service";
 import { SnackbarService } from "../../../core/ui/snackbar.service";
 import { I18nService, Locale } from "../../../core/utils/i18n.service";

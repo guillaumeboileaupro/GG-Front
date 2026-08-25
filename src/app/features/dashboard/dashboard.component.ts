@@ -2,7 +2,7 @@ import { CommonModule } from "@angular/common";
 import { Component, HostListener, OnInit, computed } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { Router } from "@angular/router";
-import { DriveFileDto } from "personal-cloud-shared";
+import { FileItemDto } from "gg-shared";
 import { ApiService, type StorageVolumeUsageDto } from "../../core/api/api.service";
 import { AuthService } from "../../core/auth/auth.service";
 import { MenuComponent } from "../../core/ui/menu.component";
@@ -36,8 +36,8 @@ type FilterOption = { labelKey: string; value: string };
 })
 export class DashboardComponent implements OnInit {
   user = computed(() => this.auth.user());
-  suggestedAll: DriveFileDto[] = [];
-  suggested: DriveFileDto[] = [];
+  suggestedAll: FileItemDto[] = [];
+  suggested: FileItemDto[] = [];
   loading = false;
   errorFriendly: string | null = null;
   searchTerm = "";
@@ -106,7 +106,7 @@ export class DashboardComponent implements OnInit {
     });
   }
 
-  sortByDate(item: DriveFileDto) {
+  sortByDate(item: FileItemDto) {
     const date = item.updatedAt || item.createdAt;
     return date ? new Date(date).getTime() : 0;
   }
@@ -215,7 +215,7 @@ export class DashboardComponent implements OnInit {
     this.applyFilters();
   }
 
-  openItem(item: DriveFileDto) {
+  openItem(item: FileItemDto) {
     this.router.navigate(["/drive"], { queryParams: { search: item.name } });
   }
 
@@ -237,7 +237,7 @@ export class DashboardComponent implements OnInit {
     this.rowMenuOpen = null;
   }
 
-  download(item: DriveFileDto) {
+  download(item: FileItemDto) {
     this.rowMenuOpen = null;
     this.api.downloadFile(item.id).subscribe({
       next: (resp) => {
@@ -253,12 +253,12 @@ export class DashboardComponent implements OnInit {
     });
   }
 
-  rename(item: DriveFileDto) {
+  rename(item: FileItemDto) {
     this.rowMenuOpen = null;
     this.snack.show(this.i18n.t("dashboard.status.renameSoon"), "info");
   }
 
-  async delete(item: DriveFileDto) {
+  async delete(item: FileItemDto) {
     this.rowMenuOpen = null;
     const ok = await this.dialog.confirm({
       title: this.i18n.t("common.delete"),
@@ -271,7 +271,7 @@ export class DashboardComponent implements OnInit {
     });
   }
 
-  reason(item: DriveFileDto) {
+  reason(item: FileItemDto) {
     const date = item.updatedAt || item.createdAt;
     const when = date ? formatDateTime(date) : this.i18n.t("dashboard.recent");
     return this.i18n.t("dashboard.reason.openedByYou", undefined, { date: when });
@@ -297,7 +297,7 @@ export class DashboardComponent implements OnInit {
     return name.slice(idx + 1).toLowerCase();
   }
 
-  fileIcon(item: DriveFileDto) {
+  fileIcon(item: FileItemDto) {
     const ext = this.getExt(item.name);
     if (["png", "jpg", "jpeg", "gif", "webp"].includes(ext)) return "image";
     if (["xls", "xlsx", "csv"].includes(ext)) return "bar_chart";

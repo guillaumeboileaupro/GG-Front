@@ -1,7 +1,7 @@
 import { CommonModule } from "@angular/common";
 import { Component, OnInit } from "@angular/core";
 import { ActivatedRoute } from "@angular/router";
-import { CvDto } from "personal-cloud-shared";
+import { CvDto } from "gg-shared";
 import {
   ApiService,
   CvGithubResponseDto,

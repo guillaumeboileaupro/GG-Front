@@ -1,4 +1,4 @@
-import { CvEducationDto, CvExperienceDto, CvPublicationDto, CvSkillDto } from "personal-cloud-shared";
+import { CvEducationDto, CvExperienceDto, CvPublicationDto, CvSkillDto } from "gg-shared";
 
 /**
  * CV data-source policy:

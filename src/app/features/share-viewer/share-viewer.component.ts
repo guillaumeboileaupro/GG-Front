@@ -10,7 +10,7 @@ import {
   ShareFolderPayloadDto,
   ShareImagePayloadDto,
   ShareNotePayloadDto
-} from "personal-cloud-shared";
+} from "gg-shared";
 import { I18nService } from "../../core/utils/i18n.service";
 
 @Component({

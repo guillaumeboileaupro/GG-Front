@@ -2,7 +2,7 @@ import { CommonModule } from "@angular/common";
 import { Component, ElementRef, OnInit, ViewChild } from "@angular/core";
 import { HttpEventType } from "@angular/common/http";
 import { FormsModule } from "@angular/forms";
-import { UserFileItemDto } from "personal-cloud-shared";
+import { UserFileItemDto } from "gg-shared";
 import { ApiService } from "../../core/api/api.service";
 import { DialogService } from "../../core/ui/dialog.service";
 import { I18nService } from "../../core/utils/i18n.service";

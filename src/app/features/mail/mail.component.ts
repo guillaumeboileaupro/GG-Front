@@ -14,7 +14,7 @@ import {
   MailUploadDto,
   MailAccountDto,
   CreateImapAccountDto
-} from "personal-cloud-shared";
+} from "gg-shared";
 
 type ImapTestStatus = "idle" | "testing" | "ok" | "error";
 type ComposeQueryPayload = { to: string; subject: string; body: string };

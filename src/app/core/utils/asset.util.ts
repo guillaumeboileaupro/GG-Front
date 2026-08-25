@@ -1,11 +1,11 @@
-import { DriveFileDto, PhotoDto } from "personal-cloud-shared";
+import { FileItemDto, PhotoDto } from "gg-shared";
 import { Asset, AssetExif } from "../models/asset.model";
 
 export function assetIdFromPhoto(photo: PhotoDto): string {
   return photo.fileId || photo.id;
 }
 
-export function assetIdFromDrive(file: DriveFileDto): string {
+export function assetIdFromDrive(file: FileItemDto): string {
   return file.id;
 }
 
@@ -26,7 +26,7 @@ export function photoToAsset(photo: PhotoDto): Asset {
   };
 }
 
-export function driveToAsset(file: DriveFileDto): Asset {
+export function driveToAsset(file: FileItemDto): Asset {
   return {
     id: file.id,
     filename: file.name,
@@ -35,7 +35,7 @@ export function driveToAsset(file: DriveFileDto): Asset {
     createdAt: file.createdAt,
     updatedAt: file.updatedAt,
     previewUrl: undefined,
-    downloadUrl: file.downloadUrl,
+    downloadUrl: undefined,
     folderId: file.parentId || null,
     exif: undefined,
     type: file.isFolder ? "file" : file.type?.startsWith("image/") ? "photo" : "file",
