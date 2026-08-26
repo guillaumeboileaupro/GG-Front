@@ -303,7 +303,9 @@ describe("ApiService", () => {
     await expectAsync(expectHttp(service.disconnectGoogleAuth(), "POST", "/api/auth/google/disconnect", { ok: true })).toBeResolved();
     expect(service.googleAuthStartPath()).toBe("/api/auth/google/start");
 
-    await expectAsync(expectHttp(service.listContacts(), "GET", "/contacts", [])).toBeResolved();
+    await expectAsync(
+      expectHttp(service.listContacts(), "GET", "/contacts", { items: [], page: 1, pageSize: 500, total: 0 })
+    ).toBeResolved();
     await expectAsync(expectHttp(service.createContact({ name: "Ada" } as any), "POST", "/contacts", { id: "c1" } as any)).toBeResolved();
     await expectAsync(expectHttp(service.updateContact("c1", { name: "Grace" } as any), "PATCH", "/contacts/c1", { id: "c1" } as any)).toBeResolved();
     await expectAsync(expectHttp(service.deleteContact("c1"), "DELETE", "/contacts/c1", { ok: true })).toBeResolved();

@@ -31,6 +31,7 @@ import {
   MeDto,
   OrcidPublicProfileResponseDto,
   OrcidPublicWorksResponseDto,
+  PaginatedResponseDto,
   PhotoDto,
   PhotoScanResultDto,
   RegisterRequestDto,
@@ -1026,8 +1027,11 @@ export class ApiService {
   // Contacts
   listContacts() {
     return this.http
-      .get<ContactDto[]>(this.url(endpoints.contacts.root))
-      .pipe(catchError(this.handleError));
+      .get<PaginatedResponseDto<ContactDto>>(this.url(endpoints.contacts.root))
+      .pipe(
+        map((res) => res.items),
+        catchError(this.handleError)
+      );
   }
 
   createContact(payload: CreateContactRequestDto) {
@@ -1245,7 +1249,7 @@ export class ApiService {
       }
     });
     return this.http
-      .get<{ items: FileItemDto[] }>(this.url(endpoints.drive.files), { params: httpParams })
+      .get<PaginatedResponseDto<FileItemDto>>(this.url(endpoints.drive.files), { params: httpParams })
       .pipe(catchError(this.handleError));
   }
 
@@ -1257,7 +1261,7 @@ export class ApiService {
       }
     });
     return this.http
-      .get<{ items: FileItemDto[] }>(this.url(endpoints.drive.folders), { params: httpParams })
+      .get<PaginatedResponseDto<FileItemDto>>(this.url(endpoints.drive.folders), { params: httpParams })
       .pipe(catchError(this.handleError));
   }
 
