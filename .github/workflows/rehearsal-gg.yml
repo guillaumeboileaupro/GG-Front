@@ -1,0 +1,81 @@
+name: Private history rehearsal
+on:
+  push:
+    branches: [audit/rehearsal-gg-v1]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify temporary recovery and simulated history
+        shell: bash
+        run: |
+          set -eu
+          umask 077
+          export LC_ALL=C
+          python3 - <<'PY'
+          import subprocess as sp, tempfile, os, re
+          def git(*args,data=None):
+              return sp.check_output(['git',*args],input=data,stderr=sp.DEVNULL)
+          def heads():
+              return dict(x.split() for x in git('for-each-ref','--format=%(refname) %(objectname)','refs/remotes/origin','refs/tags').splitlines() if not x.startswith((b'refs/remotes/origin/HEAD ', b'refs/remotes/origin/audit/rehearsal-gg-v1 ')))
+          refs=heads()
+          assert refs
+          with tempfile.TemporaryDirectory() as d:
+              bundle=d+'/backup.bundle'
+              git('bundle','create',bundle,*refs)
+              git('init','--bare','-q',d+'/restore')
+              git('-C',d+'/restore','bundle','verify',bundle)
+              git('-C',d+'/restore','fetch','--quiet',bundle,*[k+b':'+k for k in refs])
+              git('-C',d+'/restore','fsck','--full','--no-dangling')
+              restored=dict(x.split() for x in git('-C',d+'/restore','for-each-ref','--format=%(refname) %(objectname)').splitlines())
+              assert all(restored.get(k)==v for k,v in refs.items())
+              print('RECOVERY_OK',len(refs),flush=True)
+          front=os.environ['GITHUB_REPOSITORY'].endswith('/GG-Front')
+          path=b'Untitled-1.yml' if front else b'.env.local.example'
+          def write(kind,data):
+              return git('hash-object','-t',kind,'-w','--stdin',data=data).strip()
+          def entries(t):
+              return git('ls-tree','-z',t).split(b'\0')[:-1]
+          def other(rows):
+              return [x for x in rows if x.split(b'\t',1)[1]!=path]
+          mapped={}; trees={}; blobs=set(); signed=0; differences=0
+          for sha in git('rev-list','--topo-order','--reverse',*refs.values()).splitlines():
+              raw=git('cat-file','commit',sha)
+              hdr,msg=raw.split(b'\n\n',1)
+              t=hdr.splitlines()[0].split()[1]
+              if t not in trees:
+                  rows=entries(t); out=[]
+                  for row in rows:
+                      attr,name=row.split(b'\t',1)
+                      if name==path:
+                          mode,kind,oid=attr.split()
+                          assert kind==b'blob'
+                          old=git('cat-file','blob',oid)
+                          new=re.sub(rb'(?m)^([ \t]*(?:export[ \t]+)?[A-Za-z_][A-Za-z0-9_]*(?:SECRET|TOKEN|PASSWORD|SALT|PASS|KEY|MONGO_URI|CREDENTIALS)[A-Za-z0-9_]*[ \t]*=[ \t]*)[^\r\n]+',rb'\g<1>not_configured',old)
+                          new=re.sub(rb'(?m)^(MONGO_URI=)[^\r\n]+',rb'\g<1>not_configured',new)
+                          if new!=old:
+                              blobs.add(oid)
+                              row=mode+b' blob '+write('blob',new)+b'\t'+name
+                      out.append(row)
+                  nt=t if out==rows else git('mktree','-z',data=b'\0'.join(out)+b'\0').strip()
+                  assert other(entries(nt))==other(rows)
+                  trees[t]=nt
+              newhdr=b'\n'.join(b'tree '+trees[t] if line.startswith(b'tree ') else b'parent '+mapped[line[7:]] if line.startswith(b'parent ') else line for line in hdr.split(b'\n'))
+              if newhdr!=hdr:
+                  signed+=int(b'\ngpgsig ' in hdr)
+                  newhdr=re.sub(rb'(?m)^gpgsig [^\n]*(?:\n [^\n]*)*\n?',b'',newhdr)
+                  mapped[sha]=write('commit',newhdr+b'\n\n'+msg)
+              else: mapped[sha]=sha
+          for k,v in refs.items():
+              if mapped[v]!=v:
+                  assert git('diff','--name-only','-z',v,mapped[v]) in (b'',path+b'\0')
+                  differences+=int(bool(git('diff','--name-only','-z',v,mapped[v])))
+          print('SIMULATION_OK commits changed refs_changed tip_diffs signatures blobs',len(mapped),sum(x!=y for x,y in mapped.items()),sum(mapped[v]!=v for v in refs.values()),differences,signed,len(blobs))
+          PY
