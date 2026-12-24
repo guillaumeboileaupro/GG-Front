@@ -1,6 +1,6 @@
 import { CommonModule } from "@angular/common";
 import { Component, EventEmitter, Input, Output } from "@angular/core";
-import { DriveFileDto } from "personal-cloud-shared";
+import { FileItemDto } from "gg-shared";
 import { I18nService } from "../../../core/utils/i18n.service";
 
 @Component({
@@ -47,7 +47,7 @@ import { I18nService } from "../../../core/utils/i18n.service";
 })
 export class FolderTreeComponent {
   constructor(public i18n: I18nService) {}
-  @Input() folders: DriveFileDto[] = [];
+  @Input() folders: FileItemDto[] = [];
   @Input() activeFolderId: string | null = null;
   @Output() selectFolder = new EventEmitter<string | null>();
 

@@ -2,7 +2,7 @@ import { Injectable, computed, signal } from "@angular/core";
 import { catchError, filter, finalize, firstValueFrom, map, of, switchMap, take, tap, timeout, timer } from "rxjs";
 import { ApiService } from "../api/api.service";
 import { TokenStorageService } from "./token-storage.service";
-import { AuthSessionDto, AuthTokenDto, LoginRequestDto, RegisterRequestDto, UserDto } from "personal-cloud-shared";
+import { AuthSessionDto, AuthTokenDto, LoginRequestDto, RegisterRequestDto, UserDto } from "gg-shared";
 
 export const USER_FEATURE_KEYS = [
   "drive",

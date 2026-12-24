@@ -7,7 +7,7 @@ import { SnackbarService } from "../../core/ui/snackbar.service";
 import { DialogService } from "../../core/ui/dialog.service";
 import { ActivatedRoute, Router } from "@angular/router";
 import { I18nService } from "../../core/utils/i18n.service";
-import { DriveFileDto } from "personal-cloud-shared";
+import { FileItemDto } from "gg-shared";
 import { StorageVolumeUsageDto } from "../../core/api/api.service";
 
 describe("DriveComponent", () => {
@@ -18,7 +18,7 @@ describe("DriveComponent", () => {
   let router: jasmine.SpyObj<Router>;
   let i18n: jasmine.SpyObj<I18nService>;
 
-  const createFile = (overrides: Partial<DriveFileDto> = {}): DriveFileDto =>
+  const createFile = (overrides: Partial<FileItemDto> = {}): FileItemDto =>
     ({
       id: "file-1",
       name: "report.txt",
@@ -28,7 +28,7 @@ describe("DriveComponent", () => {
       volumeId: "vol-1",
       volumeLabel: "Main",
       ...overrides
-    } as DriveFileDto);
+    } as FileItemDto);
 
   const createVolume = (overrides: Partial<StorageVolumeUsageDto> = {}): StorageVolumeUsageDto =>
     ({
@@ -416,12 +416,12 @@ describe("DriveComponent", () => {
     expect(snack.show).toHaveBeenCalledWith("drive.error.renameFailed", "error");
 
     api.moveFile.and.returnValue(throwError(() => new Error("boom")) as unknown as ReturnType<ApiService["moveFile"]>);
-    (component as unknown as { moveFileToFolder: (item: DriveFileDto, folderId: string | null) => void }).moveFileToFolder(
+    (component as unknown as { moveFileToFolder: (item: FileItemDto, folderId: string | null) => void }).moveFileToFolder(
       file,
       "folder-1"
     );
     expect(api.moveFile).not.toHaveBeenCalled();
-    (component as unknown as { moveFileToFolder: (item: DriveFileDto, folderId: string | null) => void }).moveFileToFolder(
+    (component as unknown as { moveFileToFolder: (item: FileItemDto, folderId: string | null) => void }).moveFileToFolder(
       file,
       "folder-2"
     );
@@ -430,12 +430,12 @@ describe("DriveComponent", () => {
     api.moveFileToVolume.and.returnValue(
       throwError(() => new Error("boom")) as unknown as ReturnType<ApiService["moveFileToVolume"]>
     );
-    (component as unknown as { moveFileToVolume: (item: DriveFileDto, volume: StorageVolumeUsageDto) => void }).moveFileToVolume(
+    (component as unknown as { moveFileToVolume: (item: FileItemDto, volume: StorageVolumeUsageDto) => void }).moveFileToVolume(
       file,
       createVolume({ id: "vol-1" })
     );
     expect(api.moveFileToVolume).not.toHaveBeenCalled();
-    (component as unknown as { moveFileToVolume: (item: DriveFileDto, volume: StorageVolumeUsageDto) => void }).moveFileToVolume(
+    (component as unknown as { moveFileToVolume: (item: FileItemDto, volume: StorageVolumeUsageDto) => void }).moveFileToVolume(
       file,
       createVolume({ id: "vol-2" })
     );

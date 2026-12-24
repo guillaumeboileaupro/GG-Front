@@ -3,7 +3,7 @@ import { Component, ElementRef, OnDestroy, OnInit, ViewChild } from "@angular/co
 import { Subscription } from "rxjs";
 import { FormsModule } from "@angular/forms";
 import { ActivatedRoute, Router } from "@angular/router";
-import { PhotoDto } from "personal-cloud-shared";
+import { PhotoDto } from "gg-shared";
 import { ApiService } from "../../../core/api/api.service";
 import { SnackbarService } from "../../../core/ui/snackbar.service";
 import { I18nService } from "../../../core/utils/i18n.service";

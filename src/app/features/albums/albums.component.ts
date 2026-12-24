@@ -1,7 +1,7 @@
 import { CommonModule } from "@angular/common";
 import { Component, OnDestroy, OnInit } from "@angular/core";
 import { FormsModule } from "@angular/forms";
-import { AlbumDetailDto, AlbumDto, AlbumImageDto, PhotoDto, ShareTargetType } from "personal-cloud-shared";
+import { AlbumDetailDto, AlbumDto, AlbumImageDto, PhotoDto, ShareTargetType } from "gg-shared";
 import { ApiService, type PhotoAiSearchItemDto } from "../../core/api/api.service";
 import { I18nService } from "../../core/utils/i18n.service";
 import { SharePanelComponent } from "../share-panel/share-panel.component";
@@ -502,7 +502,6 @@ export class AlbumsComponent implements OnInit, OnDestroy {
     return (
       photo.filename ||
       photo.originalName ||
-      photo.title ||
       this.i18n.t("album.photoLabel", undefined, { index: index + 1 })
     );
   }

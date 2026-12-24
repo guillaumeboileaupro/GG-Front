@@ -1,7 +1,7 @@
 import { CommonModule } from "@angular/common";
 import { Component, ElementRef, HostListener, OnInit, ViewChild } from "@angular/core";
 import { ApiService, type StorageVolumeDto } from "../../../core/api/api.service";
-import { DriveFileDto } from "personal-cloud-shared";
+import { FileItemDto } from "gg-shared";
 import { MenuComponent } from "../../../core/ui/menu.component";
 import { MenuItemComponent } from "../../../core/ui/menu-item.component";
 import { SnackbarService } from "../../../core/ui/snackbar.service";
@@ -180,7 +180,7 @@ export class DriveTreeComponent implements OnInit {
     });
   }
 
-  toNode(item: DriveFileDto): TreeNode {
+  toNode(item: FileItemDto): TreeNode {
     return {
       id: item.id,
       name: item.name,

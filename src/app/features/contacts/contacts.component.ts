@@ -3,7 +3,7 @@ import { Component, OnDestroy, OnInit } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { ActivatedRoute, Router } from "@angular/router";
 import { firstValueFrom } from "rxjs";
-import { ContactDto, CreateContactRequestDto } from "personal-cloud-shared";
+import { ContactDto, CreateContactRequestDto } from "gg-shared";
 import { ApiService, GooglePeopleContactDto } from "../../core/api/api.service";
 import { I18nService } from "../../core/utils/i18n.service";
 

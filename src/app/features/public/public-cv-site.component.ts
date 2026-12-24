@@ -1,7 +1,7 @@
 import { CommonModule } from "@angular/common";
 import { AfterViewInit, Component, OnDestroy, OnInit } from "@angular/core";
 import { RouterLink } from "@angular/router";
-import { CvDto, PublicCvContactLinkDto } from "personal-cloud-shared";
+import { CvDto, PublicCvContactLinkDto } from "gg-shared";
 import {
   ApiService,
   CvProfileDto,

@@ -7,8 +7,9 @@ import {
   NoteFolderDto,
   NoteRevisionDto,
   NoteTagCountDto,
+  PaginatedResponseDto,
   UpdateNoteRequestDto
-} from "personal-cloud-shared";
+} from "gg-shared";
 import { AppConfigService } from "../../core/config/app-config.service";
 import { environment } from "../../../environments/environment";
 import { endpoints } from "../../core/api/endpoints";
@@ -48,10 +49,7 @@ export class NotesApiService {
       }
     });
     return this.http
-      .get<{ items: NoteDto[]; page: number; pageSize: number; total: number }>(
-        this.url(endpoints.notes.root),
-        { params: httpParams }
-      )
+      .get<PaginatedResponseDto<NoteDto>>(this.url(endpoints.notes.root), { params: httpParams })
       .pipe(catchError(this.handleError));
   }
 

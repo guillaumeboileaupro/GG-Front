@@ -1,6 +1,6 @@
 import { CommonModule } from "@angular/common";
 import { Component, OnInit } from "@angular/core";
-import { ShareListItemDto, ShareTargetType } from "personal-cloud-shared";
+import { ShareListItemDto, ShareTargetType } from "gg-shared";
 import { ApiService } from "../../core/api/api.service";
 import { I18nService } from "../../core/utils/i18n.service";
 import { copyToClipboard } from "../../core/utils/clipboard.util";

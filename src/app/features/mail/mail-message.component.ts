@@ -1,6 +1,6 @@
 import { CommonModule } from "@angular/common";
 import { Component, Input } from "@angular/core";
-import { MailMessageDto } from "personal-cloud-shared";
+import { GmailMessageDto } from "gg-shared";
 import { I18nService } from "../../core/utils/i18n.service";
 
 @Component({
@@ -11,7 +11,7 @@ import { I18nService } from "../../core/utils/i18n.service";
   styleUrls: ["./mail-message.component.css"]
 })
 export class MailMessageComponent {
-  @Input() message?: MailMessageDto;
+  @Input() message?: GmailMessageDto;
 
   constructor(public i18n: I18nService) {}
 }

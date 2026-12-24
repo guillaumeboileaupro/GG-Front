@@ -2,7 +2,7 @@ import { CommonModule } from "@angular/common";
 import { Component, OnInit } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { FormArray, FormBuilder, FormGroup, ReactiveFormsModule } from "@angular/forms";
-import { CvDto, OrcidPublicWorkDto, UpdateCvRequestDto } from "personal-cloud-shared";
+import { CvDto, OrcidPublicWorkDto, UpdateCvRequestDto } from "gg-shared";
 import { ApiService } from "../../core/api/api.service";
 import { copyToClipboard } from "../../core/utils/clipboard.util";
 import { I18nService } from "../../core/utils/i18n.service";

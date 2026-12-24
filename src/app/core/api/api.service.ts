@@ -13,11 +13,10 @@ import {
   CreateUserFolderRequestDto,
   CreateAlbumRequestDto,
   CreateContactRequestDto,
-  CreateFolderRequestDto,
   CreateShareRequestDto,
   CvDto,
   DeleteUserFileRequestDto,
-  DriveFileDto,
+  FileItemDto,
   FileListResponse,
   GmailDraftDto,
   GmailLabelDto,
@@ -32,6 +31,7 @@ import {
   MeDto,
   OrcidPublicProfileResponseDto,
   OrcidPublicWorksResponseDto,
+  PaginatedResponseDto,
   PhotoDto,
   PhotoScanResultDto,
   RegisterRequestDto,
@@ -54,9 +54,8 @@ import {
   UpdateCvRequestDto,
   UserDto,
   UploadResponse,
-  UpdateFolderRequestDto,
   UpdatePhotoRequestDto
-} from "personal-cloud-shared";
+} from "gg-shared";
 import { RawDevelopSettings } from "../../features/photos/raw-develop/raw-develop.model";
 import { environment } from "../../../environments/environment";
 import { endpoints } from "./endpoints";
@@ -69,6 +68,10 @@ type ResetRequestResponse = {
   code?: string;
   resetUrl?: string;
 };
+
+// GG-API defines these as local NestJS DTOs (not exported by gg-shared).
+type CreateFolderRequestDto = { name: string; parentId?: string };
+type UpdateFolderRequestDto = { name?: string; parentId?: string | null };
 
 type RawPresetDto = { id: string; name: string; settings: RawDevelopSettings };
 type ApiJsonValue = Parameters<<T>(value: T) => T>[0];
@@ -1024,8 +1027,11 @@ export class ApiService {
   // Contacts
   listContacts() {
     return this.http
-      .get<ContactDto[]>(this.url(endpoints.contacts.root))
-      .pipe(catchError(this.handleError));
+      .get<PaginatedResponseDto<ContactDto>>(this.url(endpoints.contacts.root))
+      .pipe(
+        map((res) => res.items),
+        catchError(this.handleError)
+      );
   }
 
   createContact(payload: CreateContactRequestDto) {
@@ -1243,7 +1249,7 @@ export class ApiService {
       }
     });
     return this.http
-      .get<{ items: DriveFileDto[] }>(this.url(endpoints.drive.files), { params: httpParams })
+      .get<PaginatedResponseDto<FileItemDto>>(this.url(endpoints.drive.files), { params: httpParams })
       .pipe(catchError(this.handleError));
   }
 
@@ -1255,37 +1261,37 @@ export class ApiService {
       }
     });
     return this.http
-      .get<{ items: DriveFileDto[] }>(this.url(endpoints.drive.folders), { params: httpParams })
+      .get<PaginatedResponseDto<FileItemDto>>(this.url(endpoints.drive.folders), { params: httpParams })
       .pipe(catchError(this.handleError));
   }
 
   createFolder(payload: CreateFolderRequestDto) {
     return this.http
-      .post<DriveFileDto>(this.url(endpoints.drive.folders), payload)
+      .post<FileItemDto>(this.url(endpoints.drive.folders), payload)
       .pipe(catchError(this.handleError));
   }
 
   updateFolder(id: string, payload: UpdateFolderRequestDto) {
     return this.http
-      .patch<DriveFileDto>(`${this.url(endpoints.drive.folders)}/${id}`, payload)
+      .patch<FileItemDto>(`${this.url(endpoints.drive.folders)}/${id}`, payload)
       .pipe(catchError(this.handleError));
   }
 
   updateFile(id: string, payload: { name?: string; folderId?: string | null }) {
     return this.http
-      .patch<DriveFileDto>(this.url(endpoints.drive.file(id)), payload)
+      .patch<FileItemDto>(this.url(endpoints.drive.file(id)), payload)
       .pipe(catchError(this.handleError));
   }
 
   moveFileToVolume(id: string, volumeId: string) {
     return this.http
-      .patch<DriveFileDto>(this.url(endpoints.drive.fileVolume(id)), { volumeId })
+      .patch<FileItemDto>(this.url(endpoints.drive.fileVolume(id)), { volumeId })
       .pipe(catchError(this.handleError));
   }
 
   moveFile(id: string, folderId: string | null) {
     return this.http
-      .patch<DriveFileDto>(this.url(endpoints.drive.file(id)), { folderId })
+      .patch<FileItemDto>(this.url(endpoints.drive.file(id)), { folderId })
       .pipe(catchError(this.handleError));
   }
 
@@ -1299,7 +1305,7 @@ export class ApiService {
       form.append("folderId", folderId);
     }
     return this.http
-      .post<DriveFileDto>(this.url(endpoints.drive.files), form, { reportProgress: true, observe: "events" })
+      .post<FileItemDto>(this.url(endpoints.drive.files), form, { reportProgress: true, observe: "events" })
       .pipe(catchError(this.handleError));
   }
 

@@ -1,6 +1,6 @@
 import { CommonModule } from "@angular/common";
 import { Component, EventEmitter, Input, Output } from "@angular/core";
-import { DriveFileDto } from "personal-cloud-shared";
+import { FileItemDto } from "gg-shared";
 import { formatDateTime } from "../../../core/utils/date.util";
 import { normalizeFilenameForDisplay } from "../../../core/utils/filename.util";
 import { MenuComponent } from "../../../core/ui/menu.component";
@@ -204,21 +204,21 @@ import { I18nService } from "../../../core/utils/i18n.service";
 })
 export class FileTableComponent {
   constructor(public i18n: I18nService) {}
-  @Input() files: DriveFileDto[] = [];
+  @Input() files: FileItemDto[] = [];
   @Input() selectedIds = new Set<string>();
   @Input() showTrash = false;
   @Input() loading = false;
   @Input() showEmptyCta = false;
   @Input() highlightId: string | null = null;
-  @Output() download = new EventEmitter<DriveFileDto>();
-  @Output() delete = new EventEmitter<DriveFileDto>();
-  @Output() restore = new EventEmitter<DriveFileDto>();
-  @Output() share = new EventEmitter<DriveFileDto>();
-  @Output() rename = new EventEmitter<DriveFileDto>();
-  @Output() toggleSelect = new EventEmitter<DriveFileDto>();
-  @Output() open = new EventEmitter<DriveFileDto>();
-  @Output() openInPhotos = new EventEmitter<DriveFileDto>();
-  @Output() dragStart = new EventEmitter<DriveFileDto>();
+  @Output() download = new EventEmitter<FileItemDto>();
+  @Output() delete = new EventEmitter<FileItemDto>();
+  @Output() restore = new EventEmitter<FileItemDto>();
+  @Output() share = new EventEmitter<FileItemDto>();
+  @Output() rename = new EventEmitter<FileItemDto>();
+  @Output() toggleSelect = new EventEmitter<FileItemDto>();
+  @Output() open = new EventEmitter<FileItemDto>();
+  @Output() openInPhotos = new EventEmitter<FileItemDto>();
+  @Output() dragStart = new EventEmitter<FileItemDto>();
   @Output() dragEnd = new EventEmitter<void>();
   @Output() emptyCreateFolder = new EventEmitter<void>();
   @Output() emptyUpload = new EventEmitter<void>();
@@ -232,11 +232,11 @@ export class FileTableComponent {
     return normalizeFilenameForDisplay(name || "");
   }
 
-  isSelected(file: DriveFileDto) {
+  isSelected(file: FileItemDto) {
     return this.selectedIds.has(file.id);
   }
 
-  isImage(file: DriveFileDto): boolean {
+  isImage(file: FileItemDto): boolean {
     const type = (file.type || "").toLowerCase();
     if (type.startsWith("image/")) return true;
     const name = (file.name || "").toLowerCase();
@@ -256,7 +256,7 @@ export class FileTableComponent {
     return `${gb.toFixed(1)} GB`;
   }
 
-  fileType(file: DriveFileDto) {
+  fileType(file: FileItemDto) {
     const name = file.name || "";
     const dotIndex = name.lastIndexOf(".");
     if (dotIndex > 0 && dotIndex < name.length - 1) {
@@ -265,13 +265,13 @@ export class FileTableComponent {
     return file.type || "Fichier";
   }
 
-  volumeLabel(file: DriveFileDto) {
+  volumeLabel(file: FileItemDto) {
     if (file.isFolder) return "—";
     return file.volumeLabel || file.volumeId || "—";
   }
 
 
-  onDragStart(event: DragEvent, file: DriveFileDto) {
+  onDragStart(event: DragEvent, file: FileItemDto) {
     if (file.isFolder) return;
     event.dataTransfer?.setData("text/plain", file.id);
     event.dataTransfer?.setData("application/x-drive-file", JSON.stringify({ id: file.id }));

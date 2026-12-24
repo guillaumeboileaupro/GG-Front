@@ -9,7 +9,7 @@ import {
   NoteRevisionDto,
   NoteTagCountDto,
   ShareTargetType
-} from "personal-cloud-shared";
+} from "gg-shared";
 import { EmptyStateComponent } from "../../core/ui/empty-state.component";
 import { SnackbarService } from "../../core/ui/snackbar.service";
 import { I18nService } from "../../core/utils/i18n.service";

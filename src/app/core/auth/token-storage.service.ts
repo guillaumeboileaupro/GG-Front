@@ -1,5 +1,5 @@
 import { Injectable } from "@angular/core";
-import { AuthTokenDto } from "personal-cloud-shared";
+import { AuthTokenDto } from "gg-shared";
 
 @Injectable({ providedIn: "root" })
 export class TokenStorageService {

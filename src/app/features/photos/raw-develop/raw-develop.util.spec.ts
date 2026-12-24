@@ -1,4 +1,4 @@
-import { PhotoDto } from "personal-cloud-shared";
+import { PhotoDto } from "gg-shared";
 import {
   getRawExtensionDescription,
   isRawExtension,

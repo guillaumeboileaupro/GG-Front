@@ -9,7 +9,7 @@ import {
   CalendarRecurrenceDto,
   CalendarVisibility,
   ShareTargetType
-} from "personal-cloud-shared";
+} from "gg-shared";
 import { I18nService } from "../../core/utils/i18n.service";
 import { CalendarApiService, GoogleCalendarDto, GoogleCalendarEventDto } from "./calendar-api.service";
 import { SharePanelComponent } from "../share-panel/share-panel.component";

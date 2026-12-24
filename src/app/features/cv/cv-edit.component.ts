@@ -3,7 +3,7 @@ import { Component, OnInit } from "@angular/core";
 import { FormBuilder, ReactiveFormsModule, Validators } from "@angular/forms";
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
 import { ApiService } from "../../core/api/api.service";
-import { CvDto } from "personal-cloud-shared";
+import { CvDto } from "gg-shared";
 import { I18nService } from "../../core/utils/i18n.service";
 
 @Component({

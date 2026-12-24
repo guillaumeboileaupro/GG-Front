@@ -15,7 +15,8 @@ describe("TokenStorageService", () => {
     service.setTokens({
       accessToken: "access-token",
       refreshToken: "refresh-token",
-      expiresIn: 3600
+      tokenType: "Bearer",
+      expiresInSeconds: 3600
     });
 
     expect(service.getAccessToken()).toBe("access-token");
@@ -27,7 +28,8 @@ describe("TokenStorageService", () => {
     service.setTokens({
       accessToken: "access-token",
       refreshToken: "refresh-token",
-      expiresIn: 3600
+      tokenType: "Bearer",
+      expiresInSeconds: 3600
     });
     service.clear();
 
@@ -40,7 +42,8 @@ describe("TokenStorageService", () => {
     service.setTokens({
       accessToken: "",
       refreshToken: "refresh-token",
-      expiresIn: 3600
+      tokenType: "Bearer",
+      expiresInSeconds: 3600
     });
 
     expect(service.getAccessToken()).toBeNull();

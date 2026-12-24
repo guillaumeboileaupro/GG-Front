@@ -25,8 +25,8 @@
     "@angular/platform-browser-dynamic": "^19.2.19",
     "@angular/router": "^19.2.19",
     "@angular/service-worker": "^19.2.19",
+    "gg-shared": "file:../GG-Shared",
     "leaflet": "^1.9.4",
-    "personal-cloud-shared": "file:stubs/personal-cloud-shared",
     "rxjs": "^7.8.1",
     "tslib": "^2.6.2",
     "zone.js": "~0.15.0"

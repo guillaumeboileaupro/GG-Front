@@ -1,7 +1,7 @@
 import { HttpEventType, HttpResponse } from "@angular/common/http";
 import { ActivatedRoute, Router } from "@angular/router";
 import { BehaviorSubject, of, Subject, throwError } from "rxjs";
-import { DriveFileDto, PhotoDto } from "personal-cloud-shared";
+import { FileItemDto, PaginatedResponseDto, PhotoDto } from "gg-shared";
 import * as L from "leaflet";
 import { ApiService, StorageVolumeDto } from "../../core/api/api.service";
 import { SnackbarService } from "../../core/ui/snackbar.service";
@@ -103,8 +103,8 @@ describe("PhotosComponent", () => {
     api.getPhotoFile.and.returnValue(of(new Blob(["file"], { type: "image/jpeg" })));
     api.downloadPhoto.and.returnValue(of(new HttpResponse({ body: new Blob(["download"], { type: "image/jpeg" }) })));
     api.deletePhoto.and.returnValue(of(void 0));
-    api.listFolders.and.returnValue(of({ items: [] }));
-    api.moveFile.and.returnValue(of({ id: "file-1" } as DriveFileDto));
+    api.listFolders.and.returnValue(of({ items: [], page: 1, pageSize: 50, total: 0 }));
+    api.moveFile.and.returnValue(of({ id: "file-1" } as FileItemDto));
     api.updatePhoto.and.callFake((_id: string, payload) =>
       of(makePhoto({
         description: payload.description,
@@ -1203,7 +1203,7 @@ describe("PhotosComponent", () => {
     spyOn(L, "latLngBounds").and.returnValue({ pad: () => "padded" } as unknown as L.LatLngBounds);
     api.getTimeline.and.returnValue(of({} as unknown as { items: PhotoDto[] }));
     api.listDriveVolumes.and.returnValue(of({} as unknown as { items: StorageVolumeDto[] }));
-    api.listFolders.and.returnValue(of({} as unknown as { items: DriveFileDto[] }));
+    api.listFolders.and.returnValue(of({} as unknown as PaginatedResponseDto<FileItemDto>));
     createComponent();
     const internals = component as unknown as {
       loadVolumes: () => void;

@@ -13,7 +13,7 @@ import {
   VaultwardenSyncPullDto,
   VaultwardenSyncStatusDto,
   VaultwardenSyncRunDto
-} from "personal-cloud-shared";
+} from "gg-shared";
 
 type PasswordSetupTaskKey =
   | "entriesCreated"

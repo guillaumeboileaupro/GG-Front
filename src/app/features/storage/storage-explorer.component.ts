@@ -4,7 +4,7 @@ import { Component, ElementRef, OnInit, ViewChild } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { ActivatedRoute, Router } from "@angular/router";
 import { firstValueFrom } from "rxjs";
-import { ShareTargetType } from "personal-cloud-shared";
+import { ShareTargetType } from "gg-shared";
 import {
   ApiService,
   MonitoringDiskListItemDto,
